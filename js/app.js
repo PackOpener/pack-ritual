@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=24';
+} from './core.js?v=25';
 
 {
   // ---------- small helpers ----------
@@ -171,7 +171,7 @@ import {
     if (!display) {
       return `${open}
       <div class="sbox-3d">
-        <div class="face back"><i class="strip"></i></div>
+        <div class="face back"></div>
         <div class="deck"><div class="d-front"><i class="d-cello"></i></div><div class="d-top"></div></div>
         <div class="face side"><div class="side-logo"><b>Magic</b><span>The Gathering</span></div><i class="strip"></i><div class="cello"></div></div>
         <div class="face top"><div class="cello"></div></div>
