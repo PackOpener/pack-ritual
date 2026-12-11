@@ -1,0 +1,821 @@
+import {
+  SETS, setByCode, RARITY_ORDER, normalizeCard, imageUrl, sortByNumber, buildPack,
+  loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
+} from './core.js';
+
+{
+  // ---------- small helpers ----------
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ESC[ch]);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const store = (() => {
+    try {
+      const k = '__pr_test__';
+      window.localStorage.setItem(k, '1');
+      window.localStorage.removeItem(k);
+      return window.localStorage;
+    } catch {
+      const m = new Map();
+      return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+    }
+  })();
+
+  const API = 'https://api.scryfall.com';
+  const SET_KEY = (code) => `packritual:set:${code}:v1`;
+  const PREFS_KEY = 'packritual:prefs:v1';
+  const MAX_AGE = 1000 * 60 * 60 * 24 * 30;
+  const COLOR_KEYS = [
+    ['W', 'White', '#f4eed2'], ['U', 'Blue', '#5b93dd'], ['B', 'Black', '#8d8378'], ['R', 'Red', '#e0604a'],
+    ['G', 'Green', '#4fa766'], ['M', 'Multicolour', '#d8b46a'], ['A', 'Artifact', '#b3bac1'], ['L', 'Land', '#b48a5f'],
+  ];
+
+  let col = loadCollection(store);
+  const setCache = new Map();
+  const setLoads = new Map();
+
+  // ---------- crimped edges ----------
+  function zig(edge, teeth = 40, depth = 7) {
+    const pts = [];
+    if (edge === 'top') {
+      for (let i = 0; i <= teeth; i++) pts.push(`${((i / teeth) * 100).toFixed(2)}% ${i % 2 ? 0 : depth}px`);
+      pts.push('100% 100%', '0% 100%');
+    } else {
+      pts.push('0% 0%', '100% 0%');
+      for (let i = teeth; i >= 0; i--) pts.push(`${((i / teeth) * 100).toFixed(2)}% calc(100% - ${i % 2 ? 0 : depth}px)`);
+    }
+    return `polygon(${pts.join(', ')})`;
+  }
+  document.documentElement.style.setProperty('--zig-top', zig('top'));
+  document.documentElement.style.setProperty('--zig-bottom', zig('bottom'));
+
+  // ---------- card data from Scryfall ----------
+  async function fetchSetFromScryfall(code, onProgress) {
+    let url = `${API}/cards/search?q=${encodeURIComponent('e:' + code)}&unique=prints&order=set`;
+    const out = [];
+    for (let page = 0; url && page < 12; page++) {
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(`Scryfall answered ${res.status}`);
+      const json = await res.json();
+      for (const c of json.data || []) out.push(normalizeCard(c));
+      if (onProgress) onProgress(out.length, json.total_cards || out.length);
+      url = json.has_more && typeof json.next_page === 'string' && json.next_page.startsWith(API + '/') ? json.next_page : null;
+      if (url) await sleep(120); // Scryfall asks for a short pause between requests
+    }
+    if (!out.length) throw new Error('No cards came back');
+    return out;
+  }
+
+  function loadSet(code, onProgress) {
+    if (setCache.has(code)) return Promise.resolve(setCache.get(code));
+    if (setLoads.has(code)) return setLoads.get(code);
+    const finish = (cards) => {
+      const sorted = sortByNumber(cards);
+      setCache.set(code, sorted);
+      return sorted;
+    };
+    const p = (async () => {
+      let cached = null;
+      try { cached = JSON.parse(store.getItem(SET_KEY(code)) || 'null'); } catch { cached = null; }
+      const usable = cached && Array.isArray(cached.cards) && cached.cards.length > 50;
+      if (usable && Date.now() - cached.t < MAX_AGE) return finish(cached.cards);
+      try {
+        const cards = await fetchSetFromScryfall(code, onProgress);
+        try { store.setItem(SET_KEY(code), JSON.stringify({ t: Date.now(), cards })); } catch { /* storage full: keep in memory */ }
+        return finish(cards);
+      } catch (err) {
+        if (usable) return finish(cached.cards);
+        throw err;
+      }
+    })();
+    setLoads.set(code, p);
+    p.then(() => { setLoads.delete(code); onSetLoaded(code); }, () => setLoads.delete(code));
+    return p;
+  }
+
+  function artUrl(set) {
+    const cards = setCache.get(set.code);
+    const card = cards && cards.find((c) => c.n === set.feature);
+    if (card) return imageUrl(card, 'art_crop');
+    return `${API}/cards/named?exact=${encodeURIComponent(set.feature)}&set=${set.code}&format=image&version=art_crop`;
+  }
+
+  function preload(url, ms = 15000) {
+    return new Promise((resolve) => {
+      if (!url) return resolve(false);
+      const img = new Image();
+      let done = false;
+      const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
+      img.onload = () => fin(true);
+      img.onerror = () => fin(false);
+      setTimeout(() => fin(false), ms);
+      img.src = url;
+    });
+  }
+
+  // ---------- shared UI ----------
+  const sigil = '<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg>';
+
+  function packHTML(set, extra = '') {
+    return `<div class="pack ${set.theme}" data-set="${set.code}" role="img" aria-label="${esc(set.name)} booster pack">
+      <div class="seg-top"></div><div class="seg-body"></div>
+      <div class="face">
+        <div class="brand">${sigil}Pack Ritual</div>
+        <div class="title">${esc(set.short)}</div>
+        <div class="edition">${esc(set.edition)} · ${set.year}</div>
+        <div class="art"><img alt="Art from ${esc(set.feature)}" src="${esc(artUrl(set))}" decoding="async"></div>
+        <div class="count">15 cards<small>11 common · 3 uncommon · 1 rare</small></div>
+      </div>
+      <div class="shine"></div>${extra}
+    </div>`;
+  }
+
+  function tilt(el, e, strength = 1) {
+    const b = el.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - b.top) / b.height));
+    el.style.setProperty('--ry', `${((x - 0.5) * 18 * strength).toFixed(2)}deg`);
+    el.style.setProperty('--rx', `${((0.5 - y) * 12 * strength).toFixed(2)}deg`);
+    el.style.setProperty('--sx', (x * 100).toFixed(1));
+    el.style.setProperty('--sy', (y * 100).toFixed(1));
+  }
+  function untilt(el) {
+    for (const p of ['--rx', '--ry', '--sx', '--sy']) el.style.removeProperty(p);
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function updateTally() {
+    const unique = Object.keys(col.cards).length;
+    $('#tally').innerHTML = col.opened
+      ? `<b>${col.opened}</b> ${col.opened === 1 ? 'pack' : 'packs'} opened · <b>${unique}</b> different cards`
+      : 'No packs opened yet';
+  }
+
+  function progressFor(code) {
+    const cards = setCache.get(code);
+    return cards ? setProgress(col, cards) : null;
+  }
+
+  // ---------- Packs view ----------
+  const shelf = $('#shelf');
+
+  function renderShelf() {
+    shelf.innerHTML = SETS.map((s) => `
+      <div class="slot" data-slot="${s.code}">
+        ${packHTML(s)}
+        <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
+        <div class="mini-bar" aria-hidden="true"><i data-bar style="width:0"></i></div>
+        <button type="button" class="primary" data-open="${s.code}">Open a pack</button>
+      </div>`).join('');
+    updateShelfMeta();
+  }
+
+  function updateShelfMeta() {
+    for (const s of SETS) {
+      const slot = shelf.querySelector(`[data-slot="${s.code}"]`);
+      if (!slot) continue;
+      const p = progressFor(s.code);
+      const packs = col.packs[s.code] || 0;
+      const opened = packs ? `${packs} opened` : 'Not opened yet';
+      slot.querySelector('[data-meta]').textContent = p ? `${p.owned} of ${p.total} collected · ${opened}` : `${s.year} · ${opened}`;
+      slot.querySelector('[data-bar]').style.width = p ? `${((p.owned / p.total) * 100).toFixed(1)}%` : '0';
+    }
+  }
+
+  shelf.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open]');
+    const pack = e.target.closest('.pack');
+    const code = btn ? btn.dataset.open : pack ? pack.dataset.set : null;
+    if (code) openStage(code);
+  });
+  shelf.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const pack = e.target.closest('.pack');
+    if (pack) tilt(pack, e);
+  });
+  shelf.addEventListener('pointerout', (e) => {
+    const pack = e.target.closest('.pack');
+    if (pack && !pack.contains(e.relatedTarget)) untilt(pack);
+  });
+  $$('.shelf-nav').forEach((b) => b.addEventListener('click', () => {
+    const slot = shelf.querySelector('.slot');
+    const step = slot ? slot.getBoundingClientRect().width + 24 : 260;
+    shelf.scrollBy({ left: b.classList.contains('next') ? step : -step, behavior: 'smooth' });
+  }));
+
+  // ---------- Opening stage ----------
+  const stage = $('#stage');
+  const inner = $('#stage-inner');
+  let run = null;
+
+  function openStage(code) {
+    const set = setByCode(code);
+    if (!set) return;
+    const r = { set, pack: null, ready: false, torn: false, idx: 0, fresh: null, flipped: false, loaded: 0, total: 0, progress: 0, error: null };
+    run = r;
+    stage.hidden = false;
+    document.body.classList.add('locked');
+    inner.innerHTML = `
+      ${packHTML(set, '<div class="tear-guide"></div><div class="tear-cut"></div><div class="tear-zone"></div>')}
+      <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
+      <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
+    bindTear(r);
+    $('#stage-close').focus({ preventScroll: true });
+    prepare(r);
+  }
+
+  function closeStage() {
+    run = null;
+    stage.hidden = true;
+    inner.innerHTML = '';
+    document.body.classList.remove('locked');
+    updateShelfMeta();
+    if (!$('#view-binder').hidden) renderBinder();
+  }
+
+  async function prepare(r) {
+    r.error = null;
+    try {
+      const cards = await loadSet(r.set.code, (n, t) => { r.loaded = n; r.total = t; updateLoading(r); });
+      if (r !== run) return;
+      r.pack = buildPack(cards);
+      let done = 0;
+      await Promise.all(r.pack.map((c) => preload(imageUrl(c, 'large')).then(() => { done++; r.progress = done / r.pack.length; updateLoading(r); })));
+      if (r !== run) return;
+      r.ready = true;
+      if (r.torn) startReveal(r);
+    } catch (err) {
+      if (r !== run) return;
+      r.error = err;
+      if (r.torn) showError(r);
+      else $('#hint').textContent = 'The cards could not be fetched yet. You can still try to open it.';
+    }
+  }
+
+  function bindTear(r) {
+    const packEl = $('.pack', inner);
+    const zone = $('.tear-zone', packEl);
+    const cut = $('.tear-cut', packEl);
+    let active = false, startX = 0, best = 0;
+    const width = () => packEl.getBoundingClientRect().width;
+    const setCut = (p) => { cut.style.width = `${(p * 92).toFixed(1)}%`; };
+
+    zone.addEventListener('pointerdown', (e) => {
+      if (r.torn) return;
+      active = true;
+      startX = e.clientX;
+      cut.style.transition = 'none';
+      packEl.classList.add('tearing');
+      try { zone.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      e.preventDefault();
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      best = Math.max(best, Math.min(1, Math.abs(e.clientX - startX) / (width() * 0.78)));
+      setCut(best);
+      if (best >= 1) { active = false; tear(r); }
+    });
+    const release = () => {
+      if (!active) return;
+      active = false;
+      if (best > 0.72) { tear(r); return; }
+      best = 0;
+      cut.style.transition = 'width .3s';
+      setCut(0);
+      packEl.classList.remove('tearing');
+    };
+    zone.addEventListener('pointerup', release);
+    zone.addEventListener('pointercancel', release);
+
+    packEl.addEventListener('pointermove', (e) => { if (!active && !r.torn && e.pointerType === 'mouse') tilt(packEl, e, 0.6); });
+    packEl.addEventListener('pointerleave', () => untilt(packEl));
+    $('#btn-tear').addEventListener('click', () => {
+      if (r.torn) return;
+      cut.style.transition = 'width .35s ease-in';
+      setCut(1);
+      setTimeout(() => tear(r), 360);
+    });
+  }
+
+  function tear(r) {
+    if (r.torn || r !== run) return;
+    r.torn = true;
+    const packEl = $('.pack', inner);
+    $('.tear-cut', packEl).style.width = '92%';
+    untilt(packEl);
+    packEl.classList.add('torn');
+    const btn = $('#btn-tear');
+    if (btn) btn.hidden = true;
+    $('#hint').textContent = '';
+    setTimeout(() => {
+      if (r !== run) return;
+      if (r.ready) startReveal(r);
+      else if (r.error) showError(r);
+      else showLoading(r);
+    }, 950);
+  }
+
+  function showLoading(r) {
+    inner.innerHTML = `<div class="loading">
+      <svg class="spinner" viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg>
+      <span id="load-text">Shuffling the cards…</span>
+      <div class="progress"><i id="load-bar"></i></div></div>`;
+    updateLoading(r);
+  }
+
+  function updateLoading(r) {
+    const text = $('#load-text'), bar = $('#load-bar');
+    if (!text || !bar) return;
+    if (!r.pack) {
+      text.textContent = r.total ? `Fetching the ${r.set.short} card list… ${r.loaded} of ${r.total}` : `Fetching the ${r.set.short} card list…`;
+      bar.style.width = r.total ? `${(r.loaded / r.total) * 40}%` : '8%';
+    } else {
+      text.textContent = 'Laying out your cards…';
+      bar.style.width = `${40 + r.progress * 60}%`;
+    }
+  }
+
+  function showError(r) {
+    inner.innerHTML = `<div class="loading" role="alert">
+      <p>The cards could not be fetched from Scryfall. Check the connection and try again.</p>
+      <div class="row"><button type="button" class="primary" id="retry">Try again</button></div></div>`;
+    $('#retry').addEventListener('click', () => { showLoading(r); prepare(r); });
+  }
+
+  function cardHTML(c, size = 'large', holo = false) {
+    return `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false">${holo ? '<div class="holo"></div>' : ''}</div>`;
+  }
+
+  function startReveal(r) {
+    if (!r.fresh) {
+      r.fresh = addPack(col, r.set.code, r.pack);
+      if (!saveCollection(store, col)) toast('This browser would not save the collection.');
+      updateTally();
+    }
+    r.idx = 0;
+    r.flipped = false;
+    inner.innerHTML = `<div class="reveal">
+        <div class="stack enter" id="stack"></div>
+        <div class="card-info" id="card-info" aria-live="polite"></div>
+        <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all 15</button></div>
+      </div>`;
+    const stack = $('#stack');
+    const last = r.pack.length - 1;
+    r.els = r.pack.map((c, i) => {
+      const wrap = document.createElement('div');
+      if (i === last) {
+        wrap.className = 'flip';
+        wrap.innerHTML = `<div class="inner"><div class="cardback">${sigil}</div>${cardHTML(c, 'large', true)}</div>`;
+      } else {
+        wrap.innerHTML = cardHTML(c);
+        return stack.appendChild(wrap.firstElementChild);
+      }
+      return stack.appendChild(wrap);
+    });
+    layoutStack(r);
+    bindStack(r, stack);
+    $('#btn-skip').addEventListener('click', () => showSummary(r));
+  }
+
+  function layoutStack(r) {
+    r.els.forEach((el, i) => {
+      const d = i - r.idx;
+      if (d < 0) return;
+      el.style.zIndex = String(100 - i);
+      el.dataset.depth = d === 0 ? 'top' : String(Math.min(d, 3));
+      el.hidden = d > 3;
+    });
+    const last = r.pack.length - 1;
+    const atRare = r.idx === last;
+    if (atRare && !r.flipped) r.els[last].classList.add('armed');
+    $('#count').textContent = `${r.idx + 1} of ${r.pack.length}`;
+    const info = $('#card-info');
+    if (atRare && !r.flipped) {
+      info.innerHTML = '<div class="name">The rare</div><div class="chips"><span class="chip">Tap to flip it</span></div>';
+    } else {
+      const c = r.pack[r.idx];
+      info.innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips"><span class="chip ${c.r}">${c.r}</span>${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
+    }
+    if (atRare && r.flipped) $('#btn-skip').textContent = 'See the whole pack';
+  }
+
+  function advance(r, dir = 'l') {
+    if (r !== run || !r.els) return;
+    const last = r.pack.length - 1;
+    const el = r.els[r.idx];
+    if (r.idx === last) {
+      if (!r.flipped) {
+        r.flipped = true;
+        el.classList.remove('armed');
+        el.classList.add('open');
+        burst($('#stack'));
+        setTimeout(() => { if (r === run && $('#card-info')) layoutStack(r); }, 350);
+      } else {
+        showSummary(r);
+      }
+      return;
+    }
+    el.style.transform = '';
+    el.classList.add(dir === 'r' ? 'gone-r' : 'gone-l');
+    el.dataset.depth = 'gone';
+    r.idx++;
+    layoutStack(r);
+    setTimeout(() => { el.hidden = true; }, 500);
+  }
+
+  function bindStack(r, stack) {
+    let drag = null;
+    stack.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('[data-depth="top"]');
+      if (!el) return;
+      drag = { el, x: e.clientX, y: e.clientY, dx: 0 };
+      try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    });
+    stack.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      drag.dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(drag.dx) > 6) {
+        stack.classList.add('dragging');
+        drag.el.style.transform = `translate(${drag.dx}px, ${dy * 0.25}px) rotate(${drag.dx / 18}deg)`;
+      }
+    });
+    const end = () => {
+      if (!drag) return;
+      const { el, dx } = drag;
+      drag = null;
+      stack.classList.remove('dragging');
+      const isFlip = el.classList.contains('flip');
+      if (Math.abs(dx) < 8) { el.style.transform = ''; advance(r, 'l'); return; }
+      if (Math.abs(dx) > 70 && !(isFlip && !r.flipped)) { advance(r, dx > 0 ? 'r' : 'l'); return; }
+      el.style.transform = '';
+      if (isFlip && !r.flipped && Math.abs(dx) > 70) advance(r);
+    };
+    stack.addEventListener('pointerup', end);
+    stack.addEventListener('pointercancel', () => { if (drag) { drag.el.style.transform = ''; drag = null; stack.classList.remove('dragging'); } });
+  }
+
+  function burst(host) {
+    if (!host) return;
+    const b = document.createElement('div');
+    b.className = 'burst';
+    let html = '';
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2 + Math.random() * 0.3;
+      const d = 120 + Math.random() * 170;
+      html += `<i style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px;animation-delay:${(Math.random() * 120).toFixed(0)}ms"></i>`;
+    }
+    b.innerHTML = html;
+    host.appendChild(b);
+    setTimeout(() => b.remove(), 1400);
+  }
+
+  function showSummary(r) {
+    if (r !== run) return;
+    r.els = null;
+    const order = r.pack.map((c, i) => ({ c, i })).sort((a, b) => RARITY_ORDER[a.c.r] - RARITY_ORDER[b.c.r] || a.i - b.i);
+    const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
+    const p = progressFor(r.set.code);
+    inner.innerHTML = `<div class="summary">
+      <h2>Your ${esc(r.set.short)} pack</h2>
+      <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
+      <div class="pull-grid">${order.map(({ c }, k) => `
+        <button type="button" class="pull ${c.r === 'rare' ? 'is-rare' : ''}" data-id="${esc(c.id)}" style="animation-delay:${k * 35}ms" aria-label="${esc(c.n)}">
+          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large', c.r === 'rare')}
+        </button>`).join('')}</div>
+      <div class="row">
+        <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} pack</button>
+        <button type="button" class="ghost" id="choose">Choose a different pack</button>
+        <button type="button" class="ghost" id="to-binder">See the binder</button>
+      </div></div>`;
+    $('.pull-grid', inner).addEventListener('click', (e) => {
+      const b = e.target.closest('.pull');
+      const c = b && r.pack.find((x) => x.id === b.dataset.id);
+      if (c) showZoom(c, r.set);
+    });
+    $('#again').addEventListener('click', () => openStage(r.set.code));
+    $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
+    $('#to-binder').addEventListener('click', () => {
+      binder.set = r.set.code;
+      binder.page = 0;
+      savePrefs();
+      closeStage();
+      if (location.hash === '#binder') route(); else location.hash = '#binder';
+    });
+  }
+
+  $('#stage-close').addEventListener('click', closeStage);
+
+  // ---------- Zoom ----------
+  const zoom = $('#zoom');
+  let zoomReturn = null;
+  function showZoom(card, set) {
+    const n = col.cards[card.id] || 0;
+    zoomReturn = document.activeElement;
+    $('#zoom-card').innerHTML = `${cardHTML(card, 'large', card.r === 'rare')}
+      <div class="details">
+        <h3>${esc(card.n)}</h3>
+        <div class="chips" style="justify-content:flex-start"><span class="chip ${card.r}">${card.r}</span></div>
+        <dl>
+          <dt>Set</dt><dd>${esc(set.name)}</dd>
+          <dt>Number</dt><dd>${esc(card.cn)}</dd>
+          <dt>Type</dt><dd>${esc(card.t)}</dd>
+          <dt>Artist</dt><dd>${esc(card.a)}</dd>
+          <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
+        </dl>
+        <button type="button" class="ghost" id="zoom-close">Close</button>
+      </div>`;
+    zoom.hidden = false;
+    $('#zoom-close').focus({ preventScroll: true });
+  }
+  function closeZoom() {
+    zoom.hidden = true;
+    $('#zoom-card').innerHTML = '';
+    if (zoomReturn && zoomReturn.focus) zoomReturn.focus({ preventScroll: true });
+  }
+  zoom.addEventListener('click', (e) => {
+    if (e.target === zoom || e.target.id === 'zoom-close') closeZoom();
+  });
+
+  // ---------- Binder ----------
+  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: 0 };
+  try {
+    const p = JSON.parse(store.getItem(PREFS_KEY) || '{}');
+    if (setByCode(p.set)) binder.set = p.set;
+    if (p.layout === 'grid' || p.layout === 'pages') binder.layout = p.layout;
+  } catch { /* defaults */ }
+  function savePrefs() {
+    try { store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout })); } catch { /* ignore */ }
+  }
+  const wide = window.matchMedia('(min-width: 860px)');
+
+  $('#f-colors').innerHTML = COLOR_KEYS.map(([k, label, bg]) =>
+    `<button type="button" data-color="${k}" aria-pressed="false" title="${label}" aria-label="${label}" style="background:${bg}">${k}</button>`).join('');
+
+  function renderSetTabs() {
+    $('#set-tabs').innerHTML = SETS.map((s) => {
+      const p = progressFor(s.code);
+      const pct = p ? (p.owned / p.total) * 100 : 0;
+      return `<button type="button" class="set-tab" role="tab" data-set="${s.code}" aria-selected="${s.code === binder.set}">
+        <strong>${esc(s.short)}</strong>
+        <span>${p ? `${p.owned} / ${p.total}` : `${col.packs[s.code] || 0} packs`}</span>
+        <div class="mini-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
+      </button>`;
+    }).join('');
+  }
+
+  function filtered(cards) {
+    const q = binder.q.trim().toLowerCase();
+    return cards.filter((c) => {
+      const n = col.cards[c.id] || 0;
+      if (binder.owned === 'owned' && !n) return false;
+      if (binder.owned === 'missing' && n) return false;
+      if (binder.owned === 'dupes' && n < 2) return false;
+      if (binder.rarity && c.r !== binder.rarity) return false;
+      if (binder.colors.size && !binder.colors.has(colorKey(c))) return false;
+      if (q && !c.n.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function pocketHTML(c) {
+    const n = col.cards[c.id] || 0;
+    if (!n) {
+      return `<div class="pocket" aria-label="Missing: ${esc(c.n)}"><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="rar ${c.r}" title="${c.r}"></span></div>`;
+    }
+    return `<button type="button" class="pocket owned" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}">
+      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}</button>`;
+  }
+
+  function renderBinder() {
+    renderSetTabs();
+    const set = setByCode(binder.set);
+    const body = $('#binder-body');
+    const stats = $('#binder-stats');
+    const cards = setCache.get(set.code);
+    if (!cards) {
+      stats.innerHTML = '';
+      body.innerHTML = `<div class="empty"><svg class="spinner" viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg><p>Fetching the ${esc(set.short)} checklist…</p></div>`;
+      loadSet(set.code).catch(() => {
+        if (binder.set !== set.code) return;
+        body.innerHTML = `<div class="empty" role="alert"><p>The ${esc(set.short)} checklist could not be fetched from Scryfall.</p><button type="button" class="primary" id="binder-retry">Try again</button></div>`;
+        $('#binder-retry').addEventListener('click', renderBinder);
+      });
+      return;
+    }
+    const p = setProgress(col, cards);
+    const br = p.byRarity;
+    stats.innerHTML = `<span class="big">${p.owned} / ${p.total}</span>
+      <span>${((p.owned / p.total) * 100).toFixed(1)}% of ${esc(set.name)}</span>
+      <span>Rares <b>${br.rare.owned}/${br.rare.total}</b></span>
+      <span>Uncommons <b>${br.uncommon.owned}/${br.uncommon.total}</b></span>
+      <span>Commons <b>${br.common.owned}/${br.common.total}</b></span>
+      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs opened</span>`;
+
+    const list = filtered(cards);
+    if (!list.length) {
+      body.innerHTML = `<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
+      return;
+    }
+    if (binder.layout === 'grid') {
+      body.innerHTML = `<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
+      return;
+    }
+    const perPage = 9;
+    const pagesPerSpread = wide.matches ? 2 : 1;
+    const per = perPage * pagesPerSpread;
+    const spreads = Math.ceil(list.length / per);
+    binder.page = Math.min(Math.max(0, binder.page), spreads - 1);
+    const start = binder.page * per;
+    const pages = [];
+    for (let k = 0; k < pagesPerSpread; k++) {
+      const slice = list.slice(start + k * perPage, start + (k + 1) * perPage);
+      if (!slice.length && k > 0) { pages.push('<div class="page" aria-hidden="true"></div>'); continue; }
+      pages.push(`<div class="page">${slice.map(pocketHTML).join('')}</div>`);
+    }
+    const firstPage = binder.page * pagesPerSpread + 1;
+    const totalPages = Math.ceil(list.length / perPage);
+    const label = pagesPerSpread === 2 ? `Pages ${firstPage}–${Math.min(firstPage + 1, totalPages)} of ${totalPages}` : `Page ${firstPage} of ${totalPages}`;
+    body.innerHTML = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}">${pages.join('')}</div></div>
+      <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === 0 ? 'disabled' : ''}>‹</button>
+      <span>${label}</span>
+      <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads - 1 ? 'disabled' : ''}>›</button></div>`;
+    $('#pg-prev').addEventListener('click', () => turn(-1));
+    $('#pg-next').addEventListener('click', () => turn(1));
+    bindSwipe($('#cover'));
+  }
+
+  function turn(d) {
+    binder.page += d;
+    renderBinder();
+  }
+
+  function bindSwipe(el) {
+    let x0 = null;
+    el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') x0 = e.clientX; });
+    el.addEventListener('pointerup', (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 60) {
+        const next = $(dx < 0 ? '#pg-next' : '#pg-prev');
+        if (next && !next.disabled) turn(dx < 0 ? 1 : -1);
+      }
+    });
+  }
+
+  $('#set-tabs').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-set]');
+    if (!t) return;
+    binder.set = t.dataset.set;
+    binder.page = 0;
+    savePrefs();
+    renderBinder();
+  });
+  $('#binder-body').addEventListener('click', (e) => {
+    const open = e.target.closest('[data-open]');
+    if (open) { openStage(open.dataset.open); return; }
+    const p = e.target.closest('.pocket.owned');
+    const cards = setCache.get(binder.set);
+    const c = p && cards && cards.find((x) => x.id === p.dataset.id);
+    if (c) showZoom(c, setByCode(binder.set));
+  });
+  $('#f-search').addEventListener('input', (e) => { binder.q = e.target.value; binder.page = 0; renderBinder(); });
+  $('#f-owned').addEventListener('change', (e) => { binder.owned = e.target.value; binder.page = 0; renderBinder(); });
+  $('#f-rarity').addEventListener('change', (e) => { binder.rarity = e.target.value; binder.page = 0; renderBinder(); });
+  $('#f-colors').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-color]');
+    if (!b) return;
+    const k = b.dataset.color;
+    if (binder.colors.has(k)) binder.colors.delete(k); else binder.colors.add(k);
+    b.setAttribute('aria-pressed', String(binder.colors.has(k)));
+    binder.page = 0;
+    renderBinder();
+  });
+  $$('.seg [data-layout]').forEach((b) => b.addEventListener('click', () => {
+    binder.layout = b.dataset.layout;
+    $$('.seg [data-layout]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    savePrefs();
+    renderBinder();
+  }));
+  $$('.seg [data-layout]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.layout === binder.layout)));
+  wide.addEventListener('change', () => { if (!$('#view-binder').hidden) renderBinder(); });
+
+  // Export, import and reset
+  $('#btn-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(col, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'pack-ritual-collection.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+  $('#file-import').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const next = sanitizeCollection(JSON.parse(await file.text()));
+      const count = Object.keys(next.cards).length;
+      if (!count) { toast('That file has no cards in it.'); return; }
+      col = next;
+      saveCollection(store, col);
+      updateTally();
+      renderBinder();
+      updateShelfMeta();
+      toast(`Imported ${count} different cards.`);
+    } catch {
+      toast('That file could not be read as a collection.');
+    }
+  });
+  const confirmBox = $('#confirm');
+  $('#btn-reset').addEventListener('click', () => {
+    $('#confirm-text').textContent = `Empty the binder? This removes all ${Object.keys(col.cards).length} different cards and the pack counts from this browser.`;
+    confirmBox.hidden = false;
+    $('#confirm-no').focus();
+  });
+  $('#confirm-no').addEventListener('click', () => { confirmBox.hidden = true; });
+  $('#confirm-yes').addEventListener('click', () => {
+    confirmBox.hidden = true;
+    col = emptyCollection();
+    saveCollection(store, col);
+    updateTally();
+    renderBinder();
+    updateShelfMeta();
+    toast('The binder is empty again.');
+  });
+
+  // ---------- routing and keys ----------
+  function route() {
+    const view = location.hash === '#binder' ? 'binder' : 'packs';
+    $('#view-packs').hidden = view !== 'packs';
+    $('#view-binder').hidden = view !== 'binder';
+    $$('.tabs a').forEach((a) => {
+      if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (view === 'binder') renderBinder(); else updateShelfMeta();
+  }
+  window.addEventListener('hashchange', route);
+
+  function onSetLoaded(code) {
+    updateShelfMeta();
+    // swap the pack art to the cached art_crop once the list is known
+    const slot = shelf.querySelector(`[data-slot="${code}"] .art img`);
+    const set = setByCode(code);
+    if (slot && set) {
+      const u = artUrl(set);
+      if (slot.getAttribute('src') !== u) slot.src = u;
+    }
+    if (!$('#view-binder').hidden) renderBinder();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!confirmBox.hidden) { confirmBox.hidden = true; return; }
+      if (!zoom.hidden) { closeZoom(); return; }
+      if (!stage.hidden) { closeStage(); return; }
+    }
+    if (!zoom.hidden || !confirmBox.hidden) return;
+    if (!stage.hidden && run) {
+      if (run.els && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+        if (e.target.closest && e.target.closest('button') && e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        advance(run, e.key === 'ArrowRight' ? 'r' : 'l');
+      } else if (!run.torn && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button'))) {
+        e.preventDefault();
+        $('#btn-tear').click();
+      }
+      return;
+    }
+    if (!$('#view-binder').hidden && binder.layout === 'pages' && !(e.target.matches && e.target.matches('input, select'))) {
+      if (e.key === 'ArrowRight' && $('#pg-next') && !$('#pg-next').disabled) turn(1);
+      if (e.key === 'ArrowLeft' && $('#pg-prev') && !$('#pg-prev').disabled) turn(-1);
+    }
+  });
+
+  // ---------- start ----------
+  renderShelf();
+  updateTally();
+  route();
+  // Fetch the four checklists in the background, one after another, so the binder is ready.
+  (async () => {
+    await sleep(800);
+    for (const s of SETS) {
+      try { await loadSet(s.code); } catch { /* the binder will offer a retry */ }
+      await sleep(250);
+    }
+  })();
+
+  // Expose a tiny hook for automated tests.
+  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run };
+}
