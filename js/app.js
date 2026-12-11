@@ -2,7 +2,7 @@ import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack, buildStarter, isBasicLand,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
-} from './core.js?v=13';
+} from './core.js?v=14';
 
 {
   // ---------- small helpers ----------
@@ -239,6 +239,8 @@ import {
     $('#packs-intro').textContent = HERO[prefs.shelf][1];
     $$('#mode-seg [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === prefs.shelf)));
     shelf.classList.toggle('boxes', starters);
+    $('.shelf-nav.prev').setAttribute('aria-label', starters ? 'Previous starter deck' : 'Previous pack');
+    $('.shelf-nav.next').setAttribute('aria-label', starters ? 'Next starter deck' : 'Next pack');
     shelf.innerHTML = SETS.map((s) => `
       <div class="slot" data-slot="${s.code}">
         ${starters ? boxHTML(s) : packHTML(s)}

@@ -406,7 +406,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .sbox .rip { z-index: 3; }
 .sbox .tear-guide { top: 7%; }
 .sbox .tear-zone { top: -6%; height: 24%; }
-.stage .sbox { --pw: min(70vw, 330px, calc((100vh - 270px) * .82)); cursor: default; }
+.stage .sbox { --pw: min(70vw, 330px, calc((100vh - 290px) * .82)); cursor: default; margin-bottom: calc(var(--bw) * .12); }
 /* opening: the wrap peels away, the lid flips up and back, the deck rises out */
 .sbox.torn .cello { animation: celloOff .65s cubic-bezier(.3,.6,.4,1) forwards; }
 .sbox.torn .front .cello { animation-name: celloOffFront; }
