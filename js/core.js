@@ -23,6 +23,10 @@ export const RARITY_ORDER = { rare: 0, uncommon: 1, common: 2 };
 
 // What a sealed pack sells for today. These don't update by themselves: each figure
 // is a snapshot from the source named, on the date given.
+// Many old rares have no US price on Scryfall, only a Cardmarket price in euros.
+// Those use this rate (European Central Bank, via Frankfurter, Dec 10, 2026).
+export const EUR_USD = { rate: 1.0855, on: '2026-12-10' };
+
 export const SEALED_NOTE = 'Sealed pack values are snapshots and do not update by themselves.';
 
 // Keep only what the app needs from a Scryfall card object.
@@ -38,14 +42,25 @@ export function normalizeCard(c) {
     a: String(c.artist || ''),
     c: Array.isArray(c.colors) ? c.colors.join('') : '',
     img: String(uris.normal || ''),
-    p: priceOf(c),
+    ...priceOf(c),
   };
 }
 
-// Scryfall's USD price (TCGplayer market price, near mint). null when it has none.
+// Scryfall's USD price (TCGplayer market price). When there is none, the Cardmarket
+// euro price converted to dollars, marked with pe. p is null when neither exists.
 function priceOf(c) {
-  const v = Number(c && c.prices && c.prices.usd);
-  return Number.isFinite(v) && v > 0 ? v : null;
+  const pr = (c && c.prices) || {};
+  const usd = Number(pr.usd);
+  if (Number.isFinite(usd) && usd > 0) return { p: usd };
+  const eur = Number(pr.eur);
+  if (Number.isFinite(eur) && eur > 0) return { p: Math.round(eur * EUR_USD.rate * 100) / 100, pe: true };
+  return { p: null };
+}
+
+// A card's price as text: "$12.50", "≈$400" when converted from euros, or null.
+export function priceText(card, copies = 1) {
+  if (!card || typeof card.p !== 'number') return null;
+  return (card.pe ? '≈' : '') + money(card.p * copies);
 }
 
 // Sum of card prices. `unpriced` counts the cards that have no price.

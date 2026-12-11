@@ -1,8 +1,8 @@
 import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
-  sumValue, collectionValue, money,
-} from './core.js?v=11';
+  sumValue, collectionValue, money, priceText, EUR_USD,
+} from './core.js?v=12';
 
 {
   // ---------- small helpers ----------
@@ -24,7 +24,7 @@ import {
   })();
 
   const API = 'https://api.scryfall.com';
-  const SET_KEY = (code) => `packritual:set:${code}:v2`; // v2 adds card prices
+  const SET_KEY = (code) => `packritual:set:${code}:v3`; // v3: card prices, with euro fallback
   const PREFS_KEY = 'packritual:prefs:v1';
   const MAX_AGE = 1000 * 60 * 60 * 24; // refetch daily so card prices stay current
   const COLOR_KEYS = [
@@ -33,7 +33,7 @@ import {
   ];
 
   // Card lists cached before prices were added are no longer used.
-  for (const sc of ['lea', 'leb', '2ed', '3ed']) { try { store.removeItem(`packritual:set:${sc}:v1`); } catch { /* ignore */ } }
+  for (const sc of ['lea', 'leb', '2ed', '3ed']) { try { store.removeItem(`packritual:set:${sc}:v1`); store.removeItem(`packritual:set:${sc}:v2`); } catch { /* ignore */ } }
   let col = loadCollection(store);
   const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: 0 };
   const prefs = { packValue: false, binderValue: false };
@@ -251,7 +251,7 @@ import {
       const seen = r.pack.slice(0, r.idx + 1);
       const v = sumValue(seen);
       const c = r.pack[r.idx];
-      valueBar.innerHTML = `<span>This card <b>${typeof c.p === 'number' ? money(c.p) : 'no price'}</b></span>
+      valueBar.innerHTML = `<span>This card <b>${priceText(c) || 'no price'}</b></span>
         <span>Pulled so far <b>${money(v.total)}</b> of ${money(set.sealed.usd)}</span>`;
     } else if (r.phase === 'summary') {
       valueBar.hidden = true;
@@ -502,7 +502,7 @@ import {
       <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
       <div class="res-row"><span>Cards in this pack</span><b>${money(v.total)}</b></div>
       <div class="res-row"><span>Sealed pack</span><b>${money(cost)}</b></div>
-      <p class="src">Card prices from Scryfall today${v.unpriced ? `; ${v.unpriced} ${v.unpriced === 1 ? 'card has' : 'cards have'} no price and count as $0` : ''}. Sealed value: ${esc(r.set.sealed.src)}, ${esc(dateText(r.set.sealed.on))}.</p>
+      <p class="src">Card prices from Scryfall today.${r.pack.some((c) => c.pe) ? ` Prices marked ≈ are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate} (${esc(dateText(EUR_USD.on))}).` : ''}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(r.set.sealed.src)}, ${esc(dateText(r.set.sealed.on))}.</p>
     </div>`;
   }
 
@@ -520,7 +520,7 @@ import {
       ${resultHTML(r)}
       <div class="pull-grid">${order.map(({ c }, k) => `
         <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${k * 35}ms" aria-label="${esc(c.n)}">
-          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${typeof c.p === 'number' ? money(c.p) : '—'}</span>` : ''}
+          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
       <div class="row">
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} pack</button>
@@ -561,7 +561,7 @@ import {
           <dt>Type</dt><dd>${esc(card.t)}</dd>
           <dt>Artist</dt><dd>${esc(card.a)}</dd>
           <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
-          ${prefs.packValue || prefs.binderValue ? `<dt>Price</dt><dd>${typeof card.p === 'number' ? money(card.p) : 'No price on Scryfall'}</dd>` : ''}
+          ${prefs.packValue || prefs.binderValue ? `<dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket, converted from euros)' : ''}` : 'No price on Scryfall'}</dd>` : ''}
         </dl>
         <button type="button" class="ghost" id="zoom-close">Close</button>
       </div>`;
@@ -655,7 +655,7 @@ import {
       return `<div class="pocket" aria-label="Missing: ${esc(c.n)}"><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="rar ${c.r}" title="${c.r}"></span></div>`;
     }
     return `<button type="button" class="pocket owned" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}">
-      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${prefs.binderValue && typeof c.p === 'number' ? `<span class="price">${money(c.p * n)}</span>` : ''}</button>`;
+      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${prefs.binderValue && priceText(c, n) ? `<span class="price">${priceText(c, n)}</span>` : ''}</button>`;
   }
 
   function renderBinder() {
