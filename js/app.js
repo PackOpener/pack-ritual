@@ -1,7 +1,7 @@
 import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
-} from './core.js?v=7';
+} from './core.js?v=8';
 
 {
   // ---------- small helpers ----------
