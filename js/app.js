@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=20';
+} from './core.js?v=21';
 
 {
   // ---------- small helpers ----------
@@ -137,11 +137,27 @@ import {
   // A starter deck is a box drawn in 3D: the printed front, the Magic logo down the
   // side, a lid that flips open, all under cellophane with a gold tear strip just
   // above the Magic logo. The deck inside has its own cellophane.
-  // A booster box is the same box, wider, with a plain wrap cut along the top.
+  // A booster box is drawn after the real 1993 display box: a long low box in the
+  // brown of the card back, the Magic logo and Booster Pack on the front between two
+  // card paintings (Fireball, as on the real box, and Lord of the Pit), the pack count
+  // down the side, and the card back on the lid. It is shrink-wrapped, cut along the top.
   const CELLO_CUT = 'M0 7 L12 7.4 L25 6.6 L38 7.3 L50 6.7 L63 7.4 L76 6.6 L88 7.2 L100 6.8';
+  const BOX_ART = {
+    left: 'https://cards.scryfall.io/art_crop/front/a/2/a285ab2e-836e-45b0-894e-574f733cf3db.jpg?1783948625',
+    right: 'https://cards.scryfall.io/art_crop/front/2/4/24626988-81df-44c9-9a8e-ecb9f82c383b.jpg?1783948632',
+    side: 'https://cards.scryfall.io/art_crop/front/a/2/a231e0b8-b3e3-4f4a-8baa-c56626b01685.jpg?1783948647',
+  };
+  function displayPrint(set) {
+    const early = set.code === 'lea' || set.code === 'leb';
+    return {
+      ed: early ? '' : `<small class="bx-ed">${esc(set.edition)}</small>`,
+      code: early ? '<small class="bx-code">WOC6500</small>' : '',
+      lines: early ? '<span>Each player must have a deck</span><span>Collect all 300 cards</span>' : '<span>Each player must have a deck</span>',
+    };
+  }
   function boxHTML(set, extra = '', display = false) {
     const ph = photoFor(set);
-    const open = `<div class="sbox ${display ? 'dbox ' : ''}${set.theme}" data-set="${set.code}" style="--front:url('${display ? set.display : set.box}');--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
+    const open = `<div class="sbox ${display ? 'dbox ' : ''}${set.theme}" data-set="${set.code}" style="${display ? '' : `--front:url('${set.box}');`}--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
     if (!display) {
       return `${open}
       <div class="sbox-3d">
@@ -153,13 +169,25 @@ import {
       </div>
     </div>`;
     }
+    const p = displayPrint(set);
     return `${open}
       <div class="sbox-3d">
         <div class="face back"></div>
         <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
-        <div class="face side"><div class="cello"></div></div>
-        <div class="face top"><div class="cello"></div></div>
-        <div class="face front"><div class="cello"></div>
+        <div class="face side"><div class="bx bx-side">
+          <div class="bx-sidetext"><em class="bx-bp">Booster Pack</em>${p.ed}<span>15 cards per pack</span><span>36 packs per display box</span>${p.code}</div>
+          <i class="bx-art" style="--art:url('${BOX_ART.side}')"></i>
+        </div><div class="cello"></div></div>
+        <div class="face top"><div class="bx bx-top">
+          <div class="bx-col"><i class="bx-gg">GG</i><span>A Fantasy Trading Card Game</span><span>Collectible Trading Cards</span></div>
+          <i class="bx-cardback"></i>
+          <div class="bx-col"><i class="bx-woc">Wizards<br>of the Coast</i><span>Each player must have a deck</span></div>
+        </div><div class="cello"></div></div>
+        <div class="face front"><div class="bx bx-front">
+          <i class="bx-art" style="--art:url('${BOX_ART.left}')"></i>
+          <div class="bx-mid"><b class="bx-logo">Magic</b><span class="bx-tg">The Gathering</span><em class="bx-bp">Booster Pack</em>${p.ed}${p.code}<div class="bx-lines">${p.lines}</div></div>
+          <i class="bx-art" style="--art:url('${BOX_ART.right}')"></i>
+        </div><div class="cello"></div>
           <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="rip-halo" d="${CELLO_CUT}" vector-effect="non-scaling-stroke"/>
             <path class="rip-guide" d="${CELLO_CUT}" pathLength="100" vector-effect="non-scaling-stroke"/>

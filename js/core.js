@@ -5,21 +5,21 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=20', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=21', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
-    display: 'img/displays/alpha.jpg?v=20', boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
+    boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=20', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=21', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
-    display: 'img/displays/alpha.jpg?v=20', boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
+    boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=20', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=21', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
-    display: 'img/displays/unlimited.jpg?v=20', boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
+    boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=20', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=21', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
-    display: 'img/displays/revised.jpg?v=20', boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
+    boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
@@ -51,6 +51,33 @@ export const SHEET_LANDS = {
   '2ed': { common: BETA_COMMON_LANDS, uncommon: BETA_UNCOMMON_LANDS, rare: { Island: 4 } },
   '3ed': { common: BETA_COMMON_LANDS, uncommon: BETA_UNCOMMON_LANDS, rare: {} },
 };
+// The print sheets, as recorded by the Collation Project (lethe.xyz/mtg/collation):
+// each sheet is 11 rows of 11 Scryfall collector numbers, top row first, read left
+// to right. Alpha's uncommon sheet was never photographed; like the Collation Project,
+// it is taken to be Beta's with Alpha's own cards in the same places.
+export const SHEETS = {
+  lea: {
+    common: '290 111 292 161 294 198 286 17 86 288 76 / 129 291 109 290 293 173 157 227 225 295 197 / 286 295 4 287 288 85 72 108 291 121 98 / 147 292 169 159 210 215 294 287 21 10 286 / 71 73 289 60 131 106 290 293 164 149 292 / 220 203 295 229 287 22 12 59 289 288 55 / 119 130 291 125 150 143 293 294 217 199 295 / 23 286 28 13 79 289 66 290 120 291 122 / 293 158 140 292 213 294 216 30 287 18 24 / 289 68 49 288 105 290 134 145 292 156 177 / 193 294 190 295 37 286 11 288 75 58 289',
+    uncommon: '290 117 104 292 176 166 268 185 257 43 5 / 52 57 273 92 132 290 100 138 258 292 160 / 202 218 294 9 251 287 40 61 288 81 54 / 290 127 107 144 293 250 182 238 200 221 295 / 211 267 44 15 286 248 51 48 291 95 128 / 165 151 231 294 224 201 237 39 286 14 269 / 46 289 89 291 110 126 124 270 181 148 292 / 295 205 214 8 253 287 27 91 90 245 180 / 178 292 141 276 294 206 226 286 234 42 34 / 33 77 69 233 97 94 290 112 142 293 153 / 187 188 294 223 255 26 286 20 239 67 74',
+    rare: '275 118 252 163 261 191 271 1 284 78 235 / 207 280 36 47 232 93 265 168 195 29 63 / 189 264 6 242 114 162 282 212 16 65 186 / 240 96 277 155 263 219 260 38 87 136 243 / 139 272 62 133 170 194 19 64 288 88 289 / 113 137 230 283 101 175 196 289 3 70 25 / 244 102 247 278 152 154 249 209 31 82 262 / 259 103 281 146 246 222 32 256 53 236 172 / 254 288 266 123 179 279 208 274 35 56 288 / 135 174 204 7 83 116 171 192 41 50 80 / 115 167 228 45 285 241 99 183 184 2 84',
+  },
+  leb: {
+    common: '294 112 299 162 302 199 290 18 87 293 77 / 130 295 110 294 298 174 158 228 226 301 198 / 297 10 4 289 291 86 73 109 296 122 99 / 148 299 170 160 211 216 300 289 22 11 290 / 72 74 292 61 132 107 294 298 165 150 297 / 221 204 301 230 290 23 13 60 292 291 56 / 120 131 295 126 151 144 298 300 218 200 302 / 24 288 29 14 80 292 67 296 121 295 123 / 297 159 141 299 214 300 217 31 289 19 25 / 292 69 50 291 106 296 135 146 299 157 178 / 194 302 191 301 38 288 12 293 76 59 293',
+    uncommon: '296 118 105 299 177 167 269 186 258 44 5 / 53 58 274 93 133 294 101 139 259 299 161 / 203 219 302 9 252 289 41 62 293 82 55 / 296 128 108 145 298 251 183 239 201 222 301 / 212 268 45 16 290 249 52 49 295 96 129 / 166 152 232 300 225 202 238 40 288 15 270 / 47 292 90 295 111 127 125 271 182 149 297 / 301 206 215 8 254 289 28 92 91 246 181 / 179 297 142 277 300 207 227 288 235 43 35 / 34 78 70 234 98 95 294 113 143 298 154 / 188 189 302 224 256 27 290 21 240 68 75',
+    rare: '276 119 253 164 262 192 272 1 285 79 236 / 208 281 37 48 233 94 266 169 196 30 64 / 190 265 6 243 115 163 283 213 17 66 187 / 241 97 278 156 264 220 261 39 88 137 244 / 140 273 63 134 171 195 20 65 287 89 292 / 114 138 231 284 102 176 197 292 3 71 26 / 245 103 248 279 153 155 250 210 32 83 263 / 260 104 282 147 247 223 33 257 54 237 173 / 255 291 267 124 180 280 209 275 36 57 291 / 136 175 205 7 84 117 172 193 42 51 81 / 116 168 229 46 286 242 100 184 185 2 85',
+  },
+  '2ed': {
+    common: '295 112 297 162 301 199 290 18 87 291 77 / 130 294 110 295 298 174 158 228 226 300 198 / 299 10 4 289 293 86 73 109 296 122 99 / 148 297 170 160 211 216 302 289 22 11 290 / 72 74 292 61 132 107 295 298 165 150 299 / 221 204 300 230 290 23 13 60 292 293 56 / 120 131 294 126 151 144 298 302 218 200 301 / 24 288 29 14 80 292 67 296 121 294 123 / 299 159 141 297 214 302 217 31 289 19 25 / 292 69 50 293 106 296 135 146 297 157 178 / 194 301 191 300 38 288 12 291 76 59 291',
+    uncommon: '296 118 105 297 177 167 269 186 258 44 5 / 53 58 274 93 133 295 101 139 259 297 161 / 203 219 301 9 252 289 41 62 291 82 55 / 296 128 108 145 298 251 183 239 201 222 300 / 212 268 45 16 290 249 52 49 294 96 129 / 166 152 232 302 225 202 238 40 288 15 270 / 47 292 90 294 111 127 125 271 182 149 299 / 300 206 215 8 254 289 28 92 91 246 181 / 179 299 142 277 302 207 227 288 235 43 35 / 34 78 70 234 98 95 295 113 143 298 154 / 188 189 301 224 256 27 290 21 240 68 75',
+    rare: '276 119 253 164 262 192 272 1 285 79 236 / 208 281 37 48 233 94 266 169 196 30 64 / 190 265 6 243 115 163 283 213 17 66 187 / 241 97 278 156 264 220 261 39 88 137 244 / 140 273 63 134 171 195 20 65 287 89 292 / 114 138 231 284 102 176 197 292 3 71 26 / 245 103 248 279 153 155 250 210 32 83 263 / 260 104 282 147 247 223 33 257 54 237 173 / 255 293 267 124 180 280 209 275 36 57 293 / 136 175 205 7 84 117 172 193 42 51 81 / 116 168 229 46 286 242 100 184 185 2 85',
+  },
+  '3ed': {
+    common: '298 114 301 162 306 200 294 16 87 297 78 / 109 299 112 298 302 175 158 228 226 306 199 / 303 9 293 4 295 86 74 111 300 123 99 / 161 301 75 139 211 215 304 293 21 10 294 / 73 171 296 62 133 107 298 302 167 150 303 / 221 204 305 230 294 22 302 77 296 201 55 / 121 132 299 127 151 144 12 304 217 295 306 / 23 292 28 13 82 296 68 300 122 299 24 / 303 159 142 301 213 304 216 30 293 17 124 / 296 70 49 295 106 136 300 147 301 59 180 / 195 306 190 305 38 292 11 297 76 157 297',
+    uncommon: '298 119 105 301 179 169 273 192 261 44 5 / 52 58 279 93 134 298 101 140 262 301 160 / 203 218 304 8 253 293 41 63 297 84 54 / 299 129 110 146 302 252 184 270 202 222 305 / 212 268 45 14 292 278 51 48 299 96 130 / 168 152 235 304 225 191 241 40 292 36 274 / 47 296 90 299 113 128 126 275 183 149 303 / 305 206 214 7 238 293 27 92 91 249 182 / 181 303 143 281 304 207 227 292 239 43 34 / 33 80 71 236 98 95 298 115 145 302 154 / 176 188 306 224 259 26 294 20 242 69 57',
+    rare: '280 120 255 165 243 193 276 1 289 81 237 / 208 285 37 79 231 94 248 163 197 29 65 / 97 18 247 245 116 164 287 220 15 67 187 / 266 189 282 156 257 219 264 39 88 131 234 / 141 277 64 135 172 196 19 66 291 89 272 / 108 138 233 288 102 178 198 271 3 72 25 / 256 103 251 283 153 155 254 210 269 31 85 / 6 104 286 148 250 223 32 260 53 240 174 / 258 177 267 125 166 284 209 232 35 56 246 / 137 265 205 263 61 118 173 194 50 42 83 / 229 170 117 46 290 244 100 60 186 185 2',
+  },
+};
+
 export const RARITY_ORDER = { rare: 0, uncommon: 1, common: 2 };
 
 // What a sealed pack sells for today. These don't update by themselves: each figure
@@ -182,20 +209,70 @@ export function buildSheet(cards, rarity, lands = {}) {
   return slots;
 }
 
-// Cuts a product from the sheets. Slots are drawn without repeats, so a card can't show
-// up twice in one pack, except a basic land, which fills several slots of a sheet.
-// Each card comes back as a copy with `slot` saying which sheet it was cut from.
-// Returned in reveal order: commons, then uncommons, then rares last.
-export function cutFromSheets(cards, setCode, layout, rng = Math.random) {
+// The sheet laid out as rows of cards, or null when the card list doesn't match it.
+export function sheetGrid(cards, setCode, rarity) {
+  const spec = SHEETS[setCode] && SHEETS[setCode][rarity];
+  if (!spec) return null;
+  const byCn = new Map(cards.map((c) => [c.cn, c]));
+  const rows = spec.split('/').map((row) => row.trim().split(/\s+/).map((cn) => byCn.get(cn) || null));
+  const fits = (c) => c && (isBasicLand(c) || c.r === rarity);
+  return rows.length === 11 && rows.every((row) => row.length === 11 && row.every(fits)) ? rows : null;
+}
+
+// Striped collation, the way Alpha to Revised packs were filled (Collation Project,
+// "Striped Collation"). Each column of the sheet is a loop read from bottom to top.
+// A stripe width of 2 to 5 is chosen, that many cards are taken from each column from
+// right to left, then a new width is chosen and the next rows up are taken the same way.
+// Packs are cut from this stream one after another, starting anywhere in the pattern.
+export function stripeWidth(rng) { return 2 + Math.floor(rng() * 4); }
+export function sheetStream(grid, rng = Math.random) {
+  const rows = grid.length, cols = grid[0].length;
+  let bottom = Math.floor(rng() * rows); // the row a stripe starts on
+  let width = stripeWidth(rng);
+  let col = Math.floor(rng() * cols); // start somewhere in the middle of a stripe
+  let k = Math.floor(rng() * width);
+  return function next() {
+    const row = (((bottom - k) % rows) + rows) % rows;
+    const card = grid[row][cols - 1 - col];
+    if (++k === width) {
+      k = 0;
+      if (++col === cols) { col = 0; bottom -= width; width = stripeWidth(rng); }
+    }
+    return card;
+  };
+}
+
+// One stream per sheet. A box shares its streams, so its 36 packs come off the sheets
+// one after another, as they did on the line.
+export function sheetStreams(cards, setCode, rng = Math.random) {
+  const out = {};
+  for (const rarity of ['common', 'uncommon', 'rare']) {
+    const grid = sheetGrid(cards, setCode, rarity);
+    if (grid) out[rarity] = sheetStream(grid, rng);
+  }
+  return out;
+}
+
+// Cuts a product from the sheets: each rarity is a run of cards taken in a row from
+// that sheet's stream, so a card can't show up twice in one pack. Only a basic land
+// can, because the same land picture is printed several times on a sheet.
+// If the card list doesn't match the recorded sheet, cards are drawn from a sheet
+// built the old way instead. Each card comes back as a copy with `slot` saying which
+// sheet it was cut from, in reveal order: commons, then uncommons, then the rare.
+export function cutFromSheets(cards, setCode, layout, rng = Math.random, streams = null) {
   const lands = SHEET_LANDS[setCode] || SHEET_LANDS.leb;
+  const st = streams || sheetStreams(cards, setCode, rng);
   const out = [];
   for (const [rarity, count] of layout) {
-    let sheet = buildSheet(cards, rarity, lands[rarity]);
-    if (!sheet.length) sheet = buildSheet(cards, 'common', lands.common);
-    if (!sheet.length) sheet = cards;
-    const picks = pickDistinct(sheet, count, rng);
-    // Lands sit at the front of the commons, the way they were tucked into packs.
-    if (rarity === 'common') picks.sort((a, b) => Number(isBasicLand(b)) - Number(isBasicLand(a)));
+    let picks;
+    if (st[rarity]) {
+      picks = Array.from({ length: count }, () => st[rarity]());
+    } else {
+      let sheet = buildSheet(cards, rarity, lands[rarity]);
+      if (!sheet.length) sheet = buildSheet(cards, 'common', lands.common);
+      if (!sheet.length) sheet = cards;
+      picks = pickDistinct(sheet, count, rng);
+    }
     for (const c of picks) out.push({ ...c, slot: rarity });
   }
   return out;
@@ -207,7 +284,8 @@ export const buildStarter = (cards, setCode, rng = Math.random) => cutFromSheets
 // A booster box (the display box shops opened) held 36 sealed packs.
 export const BOX_PACKS = 36;
 export function buildBox(cards, setCode, rng = Math.random) {
-  return Array.from({ length: BOX_PACKS }, () => buildPack(cards, setCode, rng));
+  const streams = sheetStreams(cards, setCode, rng);
+  return Array.from({ length: BOX_PACKS }, () => cutFromSheets(cards, setCode, PACK_LAYOUT, rng, streams));
 }
 
 // ---- Collection ----------------------------------------------------------
@@ -322,13 +400,9 @@ export function spentAtSealed(col) {
 // app shows the commons first, then the rulebook, then the uncommons and the two
 // rares, so the rare still comes last, as in a pack.
 export const RULEBOOK = { rulebook: true, id: 'rulebook' };
-export function starterOrder(deck, rng = Math.random) {
-  // Lands are mixed in among the commons here, so the first cards aren't all basics.
+export function starterOrder(deck) {
+  // The cards stay in the order they came off the sheets.
   const commons = deck.filter((c) => c.slot === 'common');
-  for (let i = commons.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [commons[i], commons[j]] = [commons[j], commons[i]];
-  }
   const rest = deck.filter((c) => c.slot !== 'common');
   return [...commons, RULEBOOK, ...rest];
 }

@@ -181,7 +181,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
 
 /* ---------- Cards ---------- */
-.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=21') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .card img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
 .reveal { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
@@ -357,7 +357,8 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
   transform: translateX(calc(var(--bd) * -.3)) rotateX(calc(-13deg + var(--rx))) rotateY(calc(-24deg + var(--ry)));
   transition: transform .3s ease-out;
 }
-.sbox .face { position: absolute; }
+.sbox .face { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.sbox .face.top { backface-visibility: visible; -webkit-backface-visibility: visible; }
 .sbox .front {
   inset: 0; transform: translateZ(calc(var(--bd) / 2));
   background: var(--front) center / 100% 100% no-repeat, #7b4a2a; border-radius: 2px;
@@ -395,19 +396,19 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the deck inside: a stack of card backs, seen from above once the lid is open */
 .sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
 .sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
-  background: radial-gradient(ellipse 34% 40% at 50% 46%, #c96b2c 0 92%, #2b1608 93% 96%, transparent 97%), radial-gradient(ellipse at 50% 50%, #8b5a33, #5b3519); box-shadow: inset 0 0 0 3px #4a2a14; }
+  background: url('img/card-back.jpg?v=21') center / 100% 100% no-repeat, #2b1608; }
 .sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
   transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
 /* cellophane: a glossy skin on every face, with a few crinkles */
 .sbox .cello {
-  position: absolute; inset: -1px; pointer-events: none; border-radius: 2px;
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background:
     linear-gradient(115deg, transparent 18%, rgba(255,255,255,.34) 28%, transparent 36%, transparent 60%, rgba(255,255,255,.16) 68%, transparent 74%),
     linear-gradient(28deg, transparent 46%, rgba(255,255,255,.12) 48%, transparent 51%),
     linear-gradient(152deg, transparent 70%, rgba(255,255,255,.1) 72%, transparent 75%),
     radial-gradient(circle at calc(var(--sx) * 1%) calc(var(--sy) * 1%), rgba(255,255,255,.3), transparent 45%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 0 12px rgba(255,255,255,.12);
+  box-shadow: inset 0 0 12px rgba(255,255,255,.12);
 }
 .sbox:hover { --sx: 70; }
 .sbox .rip { z-index: 3; }
@@ -417,8 +418,8 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .sbox .strip { position: absolute; left: 0; right: 0; top: 17.6%; height: max(3px, 1.5%); z-index: 2; pointer-events: none;
   background: linear-gradient(180deg, #fff1b3, #e2b94c 40%, #a47d22); box-shadow: 0 1px 1.5px rgba(0,0,0,.4); }
 .sbox .front .strip { clip-path: inset(-4px 0 -4px calc(var(--pull, 0) * 100%)); transition: clip-path var(--pull-t, 0s); }
-.sbox .strip-tab { position: absolute; z-index: 2; pointer-events: none; top: calc(17.6% - 3px); left: calc(var(--pull, 0) * 100% - 1px); width: 8%; height: calc(max(3px, 1.5%) + 6px);
-  background: linear-gradient(180deg, #ffe58f, #c99a2e 55%, #8c6719); border-radius: 0 3px 3px 0; box-shadow: 1px 2px 3px rgba(0,0,0,.45);
+.sbox .strip-tab { position: absolute; z-index: 2; pointer-events: none; top: calc(17.6% - 1px); left: calc(var(--pull, 0) * 92%); width: 8%; height: calc(max(3px, 1.5%) + 2px);
+  background: linear-gradient(180deg, #ffe58f, #c99a2e 55%, #8c6719); border-radius: 0 2px 2px 0; box-shadow: inset -1px 0 0 rgba(90,60,10,.6);
   transform-origin: 0 50%; transform: rotate(calc(var(--pull, 0) * -24deg)) translateY(calc(var(--pull, 0) * -6px)); transition: left var(--pull-t, 0s), transform var(--pull-t, 0s); }
 .sbox:not(.dbox) .tear-guide { top: calc(17.6% + 2px); }
 .sbox:not(.dbox) .tear-guide::after { content: ''; top: -7px; width: 14px; height: 14px; border-radius: 50%;
@@ -460,22 +461,62 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .rb-tile { cursor: default; }
 
 /* ---------- The booster box ---------- */
-/* A display box: the same 3D box, wider and deeper, with rows of sealed packs inside. */
-.sbox.dbox { --bw: calc(var(--pw) * .96); --bh: calc(var(--bw) * .62); --bd: calc(var(--bw) * .5); width: calc(var(--bw) * 1.18); }
-.dbox .side { background: linear-gradient(90deg, #4a2a14, #6b3f21 50%, #4a2a14); box-shadow: inset 0 0 0 1px rgba(0,0,0,.3); }
+/* After the real 1993 display box: long and low, card-back brown, the Magic logo and
+   Booster Pack between two card paintings on the front, the card back on the lid.
+   Everything inside a face is sized in em, and 1em is 1% of the box's width. */
+.sbox.dbox { --bw: calc(var(--pw) * 1.02); --bh: calc(var(--bw) * .4); --bd: calc(var(--bw) * .56); width: calc(var(--bw) * 1.16); height: calc(var(--bh) + var(--bd) * .95); }
+.dbox .sbox-3d { transform: translateX(calc(var(--bd) * -.18)) rotateX(calc(-27deg + var(--rx))) rotateY(calc(-21deg + var(--ry))); }
+.dbox .front, .dbox .side, .dbox .top, .dbox .back { --ink: #2a1408;
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 40%, rgba(255,200,150,.12), transparent 70%),
+    repeating-linear-gradient(115deg, rgba(0,0,0,.035) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #93573a, #7c4529 60%, #6c3a22);
+  box-shadow: inset 0 0 0 1px rgba(40,18,6,.35); border-radius: 0; }
+.dbox .side { background:
+    repeating-linear-gradient(115deg, rgba(0,0,0,.035) 0 2px, transparent 2px 5px),
+    linear-gradient(90deg, #6e3d24, #7d472b 50%, #6a3922); box-shadow: inset 6px 0 10px rgba(0,0,0,.25); }
+.dbox .top { background:
+    repeating-linear-gradient(115deg, rgba(0,0,0,.03) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #8a5033, #9c6040); }
 .dbox .ribbon { display: none; }
-.dbox .top { background: radial-gradient(ellipse 60% 70% at 40% 40%, rgba(255,220,170,.14), transparent 70%), linear-gradient(90deg, #5b341b, #7b4a29 50%, #5b341b); }
-.dbox .back { background: #4f2d16; }
-/* the front row of packs, and the crimped tops of all six rows behind it */
-.dbox .deck { left: 3%; top: 5%; width: 94%; height: 92%; }
-.dbox .d-front { border-radius: 0; box-shadow: none; transform: translateZ(calc(var(--bd) * .4));
+.bx { position: absolute; inset: 0; font-size: calc(var(--bw) * .01); color: #f1e2c2; pointer-events: none; overflow: hidden; }
+.bx span, .bx small, .bx em, .bx b { display: block; }
+.bx-art { position: absolute; background: var(--art) center / cover no-repeat, #3a1d0e; box-shadow: 0 0 0 .35em #3a1d0e, .3em .4em .6em rgba(0,0,0,.35); }
+.bx-front .bx-art { bottom: 7%; width: 23em; height: 18em; }
+.bx-front .bx-art:first-child { left: 2.5%; }
+.bx-front .bx-art:last-child { right: 2.5%; }
+.bx-mid { position: absolute; left: 26%; right: 26%; top: 3%; bottom: 3%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.bx-logo { font: 400 14.5em/1 'Uncial Antiqua', var(--display); text-transform: uppercase; letter-spacing: .01em; color: #bcdcf0;
+  -webkit-text-stroke: .028em #8e2414; paint-order: stroke fill; text-shadow: .03em .03em 0 #3b1206; }
+.bx-tg { align-self: flex-end; margin: -.55em 4% 0 0; font: 700 3.6em/1 var(--display); color: #d5ebf8; text-shadow: .06em .06em 0 #3b1206, 0 0 .1em #3b1206; }
+.bx-bp { margin-top: .25em; font: 400 5.4em/1 'Uncial Antiqua', var(--display); font-style: normal; color: #ecc867; text-shadow: .05em .05em 0 #2a1206; }
+.bx-ed { margin-top: .15em; font: italic 600 2.6em/1 var(--body); color: #ecc867; }
+.bx-code { margin-top: .1em; font: 400 3em/1 'Uncial Antiqua', var(--display); color: #ecc867; letter-spacing: .04em; text-shadow: .05em .05em 0 #2a1206; }
+.bx-lines { margin-top: auto; display: flex; gap: 6em; font: 400 2.2em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
+.bx-lines span { max-width: 9em; }
+/* the lid: the card back in the middle, the makers either side */
+.bx-top { display: flex; align-items: center; justify-content: space-between; padding: 0 5%; }
+.bx-cardback { width: 31em; height: 43.5em; background: url('img/card-back.jpg?v=21') center / 100% 100% no-repeat; border-radius: 1.2em; box-shadow: .3em .5em .8em rgba(0,0,0,.35); }
+.bx-col { width: 26%; display: flex; flex-direction: column; align-items: center; gap: .6em; text-align: center; font: 400 2.4em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
+.bx-col i { font-style: normal; }
+.bx-gg { width: 2.4em; height: 2.4em; display: grid; place-items: center; border: .12em solid var(--ink); font: 700 1.1em/1 var(--display); }
+.bx-woc { font: 700 1em/1.05 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+/* the long side: what's inside, and a third painting */
+.bx-side { display: flex; align-items: center; gap: 3em; padding: 0 4em; }
+.bx-sidetext { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; font: 400 2.6em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
+.bx-sidetext .bx-bp, .bx-sidetext .bx-ed, .bx-sidetext .bx-code { font-size: 1.6em; margin: 0; }
+.bx-side .bx-art { position: relative; flex: none; width: 21em; height: 17em; }
+/* inside: the rows of packs */
+.dbox .back { background: #5a2f19; }
+.dbox .deck { left: 2.5%; top: 6%; width: 95%; height: 90%; }
+.dbox .d-front { border-radius: 0; box-shadow: none; transform: translateZ(calc(var(--bd) * .42));
   background: var(--pack) left top / calc(100% / 6) auto repeat-x; }
-.dbox .d-top { height: calc(var(--bd) * .8); transform: translateZ(calc(var(--bd) * -.4)) rotateX(90deg);
+.dbox .d-top { height: calc(var(--bd) * .84); transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 2px, transparent 2px calc(100% / 6)), repeating-linear-gradient(180deg, #d9dde2 0 3px, #8e959c 3px 5px, #c5cad0 5px calc(100% / 6)); }
 .dbox .tear-guide { top: 9%; }
 .dbox .tear-zone { top: -10%; height: 30%; }
-.stage .sbox.dbox { --pw: min(60vw, 400px, calc((100vh - 320px) * 1.05)); margin: calc(var(--bw) * .08) 0 calc(var(--bw) * .2); }
-.sbox.dbox.open .deck { transform: translateY(-34%); }
+.stage .sbox.dbox { --pw: min(62vw, 400px, calc((100vh - 320px) * 1.2)); margin: calc(var(--bw) * .06) 0 calc(var(--bw) * .14); }
+.sbox.dbox.open .deck { transform: translateY(-46%); }
 
 .box-pack-label { margin: 0; color: var(--muted); text-align: center; transition: opacity .3s; }
 .box-pack-label.fade { opacity: 0; }
@@ -488,6 +529,6 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bslot:hover .mpack, .bslot:focus-visible .mpack { transform: translateY(-4px); }
 .bslot.opened .card { width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
 /* on the shelf the display box is smaller, so it fits its slot and clears the name */
-.shelf .sbox.dbox { --bw: calc(var(--pw) * .72); margin-bottom: calc(var(--bw) * .16); }
+.shelf .sbox.dbox { --bw: calc(var(--pw) * .8); margin-bottom: calc(var(--bw) * .08); }
 /* the packs inside only show once the lid is open */
 .sbox.dbox:not(.open) .deck { visibility: hidden; }
