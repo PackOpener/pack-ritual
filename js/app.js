@@ -2,7 +2,8 @@ import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack, buildStarter, isBasicLand,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
-} from './core.js?v=14';
+  BOX_PACKS, buildBox, openBox, addBoxPack,
+} from './core.js?v=15';
 
 {
   // ---------- small helpers ----------
@@ -136,8 +137,9 @@ import {
   // A starter deck is a shrink-wrapped box, drawn in 3D: the printed front, a side
   // painted like the page edges of a book, and a lid that flips open.
   const CELLO_CUT = 'M0 7 L12 7.4 L25 6.6 L38 7.3 L50 6.7 L63 7.4 L76 6.6 L88 7.2 L100 6.8';
-  function boxHTML(set, extra = '') {
-    return `<div class="sbox ${set.theme}" data-set="${set.code}" style="--front:url('${set.box}')" role="img" aria-label="Sealed ${esc(set.name)} starter deck">
+  function boxHTML(set, extra = '', display = false) {
+    const ph = photoFor(set);
+    return `<div class="sbox ${display ? 'dbox ' : ''}${set.theme}" data-set="${set.code}" style="--front:url('${display ? set.display : set.box}');--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">
       <div class="sbox-3d">
         <div class="face back"></div>
         <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
@@ -210,12 +212,15 @@ import {
   }
 
   const deckCount = () => Object.values(col.decks || {}).reduce((a, b) => a + b, 0);
+  const boxCount = () => Object.values(col.boxes || {}).reduce((a, b) => a + b, 0);
   function updateTally() {
     const unique = Object.keys(col.cards).length;
     const decks = deckCount();
+    const boxes = boxCount();
     const parts = [];
     if (col.opened) parts.push(`<b>${col.opened}</b> ${col.opened === 1 ? 'pack' : 'packs'}`);
     if (decks) parts.push(`<b>${decks}</b> starter ${decks === 1 ? 'deck' : 'decks'}`);
+    if (boxes) parts.push(`<b>${boxes}</b> booster ${boxes === 1 ? 'box' : 'boxes'}`);
     $('#tally').innerHTML = parts.length
       ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards`
       : 'Nothing opened yet';
@@ -232,21 +237,29 @@ import {
   const HERO = {
     packs: ['Choose a booster', 'The four first printings of Magic, 1993 and 1994. Every pack holds 15 cards: 11 commons, 3 uncommons and 1 rare, cut from the print sheets, so a basic land can turn up in any of those spots.'],
     starters: ['Choose a starter deck', 'A shrink-wrapped box of 60 cards: 45 commons, 13 uncommons and 2 rares, cut from the same print sheets as the packs, with the rulebook tucked in the middle.'],
+    boxes: ['Choose a booster box', `A shrink-wrapped display box of ${BOX_PACKS} sealed packs, the way shops got them. Open the packs one at a time, or all the rest at once.`],
+  };
+  const SHELF = {
+    packs: { kind: 'pack', noun: 'pack', open: 'Open a pack' },
+    starters: { kind: 'starter', noun: 'starter deck', open: 'Open a starter deck' },
+    boxes: { kind: 'box', noun: 'booster box', open: 'Open a booster box' },
   };
   function renderShelf() {
-    const starters = prefs.shelf === 'starters';
+    const starters = prefs.shelf !== 'packs';
+    const sh = SHELF[prefs.shelf];
     $('#packs-title').textContent = HERO[prefs.shelf][0];
     $('#packs-intro').textContent = HERO[prefs.shelf][1];
     $$('#mode-seg [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === prefs.shelf)));
     shelf.classList.toggle('boxes', starters);
-    $('.shelf-nav.prev').setAttribute('aria-label', starters ? 'Previous starter deck' : 'Previous pack');
-    $('.shelf-nav.next').setAttribute('aria-label', starters ? 'Next starter deck' : 'Next pack');
+    shelf.classList.toggle('displays', prefs.shelf === 'boxes');
+    $('.shelf-nav.prev').setAttribute('aria-label', `Previous ${sh.noun}`);
+    $('.shelf-nav.next').setAttribute('aria-label', `Next ${sh.noun}`);
     shelf.innerHTML = SETS.map((s) => `
       <div class="slot" data-slot="${s.code}">
-        ${starters ? boxHTML(s) : packHTML(s)}
+        ${prefs.shelf === 'boxes' ? boxHTML(s, '', true) : starters ? boxHTML(s) : packHTML(s)}
         <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
         <div class="mini-bar" aria-hidden="true"><i data-bar style="width:0"></i></div>
-        <button type="button" class="primary" data-open="${s.code}" data-kind="${starters ? 'starter' : 'pack'}">${starters ? 'Open a starter deck' : 'Open a pack'}</button>
+        <button type="button" class="primary" data-open="${s.code}" data-kind="${sh.kind}">${sh.open}</button>
       </div>`).join('');
     updateShelfMeta();
   }
@@ -264,7 +277,7 @@ import {
       const slot = shelf.querySelector(`[data-slot="${s.code}"]`);
       if (!slot) continue;
       const p = progressFor(s.code);
-      const packs = prefs.shelf === 'starters' ? ((col.decks || {})[s.code] || 0) : (col.packs[s.code] || 0);
+      const packs = ({ starters: col.decks, boxes: col.boxes, packs: col.packs }[prefs.shelf] || {})[s.code] || 0;
       const opened = packs ? `${packs} opened` : 'Not opened yet';
       slot.querySelector('[data-meta]').textContent = p ? `${p.owned} of ${p.total} collected · ${opened}` : `${s.year} · ${opened}`;
       slot.querySelector('[data-bar]').style.width = p ? `${((p.owned / p.total) * 100).toFixed(1)}%` : '0';
@@ -275,7 +288,7 @@ import {
     const btn = e.target.closest('[data-open]');
     const pack = e.target.closest('.pack, .sbox');
     const code = btn ? btn.dataset.open : pack ? pack.dataset.set : null;
-    const kind = btn ? btn.dataset.kind : pack && pack.classList.contains('sbox') ? 'starter' : 'pack';
+    const kind = btn ? btn.dataset.kind : pack && pack.classList.contains('dbox') ? 'box' : pack && pack.classList.contains('sbox') ? 'starter' : 'pack';
     if (code) openStage(code, kind);
   });
   shelf.addEventListener('pointermove', (e) => {
@@ -303,8 +316,11 @@ import {
   const valueBar = $('#value-bar');
   // What the thing being opened sells for sealed: a pack or a starter deck.
   function product(r) {
+    if (r.kind === 'box') return { noun: 'booster box', ...r.set.boxSealed };
     return r.kind === 'starter' ? { noun: 'starter deck', ...r.set.starter } : { noun: 'pack', ...r.set.sealed };
   }
+  // What the box's opened packs have pulled so far.
+  const boxPulled = (b) => sumValue(b.packs.filter((_, i) => b.done[i]).flat()).total;
   const cardsOnly = (list) => list.filter((c) => !c.rulebook);
   function updateValueBar(r = run) {
     valueToggle.checked = prefs.packValue;
@@ -312,7 +328,16 @@ import {
     valueBar.hidden = false;
     const set = r.set;
     const pr = product(r);
-    if (r.phase === 'reveal' && r.seq) {
+    if (r.box && (r.phase === 'reveal' || r.phase === 'sealed')) {
+      const b = r.box;
+      const box = { noun: 'booster box', ...set.boxSealed };
+      const c = r.phase === 'reveal' && r.seq[r.idx];
+      const sofar = boxPulled(b) - (r.phase === 'reveal' ? sumValue(r.pack).total - sumValue(r.seq.slice(0, r.idx + 1)).total : 0);
+      valueBar.innerHTML = `<span>${c ? `This card <b>${priceText(c) || 'no price'}</b>` : `Pack ${r.boxIdx + 1} of ${BOX_PACKS}`}</span>
+        <span>Box so far <b>${money(sofar)}</b> of ${money(box.usd)}</span>`;
+    } else if (r.phase === 'box') {
+      valueBar.hidden = true;
+    } else if (r.phase === 'reveal' && r.seq) {
       const v = sumValue(cardsOnly(r.seq.slice(0, r.idx + 1)));
       const c = r.seq[r.idx];
       valueBar.innerHTML = `<span>${c.rulebook ? 'The rulebook <b>not priced</b>' : `This card <b>${priceText(c) || 'no price'}</b>`}</span>
@@ -332,23 +357,34 @@ import {
     savePrefs();
     updateValueBar();
     if (run && run.phase === 'summary') showSummary(run);
+    if (run && run.phase === 'box') showBox(run);
   });
 
-  function openStage(code, kind = 'pack') {
+  function openStage(code, kind = 'pack', fromBox = null) {
     const set = setByCode(code);
     if (!set) return;
+    if (run && run.kind === 'box' && run !== fromBox) finishBox(run);
     const starter = kind === 'starter';
-    const r = { set, kind: starter ? 'starter' : 'pack', size: starter ? 'normal' : 'large', pack: null, seq: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
+    const boxed = kind === 'box';
+    const r = { set, kind: boxed ? 'box' : starter ? 'starter' : 'pack', size: starter ? 'normal' : 'large', pack: null, seq: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
+    if (fromBox) {
+      // a pack out of an open booster box: its cards were cut when the box was
+      r.box = fromBox;
+      r.boxIdx = fromBox.pick != null && !fromBox.done[fromBox.pick] ? fromBox.pick : fromBox.done.indexOf(false);
+      fromBox.pick = null;
+      r.pack = fromBox.packs[r.boxIdx];
+      r.seq = r.pack;
+    }
     run = r;
     stage.hidden = false;
-    stage.setAttribute('aria-label', starter ? 'Opening a starter deck' : 'Opening a pack');
+    stage.setAttribute('aria-label', boxed ? 'Opening a booster box' : starter ? 'Opening a starter deck' : 'Opening a pack');
     document.body.classList.add('locked');
     const guides = '<div class="tear-guide"></div><div class="tear-zone"></div>';
-    inner.innerHTML = starter
-      ? `${boxHTML(set, guides)}
+    inner.innerHTML = (starter || boxed)
+      ? `${boxHTML(set, guides, boxed)}
         <p class="hint" id="hint"><b>Swipe across the top</b> to tear the cellophane</p>
         <button type="button" class="ghost" id="btn-tear">Tap to open</button>`
-      : `${packHTML(set, guides)}
+      : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${BOX_PACKS} from your ${esc(set.short)} box</p>` : ''}${packHTML(set, guides)}
         <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
         <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
     bindTear(r);
@@ -364,6 +400,8 @@ import {
   }
 
   function closeStage() {
+    if (run && run.box) finishBox(run.box);
+    else if (run && run.kind === 'box') finishBox(run);
     run = null;
     updateValueBar(null);
     stage.hidden = true;
@@ -378,7 +416,16 @@ import {
     try {
       const cards = await loadSet(r.set.code, (n, t) => { r.loaded = n; r.total = t; updateLoading(r); });
       if (r !== run) return;
-      if (r.kind === 'starter') {
+      if (r.kind === 'box') {
+        r.packs = buildBox(cards, r.set.code);
+        r.done = r.packs.map(() => false);
+        r.ready = true;
+        if (r.opened) startBox(r);
+        return;
+      }
+      if (r.box) {
+        // already cut when the box was opened
+      } else if (r.kind === 'starter') {
         r.pack = buildStarter(cards, r.set.code);
         r.seq = starterOrder(r.pack);
       } else {
@@ -453,20 +500,23 @@ import {
     r.torn = true;
     const packEl = $('.pack, .sbox', inner);
     $('.rip-cut', packEl).style.strokeDashoffset = '0';
+    const label = $('.box-pack-label', inner);
+    if (label) label.classList.add('fade');
     untilt(packEl);
     packEl.classList.add('torn');
     const btn = $('#btn-tear');
     if (btn) btn.hidden = true;
     $('#hint').textContent = '';
     // A box sheds its cellophane, then the lid flips up and the deck slides out.
-    if (r.kind === 'starter') setTimeout(() => { if (r === run) packEl.classList.add('open'); }, 600);
+    const boxy = r.kind === 'starter' || r.kind === 'box';
+    if (boxy) setTimeout(() => { if (r === run) packEl.classList.add('open'); }, 600);
     setTimeout(() => {
       if (r !== run) return;
       r.opened = true;
-      if (r.ready) startReveal(r);
+      if (r.ready) (r.kind === 'box' ? startBox : startReveal)(r);
       else if (r.error) showError(r);
       else showLoading(r);
-    }, r.kind === 'starter' ? 2300 : 950);
+    }, boxy ? 2300 : 950);
   }
 
   function showLoading(r) {
@@ -484,7 +534,7 @@ import {
       text.textContent = r.total ? `Fetching the ${r.set.short} card list… ${r.loaded} of ${r.total}` : `Fetching the ${r.set.short} card list…`;
       bar.style.width = r.total ? `${(r.loaded / r.total) * 40}%` : '8%';
     } else {
-      text.textContent = r.kind === 'starter' ? 'Unwrapping your deck…' : 'Laying out your cards…';
+      text.textContent = r.kind === 'starter' ? 'Unwrapping your deck…' : r.kind === 'box' ? 'Unpacking the box…' : 'Laying out your cards…';
       bar.style.width = `${40 + r.progress * 60}%`;
     }
   }
@@ -502,7 +552,13 @@ import {
 
   function startReveal(r) {
     if (!r.fresh) {
-      r.fresh = r.kind === 'starter' ? addStarter(col, r.set.code, r.pack) : addPack(col, r.set.code, r.pack);
+      if (r.box) {
+        r.fresh = addBoxPack(col, r.pack);
+        r.box.done[r.boxIdx] = true;
+        for (const id of r.fresh) r.box.fresh.add(id);
+      } else {
+        r.fresh = r.kind === 'starter' ? addStarter(col, r.set.code, r.pack) : addPack(col, r.set.code, r.pack);
+      }
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
     }
@@ -587,6 +643,14 @@ import {
 
   function resultHTML(r) {
     if (!prefs.packValue) return '';
+    if (r.box) {
+      const v = sumValue(r.pack);
+      return `<div class="result box-run">
+        <div class="res-row"><span>Cards in this pack</span><b>${money(v.total)}</b></div>
+        <div class="res-row"><span>Box so far, ${r.box.done.filter(Boolean).length} of ${BOX_PACKS} packs</span><b>${money(boxPulled(r.box))}</b></div>
+        <div class="res-row"><span>Sealed booster box</span><b>${money(r.set.boxSealed.usd)}</b></div>
+      </div>`;
+    }
     const v = sumValue(r.pack);
     const pr = product(r);
     const cost = pr.usd;
@@ -609,8 +673,10 @@ import {
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
     const p = progressFor(r.set.code);
     // Same order the cards came out in, with the rulebook where it sat in the deck.
+    const b = r.box;
+    const left = b ? b.done.filter((d) => !d).length : 0;
     inner.innerHTML = `<div class="summary">
-      <h2>Your ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</h2>
+      <h2>${b ? `Pack ${r.boxIdx + 1} of ${BOX_PACKS} from your ${esc(r.set.short)} box` : `Your ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
       <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
       ${resultHTML(r)}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
@@ -618,16 +684,25 @@ import {
         <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}">
           ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
-      <div class="row">
+      ${b ? `<div class="row">
+        ${left ? '<button type="button" class="primary" id="box-next">Open the next pack</button>' : '<button type="button" class="primary" id="box-back">See how the box did</button>'}
+        ${left ? `<button type="button" class="ghost" id="box-back">Back to the box (${left} left)</button>` : ''}
+      </div></div>` : `<div class="row">
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</button>
         <button type="button" class="ghost" id="choose">Choose something else</button>
         <button type="button" class="ghost" id="to-binder">See the binder</button>
-      </div></div>`;
+      </div></div>`}`;
     $('.pull-grid', inner).addEventListener('click', (e) => {
       const b = e.target.closest('.pull');
       const c = b && r.pack.find((x) => x.id === b.dataset.id);
       if (c) showZoom(c, r.set);
     });
+    if (b) {
+      const next = $('#box-next');
+      if (next) next.addEventListener('click', () => openStage(r.set.code, 'pack', b));
+      $('#box-back').addEventListener('click', () => { run = b; showBox(b); });
+      return;
+    }
     $('#again').addEventListener('click', () => openStage(r.set.code, r.kind));
     $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
     $('#to-binder').addEventListener('click', () => {
@@ -637,6 +712,120 @@ import {
       closeStage();
       if (location.hash === '#binder') route(); else location.hash = '#binder';
     });
+  }
+
+  // ---------- Booster box ----------
+  // Once the lid is off the box counts as opened. Its 36 packs are opened one at a
+  // time from here, or all the rest at once.
+  function startBox(r) {
+    if (!r.counted) {
+      r.counted = true;
+      r.fresh = new Set();
+      openBox(col, r.set.code);
+      if (!saveCollection(store, col)) toast('This browser would not save the collection.');
+      updateTally();
+    }
+    showBox(r);
+  }
+
+  function openRest(b) {
+    b.packs.forEach((pack, i) => {
+      if (b.done[i]) return;
+      for (const id of addBoxPack(col, pack)) b.fresh.add(id);
+      b.done[i] = true;
+    });
+    if (!saveCollection(store, col)) toast('This browser would not save the collection.');
+    updateTally();
+  }
+
+  // Closing the stage with packs still sealed in an open box puts them in the binder.
+  function finishBox(b) {
+    if (!b.counted) return;
+    const left = b.done.filter((d) => !d).length;
+    if (!left) return;
+    openRest(b);
+    toast(`The other ${left} ${left === 1 ? 'pack' : 'packs'} from the box went into your binder.`);
+  }
+
+  const rareOf = (pack) => pack[pack.length - 1];
+  function boxResultHTML(b) {
+    if (!prefs.packValue) return '';
+    const pulled = boxPulled(b);
+    const pr = product(b);
+    const all = b.done.every(Boolean);
+    if (!all) {
+      return `<div class="result box-run">
+        <div class="res-row"><span>Pulled so far</span><b>${money(pulled)}</b></div>
+        <div class="res-row"><span>Sealed booster box</span><b>${money(pr.usd)}</b></div>
+        <p class="src">Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
+      </div>`;
+    }
+    const diff = Math.round((pulled - pr.usd) * 100) / 100;
+    const win = diff >= 0;
+    const cards = b.packs.flat();
+    const v = sumValue(cards);
+    return `<div class="result ${win ? 'win' : 'loss'}">
+      <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
+      <div class="res-row"><span>Cards in all ${BOX_PACKS} packs</span><b>${money(pulled)}</b></div>
+      <div class="res-row"><span>Sealed booster box</span><b>${money(pr.usd)}</b></div>
+      <p class="src">Card prices from Scryfall today.${cards.some((c) => c.pe) ? ` Prices marked ≈ are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate} (${esc(dateText(EUR_USD.on))}).` : ''}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
+    </div>`;
+  }
+
+  function showBox(b) {
+    if (b !== run) return;
+    b.phase = 'box';
+    b.els = null;
+    updateValueBar(b);
+    const n = b.done.filter(Boolean).length;
+    const all = n === BOX_PACKS;
+    const ph = photoFor(b.set);
+    const p = progressFor(b.set.code);
+    inner.innerHTML = `<div class="summary box-view">
+      <h2>Your ${esc(b.set.short)} booster box</h2>
+      <p class="sub">${all ? `All ${BOX_PACKS} packs opened` : n ? `${n} of ${BOX_PACKS} packs opened` : `${BOX_PACKS} sealed packs`}${b.fresh.size ? ` · ${b.fresh.size} new for your binder` : ''}${p && n ? ` · ${p.owned} of ${p.total} ${esc(b.set.short)} cards collected` : ''}</p>
+      ${boxResultHTML(b)}
+      <div class="row">
+        ${all ? `<button type="button" class="primary" id="again">Open another ${esc(b.set.short)} booster box</button>
+          <button type="button" class="ghost" id="choose">Choose something else</button>
+          <button type="button" class="ghost" id="to-binder">See the binder</button>`
+        : `<button type="button" class="primary" id="box-next">${n ? 'Open the next pack' : 'Open the first pack'}</button>
+          <button type="button" class="ghost" id="box-rest">Open all ${n ? 'the rest' : BOX_PACKS} at once</button>`}
+      </div>
+      ${all ? `<p class="sub">The rare from each pack, best first. Tap one to see it larger.</p>` : ''}
+      <div class="box-grid${all ? ' done' : ''}" style="--ar:${ph.ar.toFixed(4)}">${(all ? sortedRares(b) : b.packs.map((pk, i) => ({ pk, i }))).map(({ pk, i }) => b.done[i] ? `
+        <button type="button" class="bslot opened" data-i="${i}" aria-label="Pack ${i + 1}: ${esc(rareOf(pk).n)}">
+          <div class="card r-${rareOf(pk).r}"><img src="${esc(imageUrl(rareOf(pk), 'normal'))}" alt="" draggable="false" loading="lazy" decoding="async"></div>
+          ${prefs.packValue ? `<span class="price">${priceText(rareOf(pk)) || '—'}</span>` : ''}
+        </button>` : `
+        <button type="button" class="bslot" data-i="${i}" aria-label="Pack ${i + 1}, sealed"><span class="mpack" style="background-image:url('${esc(ph.src)}')"></span></button>`).join('')}</div>
+    </div>`;
+    $('.box-grid', inner).addEventListener('click', (e) => {
+      const el = e.target.closest('.bslot');
+      if (!el) return;
+      const i = Number(el.dataset.i);
+      if (b.done[i]) { showZoom(rareOf(b.packs[i]), b.set); return; }
+      b.pick = i;
+      openStage(b.set.code, 'pack', b);
+    });
+    if (all) {
+      $('#again').addEventListener('click', () => openStage(b.set.code, 'box'));
+      $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
+      $('#to-binder').addEventListener('click', () => {
+        binder.set = b.set.code;
+        binder.page = 0;
+        savePrefs();
+        closeStage();
+        if (location.hash === '#binder') route(); else location.hash = '#binder';
+      });
+    } else {
+      $('#box-next').addEventListener('click', () => openStage(b.set.code, 'pack', b));
+      $('#box-rest').addEventListener('click', () => { openRest(b); showBox(b); });
+    }
+  }
+  function sortedRares(b) {
+    return b.packs.map((pk, i) => ({ pk, i }))
+      .sort((x, y) => (sumValue([rareOf(y.pk)]).total - sumValue([rareOf(x.pk)]).total) || x.i - y.i);
   }
 
   $('#stage-close').addEventListener('click', closeStage);
@@ -680,7 +869,7 @@ import {
     if (p.layout === 'grid' || p.layout === 'pages') binder.layout = p.layout;
     prefs.packValue = p.packValue === true;
     prefs.binderValue = p.binderValue === true;
-    if (p.shelf === 'starters') prefs.shelf = 'starters';
+    if (p.shelf === 'starters' || p.shelf === 'boxes') prefs.shelf = p.shelf;
   } catch { /* defaults */ }
   function savePrefs() {
     try {
@@ -719,7 +908,7 @@ import {
     const spent = spentAtSealed(col);
     for (const s of SETS) {
       const list = setCache.get(s.code);
-      if (!list) { if (col.packs[s.code] || (col.decks || {})[s.code]) { waiting++; loadSet(s.code).then(() => { if (prefs.binderValue && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
+      if (!list) { if (col.packs[s.code] || (col.decks || {})[s.code] || (col.boxes || {})[s.code]) { waiting++; loadSet(s.code).then(() => { if (prefs.binderValue && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
       const v = collectionValue(col, list);
       all += v.total; unpriced += v.unpriced;
     }
@@ -727,7 +916,7 @@ import {
     return `<div class="value-stats">
       <span>${esc(set.short)} cards <b>${money(here.total)}</b></span>
       <span>Whole binder <b>${waiting ? '…' : money(all)}</b></span>
-      ${spent && !waiting ? `<span>${deckCount() ? (col.opened ? 'Packs and decks' : 'Decks') : 'Packs'} at sealed value <b>${money(spent)}</b></span><span class="${diff >= 0 ? 'win' : 'loss'}">${diff >= 0 ? 'Up' : 'Down'} <b>${money(Math.abs(diff))}</b></span>` : ''}
+      ${spent && !waiting ? `<span>${(col.opened ? 1 : 0) + (deckCount() ? 1 : 0) + (boxCount() ? 1 : 0) > 1 ? 'Everything opened' : boxCount() ? 'Boxes' : deckCount() ? 'Decks' : 'Packs'} at sealed value <b>${money(spent)}</b></span><span class="${diff >= 0 ? 'win' : 'loss'}">${diff >= 0 ? 'Up' : 'Down'} <b>${money(Math.abs(diff))}</b></span>` : ''}
       ${unpriced ? `<span class="src">${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price</span>` : ''}
     </div>`;
   }
@@ -778,7 +967,7 @@ import {
       <span>Rares <b>${br.rare.owned}/${br.rare.total}</b></span>
       <span>Uncommons <b>${br.uncommon.owned}/${br.uncommon.total}</b></span>
       <span>Commons <b>${br.common.owned}/${br.common.total}</b></span>
-      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''} opened</span>
+      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''}${(col.boxes || {})[set.code] ? ` and <b>${col.boxes[set.code]}</b> booster ${col.boxes[set.code] === 1 ? 'box' : 'boxes'}` : ''} opened</span>
       ${binderValueHTML(set, cards)}`;
 
     const list = filtered(cards);
@@ -900,7 +1089,7 @@ import {
   });
   const confirmBox = $('#confirm');
   $('#btn-reset').addEventListener('click', () => {
-    $('#confirm-text').textContent = `Empty the binder? This removes all ${Object.keys(col.cards).length} different cards and the pack and deck counts from this browser.`;
+    $('#confirm-text').textContent = `Empty the binder? This removes all ${Object.keys(col.cards).length} different cards and the pack, deck and box counts from this browser.`;
     confirmBox.hidden = false;
     $('#confirm-no').focus();
   });

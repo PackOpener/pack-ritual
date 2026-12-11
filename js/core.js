@@ -5,17 +5,21 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=14', rulebook: { pages: 32, cover: 'Bog Wraith' },
-    starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' } },
+    box: 'img/starters/alpha.jpg?v=15', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
+    display: 'img/displays/alpha.jpg?v=15', boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=14', rulebook: { pages: 40, cover: 'Bog Wraith' },
-    starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' } },
+    box: 'img/starters/alpha.jpg?v=15', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
+    display: 'img/displays/alpha.jpg?v=15', boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=14', rulebook: { pages: null, cover: null },
-    starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' } },
+    box: 'img/starters/unlimited.jpg?v=15', rulebook: { pages: null, cover: null },
+    starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
+    display: 'img/displays/unlimited.jpg?v=15', boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=14', rulebook: { pages: null, cover: null },
-    starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' } },
+    box: 'img/starters/revised.jpg?v=15', rulebook: { pages: null, cover: null },
+    starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
+    display: 'img/displays/revised.jpg?v=15', boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
@@ -200,12 +204,18 @@ export function cutFromSheets(cards, setCode, layout, rng = Math.random) {
 export const buildPack = (cards, setCode, rng = Math.random) => cutFromSheets(cards, setCode, PACK_LAYOUT, rng);
 export const buildStarter = (cards, setCode, rng = Math.random) => cutFromSheets(cards, setCode, STARTER_LAYOUT, rng);
 
+// A booster box (the display box shops opened) held 36 sealed packs.
+export const BOX_PACKS = 36;
+export function buildBox(cards, setCode, rng = Math.random) {
+  return Array.from({ length: BOX_PACKS }, () => buildPack(cards, setCode, rng));
+}
+
 // ---- Collection ----------------------------------------------------------
 
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, opened: 0, lastAt: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0 };
 }
 
 export function sanitizeCollection(raw) {
@@ -227,6 +237,12 @@ export function sanitizeCollection(raw) {
     for (const s of SETS) {
       const k = Math.floor(Number(raw.decks[s.code]));
       if (k > 0) col.decks[s.code] = k;
+    }
+  }
+  if (raw.boxes && typeof raw.boxes === 'object') {
+    for (const s of SETS) {
+      const k = Math.floor(Number(raw.boxes[s.code]));
+      if (k > 0) col.boxes[s.code] = k;
     }
   }
   col.opened = Object.values(col.packs).reduce((a, b) => a + b, 0);
@@ -269,6 +285,19 @@ export function addStarter(col, setCode, deck, now = Date.now()) {
   return fresh;
 }
 
+// Counts a booster box as opened. Its packs' cards go in with addBoxPack, and those
+// packs are not counted as loose packs, since the box is what was paid for.
+export function openBox(col, setCode, now = Date.now()) {
+  if (!col.boxes) col.boxes = {};
+  col.boxes[setCode] = (col.boxes[setCode] || 0) + 1;
+  col.lastAt = now;
+}
+export function addBoxPack(col, pack, now = Date.now()) {
+  const fresh = addCards(col, pack);
+  col.lastAt = now;
+  return fresh;
+}
+
 function addCards(col, cards) {
   const fresh = new Set();
   for (const card of cards) {
@@ -281,7 +310,11 @@ function addCards(col, cards) {
 // What was paid for everything opened, at today's sealed values.
 export function spentAtSealed(col) {
   let total = 0;
-  for (const s of SETS) total += (col.packs[s.code] || 0) * s.sealed.usd + ((col.decks && col.decks[s.code]) || 0) * s.starter.usd;
+  for (const s of SETS) {
+    total += (col.packs[s.code] || 0) * s.sealed.usd
+      + ((col.decks && col.decks[s.code]) || 0) * s.starter.usd
+      + ((col.boxes && col.boxes[s.code]) || 0) * s.boxSealed.usd;
+  }
   return total;
 }
 

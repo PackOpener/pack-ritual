@@ -326,7 +326,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .result .res-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: var(--muted); }
 .result .res-row b { color: var(--ink); }
 .result .src { margin: 8px 0 0; text-align: center; }
-.pull .price, .pocket .price { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 2; white-space: nowrap; background: rgba(10,10,10,.85); color: #f2dc9f; font-size: 12.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(242,220,159,.45); }
+.pull .price, .pocket .price, .bslot .price { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 2; white-space: nowrap; background: rgba(10,10,10,.85); color: #f2dc9f; font-size: 12.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(242,220,159,.45); }
 .pocket .price { left: 6px; transform: none; bottom: 5px; }
 .value-stats { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-top: 6px; border-top: 1px solid var(--line); }
 .value-stats .win b { color: #56d39a; } .value-stats .loss b { color: #ef7d6b; }
@@ -429,3 +429,32 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .rb-title { font: 400 11cqw/1 'Uncial Antiqua', var(--display); }
 .rb-ed { font: 600 5cqw/1.2 var(--body); color: #6b4426; }
 .rb-tile { cursor: default; }
+
+/* ---------- The booster box ---------- */
+/* A display box: the same 3D box, wider and deeper, with rows of sealed packs inside. */
+.sbox.dbox { --bw: calc(var(--pw) * .96); --bh: calc(var(--bw) * .62); --bd: calc(var(--bw) * .5); width: calc(var(--bw) * 1.18); }
+.dbox .side { background: linear-gradient(90deg, #4a2a14, #6b3f21 50%, #4a2a14); box-shadow: inset 0 0 0 1px rgba(0,0,0,.3); }
+.dbox .ribbon { display: none; }
+.dbox .top { background: radial-gradient(ellipse 60% 70% at 40% 40%, rgba(255,220,170,.14), transparent 70%), linear-gradient(90deg, #5b341b, #7b4a29 50%, #5b341b); }
+.dbox .back { background: #4f2d16; }
+/* the front row of packs, and the crimped tops of all six rows behind it */
+.dbox .deck { left: 3%; top: 5%; width: 94%; height: 92%; }
+.dbox .d-front { border-radius: 0; box-shadow: none; transform: translateZ(calc(var(--bd) * .4));
+  background: var(--pack) left top / calc(100% / 6) auto repeat-x; }
+.dbox .d-top { height: calc(var(--bd) * .8); transform: translateZ(calc(var(--bd) * -.4)) rotateX(90deg);
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 2px, transparent 2px calc(100% / 6)), repeating-linear-gradient(180deg, #d9dde2 0 3px, #8e959c 3px 5px, #c5cad0 5px calc(100% / 6)); }
+.dbox .tear-guide { top: 9%; }
+.dbox .tear-zone { top: -10%; height: 30%; }
+.stage .sbox.dbox { --pw: min(84vw, 470px, calc((100vh - 290px) * 1.25)); }
+.sbox.dbox.open .deck { transform: translateY(-34%); }
+
+.box-pack-label { margin: 0; color: var(--muted); text-align: center; transition: opacity .3s; }
+.box-pack-label.fade { opacity: 0; }
+.result.box-run { padding: 10px 18px; }
+.box-view { gap: 14px; }
+.box-grid { width: min(760px, 100%); display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(6px, 1.2vw, 12px); }
+.box-grid.done { width: 100%; grid-template-columns: repeat(auto-fill, minmax(clamp(86px, 13vw, 140px), 1fr)); }
+.bslot { position: relative; padding: 0; border: 0; background: none; aspect-ratio: 488 / 680; display: flex; align-items: center; justify-content: center; animation: deal .45s both; }
+.bslot .mpack { display: block; width: 100%; height: 100%; background: center / contain no-repeat; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); transition: transform .15s; }
+.bslot:hover .mpack, .bslot:focus-visible .mpack { transform: translateY(-4px); }
+.bslot.opened .card { width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
