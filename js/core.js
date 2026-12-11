@@ -4,10 +4,10 @@
 // set in a drawn foil wrapper (see img/packs/README.md). Alpha and Beta share one pack;
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
-  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07 },
-  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07 },
-  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07 },
-  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07 },
+  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' } },
+  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' } },
+  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' } },
+  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' } },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
@@ -20,6 +20,10 @@ export const PACK_LAYOUT = [
   ['rare', 1],
 ];
 export const RARITY_ORDER = { rare: 0, uncommon: 1, common: 2 };
+
+// What a sealed pack sells for today. These don't update by themselves: each figure
+// is a snapshot from the source named, on the date given.
+export const SEALED_NOTE = 'Sealed pack values are snapshots and do not update by themselves.';
 
 // Keep only what the app needs from a Scryfall card object.
 export function normalizeCard(c) {
@@ -34,7 +38,39 @@ export function normalizeCard(c) {
     a: String(c.artist || ''),
     c: Array.isArray(c.colors) ? c.colors.join('') : '',
     img: String(uris.normal || ''),
+    p: priceOf(c),
   };
+}
+
+// Scryfall's USD price (TCGplayer market price, near mint). null when it has none.
+function priceOf(c) {
+  const v = Number(c && c.prices && c.prices.usd);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+// Sum of card prices. `unpriced` counts the cards that have no price.
+export function sumValue(cards) {
+  let total = 0, unpriced = 0;
+  for (const c of cards) {
+    if (typeof c.p === 'number') total += c.p; else unpriced++;
+  }
+  return { total: Math.round(total * 100) / 100, unpriced };
+}
+
+// Value of what the collection holds of one set, counting every copy.
+export function collectionValue(col, cards) {
+  let total = 0, unpriced = 0, copies = 0;
+  for (const c of cards) {
+    const n = col.cards[c.id] || 0;
+    if (!n) continue;
+    copies += n;
+    if (typeof c.p === 'number') total += c.p * n; else unpriced += n;
+  }
+  return { total: Math.round(total * 100) / 100, unpriced, copies };
+}
+
+export function money(v, cents = v < 100) {
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
 }
 
 // Scryfall image URLs differ only by the size folder, so one URL gives the others.

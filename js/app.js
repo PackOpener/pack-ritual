@@ -1,7 +1,8 @@
 import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
-} from './core.js?v=10';
+  sumValue, collectionValue, money,
+} from './core.js?v=11';
 
 {
   // ---------- small helpers ----------
@@ -23,15 +24,19 @@ import {
   })();
 
   const API = 'https://api.scryfall.com';
-  const SET_KEY = (code) => `packritual:set:${code}:v1`;
+  const SET_KEY = (code) => `packritual:set:${code}:v2`; // v2 adds card prices
   const PREFS_KEY = 'packritual:prefs:v1';
-  const MAX_AGE = 1000 * 60 * 60 * 24 * 30;
+  const MAX_AGE = 1000 * 60 * 60 * 24; // refetch daily so card prices stay current
   const COLOR_KEYS = [
     ['W', 'White', '#f4eed2'], ['U', 'Blue', '#5b93dd'], ['B', 'Black', '#8d8378'], ['R', 'Red', '#e0604a'],
     ['G', 'Green', '#4fa766'], ['M', 'Multicolour', '#d8b46a'], ['A', 'Artifact', '#b3bac1'], ['L', 'Land', '#b48a5f'],
   ];
 
+  // Card lists cached before prices were added are no longer used.
+  for (const sc of ['lea', 'leb', '2ed', '3ed']) { try { store.removeItem(`packritual:set:${sc}:v1`); } catch { /* ignore */ } }
   let col = loadCollection(store);
+  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: 0 };
+  const prefs = { packValue: false, binderValue: false };
   const setCache = new Map();
   const setLoads = new Map();
 
@@ -231,10 +236,44 @@ import {
   const inner = $('#stage-inner');
   let run = null;
 
+  // ---------- Value tracking on the opening stage ----------
+  const valueToggle = $('#value-toggle');
+  const valueBar = $('#value-bar');
+  function sealedLine(set) {
+    return `Sealed ${esc(set.short)} pack <b>${money(set.sealed.usd)}</b>`;
+  }
+  function updateValueBar(r = run) {
+    valueToggle.checked = prefs.packValue;
+    if (!r || !prefs.packValue) { valueBar.hidden = true; valueBar.innerHTML = ''; return; }
+    valueBar.hidden = false;
+    const set = r.set;
+    if (r.phase === 'reveal' && r.pack) {
+      const seen = r.pack.slice(0, r.idx + 1);
+      const v = sumValue(seen);
+      const c = r.pack[r.idx];
+      valueBar.innerHTML = `<span>This card <b>${typeof c.p === 'number' ? money(c.p) : 'no price'}</b></span>
+        <span>Pulled so far <b>${money(v.total)}</b> of ${money(set.sealed.usd)}</span>`;
+    } else if (r.phase === 'summary') {
+      valueBar.hidden = true;
+    } else {
+      valueBar.innerHTML = `<span>${sealedLine(set)}</span><span class="src">${esc(set.sealed.src)}, ${esc(dateText(set.sealed.on))}</span>`;
+    }
+  }
+  function dateText(iso) {
+    const d = new Date(iso + 'T12:00:00Z');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  valueToggle.addEventListener('change', () => {
+    prefs.packValue = valueToggle.checked;
+    savePrefs();
+    updateValueBar();
+    if (run && run.phase === 'summary') showSummary(run);
+  });
+
   function openStage(code) {
     const set = setByCode(code);
     if (!set) return;
-    const r = { set, pack: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null };
+    const r = { set, pack: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
     run = r;
     stage.hidden = false;
     document.body.classList.add('locked');
@@ -243,12 +282,14 @@ import {
       <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
       <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
     bindTear(r);
+    updateValueBar(r);
     $('#stage-close').focus({ preventScroll: true });
     prepare(r);
   }
 
   function closeStage() {
     run = null;
+    updateValueBar(null);
     stage.hidden = true;
     inner.innerHTML = '';
     document.body.classList.remove('locked');
@@ -376,6 +417,7 @@ import {
       updateTally();
     }
     r.idx = 0;
+    r.phase = 'reveal';
     inner.innerHTML = `<div class="reveal">
         <div class="stack enter" id="stack"></div>
         <div class="card-info" id="card-info" aria-live="polite"></div>
@@ -405,6 +447,7 @@ import {
     const c = r.pack[r.idx];
     $('#card-info').innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips"><span class="chip ${c.r}">${c.r}</span>${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
     if (r.idx === r.pack.length - 1) $('#btn-skip').textContent = 'See the whole pack';
+    updateValueBar(r);
   }
 
   function advance(r, dir = 'l') {
@@ -449,18 +492,35 @@ import {
     stack.addEventListener('pointercancel', () => { if (drag) { drag.el.style.transform = ''; drag = null; stack.classList.remove('dragging'); } });
   }
 
+  function resultHTML(r) {
+    if (!prefs.packValue) return '';
+    const v = sumValue(r.pack);
+    const cost = r.set.sealed.usd;
+    const diff = Math.round((v.total - cost) * 100) / 100;
+    const win = diff >= 0;
+    return `<div class="result ${win ? 'win' : 'loss'}">
+      <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
+      <div class="res-row"><span>Cards in this pack</span><b>${money(v.total)}</b></div>
+      <div class="res-row"><span>Sealed pack</span><b>${money(cost)}</b></div>
+      <p class="src">Card prices from Scryfall today${v.unpriced ? `; ${v.unpriced} ${v.unpriced === 1 ? 'card has' : 'cards have'} no price and count as $0` : ''}. Sealed value: ${esc(r.set.sealed.src)}, ${esc(dateText(r.set.sealed.on))}.</p>
+    </div>`;
+  }
+
   function showSummary(r) {
     if (r !== run) return;
     r.els = null;
+    r.phase = 'summary';
+    updateValueBar(r);
     const order = r.pack.map((c) => ({ c })); // same order the cards came out of the pack
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
     const p = progressFor(r.set.code);
     inner.innerHTML = `<div class="summary">
       <h2>Your ${esc(r.set.short)} pack</h2>
       <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
+      ${resultHTML(r)}
       <div class="pull-grid">${order.map(({ c }, k) => `
         <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${k * 35}ms" aria-label="${esc(c.n)}">
-          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large')}
+          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${typeof c.p === 'number' ? money(c.p) : '—'}</span>` : ''}
         </button>`).join('')}</div>
       <div class="row">
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} pack</button>
@@ -501,6 +561,7 @@ import {
           <dt>Type</dt><dd>${esc(card.t)}</dd>
           <dt>Artist</dt><dd>${esc(card.a)}</dd>
           <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
+          ${prefs.packValue || prefs.binderValue ? `<dt>Price</dt><dd>${typeof card.p === 'number' ? money(card.p) : 'No price on Scryfall'}</dd>` : ''}
         </dl>
         <button type="button" class="ghost" id="zoom-close">Close</button>
       </div>`;
@@ -517,14 +578,17 @@ import {
   });
 
   // ---------- Binder ----------
-  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: 0 };
   try {
     const p = JSON.parse(store.getItem(PREFS_KEY) || '{}');
     if (setByCode(p.set)) binder.set = p.set;
     if (p.layout === 'grid' || p.layout === 'pages') binder.layout = p.layout;
+    prefs.packValue = p.packValue === true;
+    prefs.binderValue = p.binderValue === true;
   } catch { /* defaults */ }
   function savePrefs() {
-    try { store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout })); } catch { /* ignore */ }
+    try {
+      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue }));
+    } catch { /* ignore */ }
   }
   const wide = window.matchMedia('(min-width: 860px)');
 
@@ -541,6 +605,34 @@ import {
         <div class="mini-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
       </button>`;
     }).join('');
+  }
+
+  // Value of the binder: this set, and every set together once their prices have loaded.
+  const binderToggle = $('#binder-value');
+  binderToggle.checked = prefs.binderValue;
+  binderToggle.addEventListener('change', () => {
+    prefs.binderValue = binderToggle.checked;
+    savePrefs();
+    renderBinder();
+  });
+  function binderValueHTML(set, cards) {
+    if (!prefs.binderValue) return '';
+    const here = collectionValue(col, cards);
+    let all = 0, unpriced = 0, waiting = 0, spent = 0;
+    for (const s of SETS) {
+      spent += (col.packs[s.code] || 0) * s.sealed.usd;
+      const list = setCache.get(s.code);
+      if (!list) { if (col.packs[s.code]) { waiting++; loadSet(s.code).then(() => { if (prefs.binderValue && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
+      const v = collectionValue(col, list);
+      all += v.total; unpriced += v.unpriced;
+    }
+    const diff = all - spent;
+    return `<div class="value-stats">
+      <span>${esc(set.short)} cards <b>${money(here.total)}</b></span>
+      <span>Whole binder <b>${waiting ? '…' : money(all)}</b></span>
+      ${spent && !waiting ? `<span>Packs at sealed value <b>${money(spent)}</b></span><span class="${diff >= 0 ? 'win' : 'loss'}">${diff >= 0 ? 'Up' : 'Down'} <b>${money(Math.abs(diff))}</b></span>` : ''}
+      ${unpriced ? `<span class="src">${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price</span>` : ''}
+    </div>`;
   }
 
   function filtered(cards) {
@@ -563,7 +655,7 @@ import {
       return `<div class="pocket" aria-label="Missing: ${esc(c.n)}"><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="rar ${c.r}" title="${c.r}"></span></div>`;
     }
     return `<button type="button" class="pocket owned" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}">
-      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}</button>`;
+      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${prefs.binderValue && typeof c.p === 'number' ? `<span class="price">${money(c.p * n)}</span>` : ''}</button>`;
   }
 
   function renderBinder() {
@@ -589,7 +681,8 @@ import {
       <span>Rares <b>${br.rare.owned}/${br.rare.total}</b></span>
       <span>Uncommons <b>${br.uncommon.owned}/${br.uncommon.total}</b></span>
       <span>Commons <b>${br.common.owned}/${br.common.total}</b></span>
-      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs opened</span>`;
+      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs opened</span>
+      ${binderValueHTML(set, cards)}`;
 
     const list = filtered(cards);
     if (!list.length) {
