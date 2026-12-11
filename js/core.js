@@ -1,10 +1,12 @@
 // Pure logic: sets, pack building and the collection. No DOM here, so it can be tested in Node.
 
+// Wrapper photos: MTG Wiki (mtg.wiki), shared under CC BY-NC-SA 4.0. Beta used the same
+// wrapper as Alpha, so both show the Alpha photo. `tear` is where the top crimp rips off.
 export const SETS = [
-  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha' },
-  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta' },
-  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited' },
-  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised' },
+  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'https://files.mtg.wiki/Alpha_booster.jpg', ar: 243 / 450, tear: 0.09 },
+  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'https://files.mtg.wiki/Alpha_booster.jpg', ar: 243 / 450, tear: 0.09 },
+  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'https://files.mtg.wiki/Unlimited_booster.jpg', ar: 289 / 550, tear: 0.08 },
+  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'https://files.mtg.wiki/Revised_booster.jpg', ar: 283 / 477, tear: 0.08 },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
@@ -170,4 +172,21 @@ export function setProgress(col, cards) {
     }
   }
   return out;
+}
+
+// A ragged rip line across the pack, as [x%, y%] points from left to right.
+// Seeded per set so the same pack always tears the same way.
+export function ripPoints(set, steps = 34) {
+  let seed = 0;
+  for (const ch of set.code) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rng = makeRng(seed || 1);
+  const base = set.tear * 100;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const x = i === 0 ? 0 : i === steps ? 100 : (i / steps) * 100 + (rng() - 0.5) * 1.6;
+    const amp = 0.5 + rng() * 1.6;
+    const y = base + (i % 2 ? amp : -amp * 0.6) + (rng() - 0.5) * 0.8;
+    pts.push([+x.toFixed(2), +y.toFixed(2)]);
+  }
+  return pts;
 }

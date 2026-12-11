@@ -1,5 +1,5 @@
 import {
-  SETS, setByCode, normalizeCard, imageUrl, sortByNumber, buildPack,
+  SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
 } from './core.js';
 
@@ -34,21 +34,6 @@ import {
   let col = loadCollection(store);
   const setCache = new Map();
   const setLoads = new Map();
-
-  // ---------- crimped edges ----------
-  function zig(edge, teeth = 40, depth = 7) {
-    const pts = [];
-    if (edge === 'top') {
-      for (let i = 0; i <= teeth; i++) pts.push(`${((i / teeth) * 100).toFixed(2)}% ${i % 2 ? 0 : depth}px`);
-      pts.push('100% 100%', '0% 100%');
-    } else {
-      pts.push('0% 0%', '100% 0%');
-      for (let i = teeth; i >= 0; i--) pts.push(`${((i / teeth) * 100).toFixed(2)}% calc(100% - ${i % 2 ? 0 : depth}px)`);
-    }
-    return `polygon(${pts.join(', ')})`;
-  }
-  document.documentElement.style.setProperty('--zig-top', zig('top'));
-  document.documentElement.style.setProperty('--zig-bottom', zig('bottom'));
 
   // ---------- card data from Scryfall ----------
   async function fetchSetFromScryfall(code, onProgress) {
@@ -109,25 +94,51 @@ import {
 
   // ---------- shared UI ----------
 
-  // Recreates the printed 1993-94 booster wrapper: a brown card-back panel in crimped plastic.
+  // A pack is a photo of the real sealed wrapper, cut in two along a ragged rip line:
+  // the strip above the line flies off when the pack is torn open.
+  const ripCache = new Map();
+  function rip(set) {
+    if (!ripCache.has(set.code)) {
+      const pts = ripPoints(set);
+      const line = pts.map(([x, y]) => `${x}% ${y}%`);
+      const back = [...line].reverse();
+      ripCache.set(set.code, {
+        top: `polygon(0% 0%, 100% 0%, ${back.join(', ')})`,
+        body: `polygon(${line.join(', ')}, 100% 100%, 0% 100%)`,
+        path: 'M' + pts.map(([x, y]) => `${x} ${y}`).join(' L'),
+      });
+    }
+    return ripCache.get(set.code);
+  }
+
   function packHTML(set, extra = '') {
-    const stamp = set.stamp ? `<span class="w-stamp">${esc(set.edition)}</span>` : '';
-    return `<div class="pack ${set.theme}" data-set="${set.code}" role="img" aria-label="${esc(set.name)} booster pack">
-      <div class="seg-top"></div><div class="seg-body"></div>
-      <div class="face">
-        <div class="w-tag">Visit the Shores of Imagination</div>
-        <div class="w-oval">
-          <div class="w-logo"><span class="w-magic">Magic</span><span class="w-gath">The Gathering</span></div>
-          ${set.stamp === 'over' ? stamp : ''}
-          <div class="w-booster">Booster<br>Pack</div>
-          ${set.stamp === 'under' ? stamp : ''}
-          <div class="w-count">15 Tradable<br>Game Cards</div>
-          <div class="w-deck">Deckmaster</div>
-        </div>
-        <div class="w-by">A Richard Garfield game</div>
-      </div>
-      <div class="shine"></div>${extra}
+    const cut = rip(set);
+    const style = `--ar:${set.ar.toFixed(4)};--tear:${(set.tear * 100).toFixed(1)}%;--photo:url('${set.photo}')`;
+    return `<div class="pack ${set.theme}${badPhotos.has(set.photo) ? ' nophoto' : ''}" data-set="${set.code}" style="${style}" role="img" aria-label="Sealed ${esc(set.name)} booster pack">
+      <div class="seg-top" style="clip-path:${cut.top}"></div>
+      <div class="seg-body" style="clip-path:${cut.body}"></div>
+      <div class="no-photo-label">${esc(set.short)}<small>Booster pack</small></div>
+      <div class="shine"></div>
+      <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path class="rip-halo" d="${cut.path}" vector-effect="non-scaling-stroke"/>
+        <path class="rip-guide" d="${cut.path}" pathLength="100" vector-effect="non-scaling-stroke"/>
+        <path class="rip-cut" d="${cut.path}" pathLength="100" vector-effect="non-scaling-stroke"/>
+      </svg>${extra}
     </div>`;
+  }
+
+  // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
+  const badPhotos = new Set();
+  function checkPhotos() {
+    for (const url of new Set(SETS.map((s) => s.photo))) {
+      preload(url).then((ok) => {
+        if (ok) return;
+        badPhotos.add(url);
+        for (const s of SETS.filter((x) => x.photo === url)) {
+          document.querySelectorAll(`.pack[data-set="${s.code}"]`).forEach((el) => el.classList.add('nophoto'));
+        }
+      });
+    }
   }
 
   function tilt(el, e, strength = 1) {
@@ -224,7 +235,7 @@ import {
     stage.hidden = false;
     document.body.classList.add('locked');
     inner.innerHTML = `
-      ${packHTML(set, '<div class="tear-guide"></div><div class="tear-cut"></div><div class="tear-zone"></div>')}
+      ${packHTML(set, '<div class="tear-guide"></div><div class="tear-zone"></div>')}
       <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
       <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
     bindTear(r);
@@ -263,10 +274,10 @@ import {
   function bindTear(r) {
     const packEl = $('.pack', inner);
     const zone = $('.tear-zone', packEl);
-    const cut = $('.tear-cut', packEl);
+    const cut = $('.rip-cut', packEl);
     let active = false, startX = 0, best = 0;
     const width = () => packEl.getBoundingClientRect().width;
-    const setCut = (p) => { cut.style.width = `${(p * 92).toFixed(1)}%`; };
+    const setCut = (p) => { cut.style.strokeDashoffset = String(100 - p * 100); };
 
     zone.addEventListener('pointerdown', (e) => {
       if (r.torn) return;
@@ -288,7 +299,7 @@ import {
       active = false;
       if (best > 0.72) { tear(r); return; }
       best = 0;
-      cut.style.transition = 'width .3s';
+      cut.style.transition = 'stroke-dashoffset .3s';
       setCut(0);
       packEl.classList.remove('tearing');
     };
@@ -299,7 +310,7 @@ import {
     packEl.addEventListener('pointerleave', () => untilt(packEl));
     $('#btn-tear').addEventListener('click', () => {
       if (r.torn) return;
-      cut.style.transition = 'width .35s ease-in';
+      cut.style.transition = 'stroke-dashoffset .35s ease-in';
       setCut(1);
       setTimeout(() => tear(r), 360);
     });
@@ -309,7 +320,7 @@ import {
     if (r.torn || r !== run) return;
     r.torn = true;
     const packEl = $('.pack', inner);
-    $('.tear-cut', packEl).style.width = '92%';
+    $('.rip-cut', packEl).style.strokeDashoffset = '0';
     untilt(packEl);
     packEl.classList.add('torn');
     const btn = $('#btn-tear');
@@ -753,6 +764,7 @@ import {
 
   // ---------- start ----------
   renderShelf();
+  checkPhotos();
   updateTally();
   route();
   // Fetch the four checklists in the background, one after another, so the binder is ready.
