@@ -4,10 +4,18 @@
 // set in a drawn foil wrapper (see img/packs/README.md). Alpha and Beta share one pack;
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
-  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' } },
-  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' } },
-  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' } },
-  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' } },
+  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
+    box: 'img/starters/alpha.jpg?v=13', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' } },
+  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
+    box: 'img/starters/alpha.jpg?v=13', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' } },
+  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
+    box: 'img/starters/unlimited.jpg?v=13', rulebook: { pages: null, cover: null },
+    starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' } },
+  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
+    box: 'img/starters/revised.jpg?v=13', rulebook: { pages: null, cover: null },
+    starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' } },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
@@ -197,7 +205,7 @@ export const buildStarter = (cards, setCode, rng = Math.random) => cutFromSheets
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, opened: 0, lastAt: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, opened: 0, lastAt: 0 };
 }
 
 export function sanitizeCollection(raw) {
@@ -213,6 +221,12 @@ export function sanitizeCollection(raw) {
     for (const s of SETS) {
       const k = Math.floor(Number(raw.packs[s.code]));
       if (k > 0) col.packs[s.code] = k;
+    }
+  }
+  if (raw.decks && typeof raw.decks === 'object') {
+    for (const s of SETS) {
+      const k = Math.floor(Number(raw.decks[s.code]));
+      if (k > 0) col.decks[s.code] = k;
     }
   }
   col.opened = Object.values(col.packs).reduce((a, b) => a + b, 0);
@@ -239,15 +253,51 @@ export function saveCollection(storage, col) {
 
 // Adds a pack's cards. Returns the ids that were new to the collection.
 export function addPack(col, setCode, pack, now = Date.now()) {
-  const fresh = new Set();
-  for (const card of pack) {
-    if (!col.cards[card.id]) fresh.add(card.id);
-    col.cards[card.id] = (col.cards[card.id] || 0) + 1;
-  }
+  const fresh = addCards(col, pack);
   col.packs[setCode] = (col.packs[setCode] || 0) + 1;
   col.opened = Object.values(col.packs).reduce((a, b) => a + b, 0);
   col.lastAt = now;
   return fresh;
+}
+
+// Adds a starter deck's 60 cards. Returns the ids that were new to the collection.
+export function addStarter(col, setCode, deck, now = Date.now()) {
+  const fresh = addCards(col, deck);
+  if (!col.decks) col.decks = {};
+  col.decks[setCode] = (col.decks[setCode] || 0) + 1;
+  col.lastAt = now;
+  return fresh;
+}
+
+function addCards(col, cards) {
+  const fresh = new Set();
+  for (const card of cards) {
+    if (!col.cards[card.id]) fresh.add(card.id);
+    col.cards[card.id] = (col.cards[card.id] || 0) + 1;
+  }
+  return fresh;
+}
+
+// What was paid for everything opened, at today's sealed values.
+export function spentAtSealed(col) {
+  let total = 0;
+  for (const s of SETS) total += (col.packs[s.code] || 0) * s.sealed.usd + ((col.decks && col.decks[s.code]) || 0) * s.starter.usd;
+  return total;
+}
+
+// A starter deck came out of its box as cards, the rulebook and more cards. The
+// app shows the commons first, then the rulebook, then the uncommons and the two
+// rares, so the rare still comes last, as in a pack.
+export const RULEBOOK = { rulebook: true, id: 'rulebook' };
+export function starterOrder(deck, rng = Math.random) {
+  // Lands are mixed in among the commons here, so the first cards aren't all basics.
+  const commons = deck.filter((c) => c.slot === 'common');
+  for (let i = commons.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [commons[i], commons[j]] = [commons[j], commons[i]];
+  }
+  const rest = deck.filter((c) => c.slot !== 'common');
+  return [...commons, RULEBOOK, ...rest];
 }
 
 export function setProgress(col, cards) {

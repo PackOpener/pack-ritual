@@ -1,8 +1,8 @@
 import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack, buildStarter, isBasicLand,
-  loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
-  sumValue, collectionValue, money, priceText, EUR_USD,
-} from './core.js?v=12';
+  loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
+  sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
+} from './core.js?v=13';
 
 {
   // ---------- small helpers ----------
@@ -36,7 +36,7 @@ import {
   for (const sc of ['lea', 'leb', '2ed', '3ed']) { try { store.removeItem(`packritual:set:${sc}:v1`); store.removeItem(`packritual:set:${sc}:v2`); } catch { /* ignore */ } }
   let col = loadCollection(store);
   const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: 0 };
-  const prefs = { packValue: false, binderValue: false };
+  const prefs = { packValue: false, binderValue: false, shelf: 'packs' };
   const setCache = new Map();
   const setLoads = new Map();
 
@@ -133,6 +133,43 @@ import {
     </div>`;
   }
 
+  // A starter deck is a shrink-wrapped box, drawn in 3D: the printed front, a side
+  // painted like the page edges of a book, and a lid that flips open.
+  const CELLO_CUT = 'M0 7 L12 7.4 L25 6.6 L38 7.3 L50 6.7 L63 7.4 L76 6.6 L88 7.2 L100 6.8';
+  function boxHTML(set, extra = '') {
+    return `<div class="sbox ${set.theme}" data-set="${set.code}" style="--front:url('${set.box}')" role="img" aria-label="Sealed ${esc(set.name)} starter deck">
+      <div class="sbox-3d">
+        <div class="face back"></div>
+        <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
+        <div class="face side"><i class="ribbon"></i><div class="cello"></div></div>
+        <div class="face top"><div class="cello"></div></div>
+        <div class="face front"><div class="cello"></div>
+          <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="rip-halo" d="${CELLO_CUT}" vector-effect="non-scaling-stroke"/>
+            <path class="rip-guide" d="${CELLO_CUT}" pathLength="100" vector-effect="non-scaling-stroke"/>
+            <path class="rip-cut" d="${CELLO_CUT}" pathLength="100" vector-effect="non-scaling-stroke"/>
+          </svg>${extra}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // The rulebook sits in the middle of the deck. Alpha's and Beta's had Bog Wraith on the cover.
+  function rulebookHTML(set) {
+    const cards = setCache.get(set.code) || [];
+    const coverCard = set.rulebook.cover && cards.find((c) => c.n === set.rulebook.cover);
+    const art = coverCard ? imageUrl(coverCard, 'art_crop') : '';
+    return `<div class="card rulebook" role="img" aria-label="The ${esc(set.short)} rulebook">
+      <div class="rb">
+        <div class="rb-logo">Magic</div>
+        <div class="rb-sub">The Gathering</div>
+        <div class="rb-art">${art ? `<img src="${esc(art)}" alt="" draggable="false">` : '<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg>'}</div>
+        <div class="rb-title">Rulebook</div>
+        <div class="rb-ed">${esc(set.edition)}${set.rulebook.pages ? ` · ${set.rulebook.pages} pages` : ''}</div>
+      </div>
+    </div>`;
+  }
+
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
@@ -172,11 +209,16 @@ import {
     toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
+  const deckCount = () => Object.values(col.decks || {}).reduce((a, b) => a + b, 0);
   function updateTally() {
     const unique = Object.keys(col.cards).length;
-    $('#tally').innerHTML = col.opened
-      ? `<b>${col.opened}</b> ${col.opened === 1 ? 'pack' : 'packs'} opened · <b>${unique}</b> different cards`
-      : 'No packs opened yet';
+    const decks = deckCount();
+    const parts = [];
+    if (col.opened) parts.push(`<b>${col.opened}</b> ${col.opened === 1 ? 'pack' : 'packs'}`);
+    if (decks) parts.push(`<b>${decks}</b> starter ${decks === 1 ? 'deck' : 'decks'}`);
+    $('#tally').innerHTML = parts.length
+      ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards`
+      : 'Nothing opened yet';
   }
 
   function progressFor(code) {
@@ -187,23 +229,40 @@ import {
   // ---------- Packs view ----------
   const shelf = $('#shelf');
 
+  const HERO = {
+    packs: ['Choose a booster', 'The four first printings of Magic, 1993 and 1994. Every pack holds 15 cards: 11 commons, 3 uncommons and 1 rare, cut from the print sheets, so a basic land can turn up in any of those spots.'],
+    starters: ['Choose a starter deck', 'A shrink-wrapped box of 60 cards: 45 commons, 13 uncommons and 2 rares, cut from the same print sheets as the packs, with the rulebook tucked in the middle.'],
+  };
   function renderShelf() {
+    const starters = prefs.shelf === 'starters';
+    $('#packs-title').textContent = HERO[prefs.shelf][0];
+    $('#packs-intro').textContent = HERO[prefs.shelf][1];
+    $$('#mode-seg [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === prefs.shelf)));
+    shelf.classList.toggle('boxes', starters);
     shelf.innerHTML = SETS.map((s) => `
       <div class="slot" data-slot="${s.code}">
-        ${packHTML(s)}
+        ${starters ? boxHTML(s) : packHTML(s)}
         <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
         <div class="mini-bar" aria-hidden="true"><i data-bar style="width:0"></i></div>
-        <button type="button" class="primary" data-open="${s.code}">Open a pack</button>
+        <button type="button" class="primary" data-open="${s.code}" data-kind="${starters ? 'starter' : 'pack'}">${starters ? 'Open a starter deck' : 'Open a pack'}</button>
       </div>`).join('');
     updateShelfMeta();
   }
+  $('#mode-seg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b || b.dataset.mode === prefs.shelf) return;
+    prefs.shelf = b.dataset.mode;
+    savePrefs();
+    renderShelf();
+    shelf.scrollLeft = 0;
+  });
 
   function updateShelfMeta() {
     for (const s of SETS) {
       const slot = shelf.querySelector(`[data-slot="${s.code}"]`);
       if (!slot) continue;
       const p = progressFor(s.code);
-      const packs = col.packs[s.code] || 0;
+      const packs = prefs.shelf === 'starters' ? ((col.decks || {})[s.code] || 0) : (col.packs[s.code] || 0);
       const opened = packs ? `${packs} opened` : 'Not opened yet';
       slot.querySelector('[data-meta]').textContent = p ? `${p.owned} of ${p.total} collected · ${opened}` : `${s.year} · ${opened}`;
       slot.querySelector('[data-bar]').style.width = p ? `${((p.owned / p.total) * 100).toFixed(1)}%` : '0';
@@ -212,17 +271,18 @@ import {
 
   shelf.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-open]');
-    const pack = e.target.closest('.pack');
+    const pack = e.target.closest('.pack, .sbox');
     const code = btn ? btn.dataset.open : pack ? pack.dataset.set : null;
-    if (code) openStage(code);
+    const kind = btn ? btn.dataset.kind : pack && pack.classList.contains('sbox') ? 'starter' : 'pack';
+    if (code) openStage(code, kind);
   });
   shelf.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    const pack = e.target.closest('.pack');
+    const pack = e.target.closest('.pack, .sbox');
     if (pack) tilt(pack, e);
   });
   shelf.addEventListener('pointerout', (e) => {
-    const pack = e.target.closest('.pack');
+    const pack = e.target.closest('.pack, .sbox');
     if (pack && !pack.contains(e.relatedTarget)) untilt(pack);
   });
   $$('.shelf-nav').forEach((b) => b.addEventListener('click', () => {
@@ -239,24 +299,26 @@ import {
   // ---------- Value tracking on the opening stage ----------
   const valueToggle = $('#value-toggle');
   const valueBar = $('#value-bar');
-  function sealedLine(set) {
-    return `Sealed ${esc(set.short)} pack <b>${money(set.sealed.usd)}</b>`;
+  // What the thing being opened sells for sealed: a pack or a starter deck.
+  function product(r) {
+    return r.kind === 'starter' ? { noun: 'starter deck', ...r.set.starter } : { noun: 'pack', ...r.set.sealed };
   }
+  const cardsOnly = (list) => list.filter((c) => !c.rulebook);
   function updateValueBar(r = run) {
     valueToggle.checked = prefs.packValue;
     if (!r || !prefs.packValue) { valueBar.hidden = true; valueBar.innerHTML = ''; return; }
     valueBar.hidden = false;
     const set = r.set;
-    if (r.phase === 'reveal' && r.pack) {
-      const seen = r.pack.slice(0, r.idx + 1);
-      const v = sumValue(seen);
-      const c = r.pack[r.idx];
-      valueBar.innerHTML = `<span>This card <b>${priceText(c) || 'no price'}</b></span>
-        <span>Pulled so far <b>${money(v.total)}</b> of ${money(set.sealed.usd)}</span>`;
+    const pr = product(r);
+    if (r.phase === 'reveal' && r.seq) {
+      const v = sumValue(cardsOnly(r.seq.slice(0, r.idx + 1)));
+      const c = r.seq[r.idx];
+      valueBar.innerHTML = `<span>${c.rulebook ? 'The rulebook <b>not priced</b>' : `This card <b>${priceText(c) || 'no price'}</b>`}</span>
+        <span>Pulled so far <b>${money(v.total)}</b> of ${money(pr.usd)}</span>`;
     } else if (r.phase === 'summary') {
       valueBar.hidden = true;
     } else {
-      valueBar.innerHTML = `<span>${sealedLine(set)}</span><span class="src">${esc(set.sealed.src)}, ${esc(dateText(set.sealed.on))}</span>`;
+      valueBar.innerHTML = `<span>Sealed ${esc(set.short)} ${pr.noun} <b>${money(pr.usd)}</b></span><span class="src">${esc(pr.src)}, ${esc(dateText(pr.on))}</span>`;
     }
   }
   function dateText(iso) {
@@ -270,17 +332,23 @@ import {
     if (run && run.phase === 'summary') showSummary(run);
   });
 
-  function openStage(code) {
+  function openStage(code, kind = 'pack') {
     const set = setByCode(code);
     if (!set) return;
-    const r = { set, pack: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
+    const starter = kind === 'starter';
+    const r = { set, kind: starter ? 'starter' : 'pack', size: starter ? 'normal' : 'large', pack: null, seq: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
     run = r;
     stage.hidden = false;
+    stage.setAttribute('aria-label', starter ? 'Opening a starter deck' : 'Opening a pack');
     document.body.classList.add('locked');
-    inner.innerHTML = `
-      ${packHTML(set, '<div class="tear-guide"></div><div class="tear-zone"></div>')}
-      <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
-      <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
+    const guides = '<div class="tear-guide"></div><div class="tear-zone"></div>';
+    inner.innerHTML = starter
+      ? `${boxHTML(set, guides)}
+        <p class="hint" id="hint"><b>Swipe across the top</b> to tear the cellophane</p>
+        <button type="button" class="ghost" id="btn-tear">Tap to open</button>`
+      : `${packHTML(set, guides)}
+        <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
+        <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
     bindTear(r);
     updateValueBar(r);
     $('#stage-close').focus({ preventScroll: true });
@@ -308,22 +376,33 @@ import {
     try {
       const cards = await loadSet(r.set.code, (n, t) => { r.loaded = n; r.total = t; updateLoading(r); });
       if (r !== run) return;
-      r.pack = buildPack(cards, r.set.code);
+      if (r.kind === 'starter') {
+        r.pack = buildStarter(cards, r.set.code);
+        r.seq = starterOrder(r.pack);
+      } else {
+        r.pack = buildPack(cards, r.set.code);
+        r.seq = r.pack;
+      }
+      // A pack waits for all 15 pictures. A deck waits for its first few and fetches the rest as you go.
+      const first = r.kind === 'starter' ? cardsOnly(r.seq).slice(0, 8) : r.pack;
       let done = 0;
-      await Promise.all(r.pack.map((c) => preload(imageUrl(c, 'large')).then(() => { done++; r.progress = done / r.pack.length; updateLoading(r); })));
+      await Promise.all(first.map((c) => preload(imageUrl(c, r.size)).then(() => { done++; r.progress = done / first.length; updateLoading(r); })));
+      if (r.kind === 'starter') {
+        (async () => { for (const c of cardsOnly(r.seq).slice(8)) { if (r !== run) return; await preload(imageUrl(c, r.size)); } })();
+      }
       if (r !== run) return;
       r.ready = true;
-      if (r.torn) startReveal(r);
+      if (r.opened) startReveal(r);
     } catch (err) {
       if (r !== run) return;
       r.error = err;
-      if (r.torn) showError(r);
+      if (r.opened) showError(r);
       else $('#hint').textContent = 'The cards could not be fetched yet. You can still try to open it.';
     }
   }
 
   function bindTear(r) {
-    const packEl = $('.pack', inner);
+    const packEl = $('.pack, .sbox', inner);
     const zone = $('.tear-zone', packEl);
     const cut = $('.rip-cut', packEl);
     let active = false, startX = 0, best = 0;
@@ -370,19 +449,22 @@ import {
   function tear(r) {
     if (r.torn || r !== run) return;
     r.torn = true;
-    const packEl = $('.pack', inner);
+    const packEl = $('.pack, .sbox', inner);
     $('.rip-cut', packEl).style.strokeDashoffset = '0';
     untilt(packEl);
     packEl.classList.add('torn');
     const btn = $('#btn-tear');
     if (btn) btn.hidden = true;
     $('#hint').textContent = '';
+    // A box sheds its cellophane, then the lid flips up and the deck slides out.
+    if (r.kind === 'starter') setTimeout(() => { if (r === run) packEl.classList.add('open'); }, 600);
     setTimeout(() => {
       if (r !== run) return;
+      r.opened = true;
       if (r.ready) startReveal(r);
       else if (r.error) showError(r);
       else showLoading(r);
-    }, 950);
+    }, r.kind === 'starter' ? 2300 : 950);
   }
 
   function showLoading(r) {
@@ -400,7 +482,7 @@ import {
       text.textContent = r.total ? `Fetching the ${r.set.short} card list… ${r.loaded} of ${r.total}` : `Fetching the ${r.set.short} card list…`;
       bar.style.width = r.total ? `${(r.loaded / r.total) * 40}%` : '8%';
     } else {
-      text.textContent = 'Laying out your cards…';
+      text.textContent = r.kind === 'starter' ? 'Unwrapping your deck…' : 'Laying out your cards…';
       bar.style.width = `${40 + r.progress * 60}%`;
     }
   }
@@ -418,7 +500,7 @@ import {
 
   function startReveal(r) {
     if (!r.fresh) {
-      r.fresh = addPack(col, r.set.code, r.pack);
+      r.fresh = r.kind === 'starter' ? addStarter(col, r.set.code, r.pack) : addPack(col, r.set.code, r.pack);
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
     }
@@ -427,13 +509,13 @@ import {
     inner.innerHTML = `<div class="reveal">
         <div class="stack enter" id="stack"></div>
         <div class="card-info" id="card-info" aria-live="polite"></div>
-        <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all 15</button></div>
+        <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all ${r.pack.length}</button></div>
       </div>`;
     const stack = $('#stack');
-    // Cards come out in pack order: commons, then uncommons, then the rare.
-    r.els = r.pack.map((c) => {
+    // Cards come out in order: commons, then uncommons, then the rare. A deck has its rulebook in the middle.
+    r.els = r.seq.map((c) => {
       const wrap = document.createElement('div');
-      wrap.innerHTML = cardHTML(c);
+      wrap.innerHTML = c.rulebook ? rulebookHTML(r.set) : cardHTML(c, r.size);
       return stack.appendChild(wrap.firstElementChild);
     });
     layoutStack(r);
@@ -449,17 +531,20 @@ import {
       el.dataset.depth = d === 0 ? 'top' : String(Math.min(d, 3));
       el.hidden = d > 3;
     });
-    $('#count').textContent = `${r.idx + 1} of ${r.pack.length}`;
-    const c = r.pack[r.idx];
-    $('#card-info').innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
-    if (r.idx === r.pack.length - 1) $('#btn-skip').textContent = 'See the whole pack';
+    const c = r.seq[r.idx];
+    const n = cardsOnly(r.seq.slice(0, r.idx + 1)).length;
+    $('#count').textContent = c.rulebook ? `Halfway through the deck` : `${n} of ${r.pack.length}`;
+    $('#card-info').innerHTML = c.rulebook
+      ? `<div class="name">The rulebook</div><div class="chips"><span class="chip">${r.set.rulebook.pages ? `${r.set.rulebook.pages} pages` : 'tucked in the middle'}</span></div>`
+      : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
+    if (r.idx === r.seq.length - 1) $('#btn-skip').textContent = r.kind === 'starter' ? 'See the whole deck' : 'See the whole pack';
     updateValueBar(r);
   }
 
   function advance(r, dir = 'l') {
     if (r !== run || !r.els) return;
     const el = r.els[r.idx];
-    if (r.idx === r.pack.length - 1) { showSummary(r); return; }
+    if (r.idx === r.seq.length - 1) { showSummary(r); return; }
     el.style.transform = '';
     el.classList.add(dir === 'r' ? 'gone-r' : 'gone-l');
     el.dataset.depth = 'gone';
@@ -501,14 +586,15 @@ import {
   function resultHTML(r) {
     if (!prefs.packValue) return '';
     const v = sumValue(r.pack);
-    const cost = r.set.sealed.usd;
+    const pr = product(r);
+    const cost = pr.usd;
     const diff = Math.round((v.total - cost) * 100) / 100;
     const win = diff >= 0;
     return `<div class="result ${win ? 'win' : 'loss'}">
       <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
-      <div class="res-row"><span>Cards in this pack</span><b>${money(v.total)}</b></div>
-      <div class="res-row"><span>Sealed pack</span><b>${money(cost)}</b></div>
-      <p class="src">Card prices from Scryfall today.${r.pack.some((c) => c.pe) ? ` Prices marked ≈ are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate} (${esc(dateText(EUR_USD.on))}).` : ''}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(r.set.sealed.src)}, ${esc(dateText(r.set.sealed.on))}.</p>
+      <div class="res-row"><span>Cards in this ${r.kind === 'starter' ? 'deck' : 'pack'}</span><b>${money(v.total)}</b></div>
+      <div class="res-row"><span>Sealed ${pr.noun}</span><b>${money(cost)}</b></div>
+      <p class="src">Card prices from Scryfall today.${r.pack.some((c) => c.pe) ? ` Prices marked ≈ are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate} (${esc(dateText(EUR_USD.on))}).` : ''}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
     </div>`;
   }
 
@@ -517,20 +603,22 @@ import {
     r.els = null;
     r.phase = 'summary';
     updateValueBar(r);
-    const order = r.pack.map((c) => ({ c })); // same order the cards came out of the pack
+    const starter = r.kind === 'starter';
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
     const p = progressFor(r.set.code);
+    // Same order the cards came out in, with the rulebook where it sat in the deck.
     inner.innerHTML = `<div class="summary">
-      <h2>Your ${esc(r.set.short)} pack</h2>
+      <h2>Your ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</h2>
       <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
       ${resultHTML(r)}
-      <div class="pull-grid">${order.map(({ c }, k) => `
-        <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${k * 35}ms" aria-label="${esc(c.n)}">
-          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
+      <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
+        <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
+        <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}">
+          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
       <div class="row">
-        <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} pack</button>
-        <button type="button" class="ghost" id="choose">Choose a different pack</button>
+        <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</button>
+        <button type="button" class="ghost" id="choose">Choose something else</button>
         <button type="button" class="ghost" id="to-binder">See the binder</button>
       </div></div>`;
     $('.pull-grid', inner).addEventListener('click', (e) => {
@@ -538,7 +626,7 @@ import {
       const c = b && r.pack.find((x) => x.id === b.dataset.id);
       if (c) showZoom(c, r.set);
     });
-    $('#again').addEventListener('click', () => openStage(r.set.code));
+    $('#again').addEventListener('click', () => openStage(r.set.code, r.kind));
     $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
     $('#to-binder').addEventListener('click', () => {
       binder.set = r.set.code;
@@ -590,10 +678,11 @@ import {
     if (p.layout === 'grid' || p.layout === 'pages') binder.layout = p.layout;
     prefs.packValue = p.packValue === true;
     prefs.binderValue = p.binderValue === true;
+    if (p.shelf === 'starters') prefs.shelf = 'starters';
   } catch { /* defaults */ }
   function savePrefs() {
     try {
-      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue }));
+      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf }));
     } catch { /* ignore */ }
   }
   const wide = window.matchMedia('(min-width: 860px)');
@@ -624,11 +713,11 @@ import {
   function binderValueHTML(set, cards) {
     if (!prefs.binderValue) return '';
     const here = collectionValue(col, cards);
-    let all = 0, unpriced = 0, waiting = 0, spent = 0;
+    let all = 0, unpriced = 0, waiting = 0;
+    const spent = spentAtSealed(col);
     for (const s of SETS) {
-      spent += (col.packs[s.code] || 0) * s.sealed.usd;
       const list = setCache.get(s.code);
-      if (!list) { if (col.packs[s.code]) { waiting++; loadSet(s.code).then(() => { if (prefs.binderValue && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
+      if (!list) { if (col.packs[s.code] || (col.decks || {})[s.code]) { waiting++; loadSet(s.code).then(() => { if (prefs.binderValue && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
       const v = collectionValue(col, list);
       all += v.total; unpriced += v.unpriced;
     }
@@ -636,7 +725,7 @@ import {
     return `<div class="value-stats">
       <span>${esc(set.short)} cards <b>${money(here.total)}</b></span>
       <span>Whole binder <b>${waiting ? '…' : money(all)}</b></span>
-      ${spent && !waiting ? `<span>Packs at sealed value <b>${money(spent)}</b></span><span class="${diff >= 0 ? 'win' : 'loss'}">${diff >= 0 ? 'Up' : 'Down'} <b>${money(Math.abs(diff))}</b></span>` : ''}
+      ${spent && !waiting ? `<span>${deckCount() ? (col.opened ? 'Packs and decks' : 'Decks') : 'Packs'} at sealed value <b>${money(spent)}</b></span><span class="${diff >= 0 ? 'win' : 'loss'}">${diff >= 0 ? 'Up' : 'Down'} <b>${money(Math.abs(diff))}</b></span>` : ''}
       ${unpriced ? `<span class="src">${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price</span>` : ''}
     </div>`;
   }
@@ -687,7 +776,7 @@ import {
       <span>Rares <b>${br.rare.owned}/${br.rare.total}</b></span>
       <span>Uncommons <b>${br.uncommon.owned}/${br.uncommon.total}</b></span>
       <span>Commons <b>${br.common.owned}/${br.common.total}</b></span>
-      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs opened</span>
+      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''} opened</span>
       ${binderValueHTML(set, cards)}`;
 
     const list = filtered(cards);
@@ -809,7 +898,7 @@ import {
   });
   const confirmBox = $('#confirm');
   $('#btn-reset').addEventListener('click', () => {
-    $('#confirm-text').textContent = `Empty the binder? This removes all ${Object.keys(col.cards).length} different cards and the pack counts from this browser.`;
+    $('#confirm-text').textContent = `Empty the binder? This removes all ${Object.keys(col.cards).length} different cards and the pack and deck counts from this browser.`;
     confirmBox.hidden = false;
     $('#confirm-no').focus();
   });

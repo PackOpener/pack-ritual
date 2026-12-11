@@ -143,7 +143,8 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .rip-guide { stroke: #3a2418; stroke-width: 2.5px; stroke-dasharray: 2.2 1.4; animation: ripPulse 1.6s ease-in-out infinite; }
 .rip-cut { stroke: #c0392b; stroke-width: 3.5px; stroke-dasharray: 100 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 3px rgba(255, 200, 120, .9)); }
 @keyframes ripPulse { 50% { opacity: .45; } }
-.pack.tearing .rip-guide { animation: none; }
+.pack.tearing .rip-guide, .sbox.tearing .rip-guide { animation: none; }
+.pack.tearing .tear-guide::after, .sbox.tearing .tear-guide::after { display: none; }
 .pack.torn .rip { opacity: 0; transition: opacity .15s; }
 
 /* ---------- Stage ---------- */
@@ -333,3 +334,98 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
   .stage-switch { top: 12px; left: 10px; font-size: 14px; }
   .value-bar { font-size: 14px; bottom: 10px; }
 }
+
+/* ---------- Boosters or starter decks ---------- */
+.mode-seg { margin-top: 16px; }
+.mode-seg button { padding: 7px 18px; }
+
+/* ---------- The starter deck box ---------- */
+/* A 3D box: printed front, a side painted like the page edges of a book (as the
+   first starter boxes were), a lid on top, all under shrink-wrap cellophane. */
+.sbox {
+  --rx: 0deg; --ry: 0deg; --sx: 50; --sy: 30;
+  --bw: calc(var(--pw) * .72); --bh: calc(var(--bw) * 1.418); --bd: calc(var(--bw) * .36);
+  position: relative; width: calc(var(--bw) * 1.2); height: calc(var(--bh) + var(--bd) * .7);
+  display: flex; align-items: flex-end; justify-content: center;
+  perspective: 1200px; perspective-origin: 50% 20%;
+  user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: pointer;
+}
+.shelf.boxes .slot { justify-content: flex-end; }
+.sbox-3d {
+  position: relative; width: var(--bw); height: var(--bh); margin-bottom: 4px;
+  transform-style: preserve-3d;
+  transform: translateX(calc(var(--bd) * -.3)) rotateX(calc(-13deg + var(--rx))) rotateY(calc(-24deg + var(--ry)));
+  transition: transform .3s ease-out;
+}
+.sbox .face { position: absolute; }
+.sbox .front {
+  inset: 0; transform: translateZ(calc(var(--bd) / 2));
+  background: var(--front) center / 100% 100% no-repeat, #7b4a2a; border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+}
+.sbox .back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); background: #6a3f23; }
+.sbox .side {
+  top: 0; height: 100%; width: var(--bd); left: calc((var(--bw) - var(--bd)) / 2);
+  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
+  background:
+    linear-gradient(90deg, #5a341d 0 7%, transparent 7% 93%, #5a341d 93%),
+    linear-gradient(180deg, #5a341d 0 2.5%, transparent 2.5% 97.5%, #5a341d 97.5%),
+    repeating-linear-gradient(90deg, #f3e8cc 0 1px, #dccca4 1px 2px, #efe2c2 2px 3px),
+    #ead9b3;
+  box-shadow: inset 6px 0 10px rgba(0,0,0,.28);
+}
+.sbox .ribbon { position: absolute; top: -2px; left: 46%; width: 9%; height: 22%; background: linear-gradient(90deg, #8e1d17, #c0392b 50%, #8e1d17); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); }
+.sbox .top {
+  left: 0; top: 0; width: 100%; height: var(--bd);
+  transform-origin: 50% 0;
+  transform: translateZ(calc(var(--bd) / -2)) rotateX(90deg);
+  background:
+    radial-gradient(ellipse 60% 70% at 40% 40%, rgba(255,220,170,.18), transparent 70%),
+    linear-gradient(90deg, #6e4124, #8a5531 50%, #6e4124);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 -3px 0 rgba(0,0,0,.18);
+  transition: transform .75s cubic-bezier(.3,.7,.3,1);
+}
+/* the deck inside: a stack of card backs, seen from above once the lid is open */
+.sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
+.sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
+  background: radial-gradient(ellipse 34% 40% at 50% 46%, #c96b2c 0 92%, #2b1608 93% 96%, transparent 97%), radial-gradient(ellipse at 50% 50%, #8b5a33, #5b3519); box-shadow: inset 0 0 0 3px #4a2a14; }
+.sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
+  transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
+  background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
+/* cellophane: a glossy skin on every face, with a few crinkles */
+.sbox .cello {
+  position: absolute; inset: -1px; pointer-events: none; border-radius: 2px;
+  background:
+    linear-gradient(115deg, transparent 18%, rgba(255,255,255,.34) 28%, transparent 36%, transparent 60%, rgba(255,255,255,.16) 68%, transparent 74%),
+    linear-gradient(28deg, transparent 46%, rgba(255,255,255,.12) 48%, transparent 51%),
+    linear-gradient(152deg, transparent 70%, rgba(255,255,255,.1) 72%, transparent 75%),
+    radial-gradient(circle at calc(var(--sx) * 1%) calc(var(--sy) * 1%), rgba(255,255,255,.3), transparent 45%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 0 12px rgba(255,255,255,.12);
+}
+.sbox:hover { --sx: 70; }
+.sbox .rip { z-index: 3; }
+.sbox .tear-guide { top: 7%; }
+.sbox .tear-zone { top: -6%; height: 24%; }
+.stage .sbox { --pw: min(70vw, 330px, calc((100vh - 270px) * .82)); cursor: default; }
+/* opening: the wrap peels away, the lid flips up and back, the deck rises out */
+.sbox.torn .cello { animation: celloOff .65s cubic-bezier(.3,.6,.4,1) forwards; }
+.sbox.torn .front .cello { animation-name: celloOffFront; }
+.sbox.torn .rip, .sbox.torn .tear-guide { opacity: 0; transition: opacity .15s; }
+.sbox.open .top { transform: translateZ(calc(var(--bd) / -2)) rotateX(208deg); }
+.sbox.open .deck { transform: translateY(-58%); transition-delay: .5s; }
+.sbox.open .sbox-3d { transform: translateX(calc(var(--bd) * -.3)) rotateX(-22deg) rotateY(-16deg); transition: transform .9s ease-out; }
+@keyframes celloOff { to { transform: translate(30%, -30%) rotate(10deg) scale(1.08); opacity: 0; } }
+@keyframes celloOffFront { 40% { opacity: .9; } to { transform: translate(-24%, -38%) rotate(-12deg) skewX(8deg) scale(1.1); opacity: 0; } }
+
+/* ---------- The rulebook ---------- */
+.card.rulebook { container-type: inline-size; background: linear-gradient(160deg, #f4ead0, #dfcfa5 70%, #d2bf91); color: #2b1a0d; }
+.rb { position: absolute; inset: 4.5%; border: 2px solid #7a4a26; border-radius: 3%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7% 7% 6%; text-align: center; }
+.rb::before { content: ''; position: absolute; left: -4.5%; top: 0; bottom: 0; width: 3%; background: linear-gradient(90deg, rgba(0,0,0,.18), transparent); }
+.rb-logo { font: 400 19cqw/0.9 'Uncial Antiqua', var(--display); color: #4f84cf; letter-spacing: .02em; -webkit-text-stroke: .5cqw #7c2617; text-shadow: .6cqw .6cqw 0 #2b1a0d; }
+.rb-sub { font: 700 6.2cqw/1 var(--display); color: #4f84cf; -webkit-text-stroke: .2cqw #7c2617; margin-top: -1%; }
+.rb-art { width: 82%; aspect-ratio: 4 / 3; border: 1.2cqw solid #3a2414; background: #3a2414; display: flex; align-items: center; justify-content: center; color: #d8b46a; overflow: hidden; }
+.rb-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rb-art svg { width: 45%; height: 45%; }
+.rb-title { font: 400 11cqw/1 'Uncial Antiqua', var(--display); }
+.rb-ed { font: 600 5cqw/1.2 var(--body); color: #6b4426; }
+.rb-tile { cursor: default; }
