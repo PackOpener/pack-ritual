@@ -474,7 +474,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 2px, transparent 2px calc(100% / 6)), repeating-linear-gradient(180deg, #d9dde2 0 3px, #8e959c 3px 5px, #c5cad0 5px calc(100% / 6)); }
 .dbox .tear-guide { top: 9%; }
 .dbox .tear-zone { top: -10%; height: 30%; }
-.stage .sbox.dbox { --pw: min(76vw, 400px, calc((100vh - 320px) * 1.05)); margin: calc(var(--bw) * .08) 0 calc(var(--bw) * .2); }
+.stage .sbox.dbox { --pw: min(60vw, 400px, calc((100vh - 320px) * 1.05)); margin: calc(var(--bw) * .08) 0 calc(var(--bw) * .2); }
 .sbox.dbox.open .deck { transform: translateY(-34%); }
 
 .box-pack-label { margin: 0; color: var(--muted); text-align: center; transition: opacity .3s; }
