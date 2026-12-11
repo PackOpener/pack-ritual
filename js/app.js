@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=18';
+} from './core.js?v=19';
 
 {
   // ---------- small helpers ----------
