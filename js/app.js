@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=22';
+} from './core.js?v=23';
 
 {
   // ---------- small helpers ----------
@@ -165,7 +165,7 @@ import {
         <div class="deck"><div class="d-front"><i class="d-cello"></i></div><div class="d-top"></div></div>
         <div class="face side"><div class="side-logo"><b>Magic</b><span>The Gathering</span></div><i class="strip"></i><div class="cello"></div></div>
         <div class="face top"><div class="cello"></div></div>
-        <div class="face front"><div class="cello"></div><i class="strip"></i><i class="strip-tab"></i>${extra}</div>
+        <div class="face front"><div class="cello"></div><i class="strip"></i>${extra}</div>
       </div>
     </div>`;
     }
