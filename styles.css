@@ -378,9 +378,9 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the Magic logo runs down the long side, read with the box on its back */
 .side-logo { position: absolute; left: 50%; top: 52%; width: var(--bh); transform: translate(-50%, -50%) rotate(90deg);
   display: flex; flex-direction: column; align-items: center; line-height: .9; pointer-events: none; }
-.side-logo b { font: 400 calc(var(--bd) * .5) 'Uncial Antiqua', var(--display); text-transform: uppercase; letter-spacing: .02em;
+.side-logo b { font: 400 calc(var(--bd) * .6) 'Uncial Antiqua', var(--display); text-transform: uppercase; letter-spacing: .02em;
   color: #a9c8ec; -webkit-text-stroke: calc(var(--bd) * .012) #6b1a10; text-shadow: calc(var(--bd) * .02) calc(var(--bd) * .02) 0 #1e0f06; }
-.side-logo span { font: 700 calc(var(--bd) * .14) var(--display); color: #e8dcc0; margin-top: calc(var(--bd) * .02); text-shadow: 0 1px 1px #1e0f06; }
+.side-logo span { font: 700 calc(var(--bd) * .16) var(--display); color: #e8dcc0; margin-top: calc(var(--bd) * .02); text-shadow: 0 1px 1px #1e0f06; }
 .sbox .top {
   left: 0; top: 0; width: 100%; height: var(--bd);
   transform-origin: 50% 0;
@@ -414,13 +414,13 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .sbox .tear-guide { top: 7%; }
 .sbox .tear-zone { top: -6%; height: 24%; }
 /* the gold tear strip runs round the box just above the Magic logo */
-.sbox .strip { position: absolute; left: 0; right: 0; top: 19%; height: max(3px, 1.5%); z-index: 2; pointer-events: none;
+.sbox .strip { position: absolute; left: 0; right: 0; top: 17.6%; height: max(3px, 1.5%); z-index: 2; pointer-events: none;
   background: linear-gradient(180deg, #fff1b3, #e2b94c 40%, #a47d22); box-shadow: 0 1px 1.5px rgba(0,0,0,.4); }
 .sbox .front .strip { clip-path: inset(-4px 0 -4px calc(var(--pull, 0) * 100%)); transition: clip-path var(--pull-t, 0s); }
-.sbox .strip-tab { position: absolute; z-index: 2; pointer-events: none; top: calc(19% - 3px); left: calc(var(--pull, 0) * 100% - 1px); width: 8%; height: calc(max(3px, 1.5%) + 6px);
+.sbox .strip-tab { position: absolute; z-index: 2; pointer-events: none; top: calc(17.6% - 3px); left: calc(var(--pull, 0) * 100% - 1px); width: 8%; height: calc(max(3px, 1.5%) + 6px);
   background: linear-gradient(180deg, #ffe58f, #c99a2e 55%, #8c6719); border-radius: 0 3px 3px 0; box-shadow: 1px 2px 3px rgba(0,0,0,.45);
   transform-origin: 0 50%; transform: rotate(calc(var(--pull, 0) * -24deg)) translateY(calc(var(--pull, 0) * -6px)); transition: left var(--pull-t, 0s), transform var(--pull-t, 0s); }
-.sbox:not(.dbox) .tear-guide { top: calc(19% + 2px); }
+.sbox:not(.dbox) .tear-guide { top: calc(17.6% + 2px); }
 .sbox:not(.dbox) .tear-guide::after { content: ''; top: -7px; width: 14px; height: 14px; border-radius: 50%;
   background: radial-gradient(circle, #fff 0 25%, #f5d46a 45%, rgba(245,212,106,0) 72%); box-shadow: 0 0 12px rgba(247,214,106,.9); }
 .sbox:not(.dbox) .tear-zone { top: 8%; height: 24%; }

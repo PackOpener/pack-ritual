@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=16';
+} from './core.js?v=17';
 
 {
   // ---------- small helpers ----------
@@ -532,6 +532,9 @@ import {
     const btn = $('#btn-tear');
     if (btn) btn.hidden = true;
     $('#hint').textContent = '';
+    // a starter box keeps its hint and button rows, so the box doesn't jump as it opens
+    const unwrapBtn = $('#btn-unwrap');
+    if (unwrapBtn) { $('#hint').innerHTML = '&nbsp;'; unwrapBtn.style.visibility = 'hidden'; unwrapBtn.hidden = false; }
     // A box sheds its cellophane, then the lid flips up and the deck slides out.
     const boxy = r.kind === 'starter' || r.kind === 'box';
     if (boxy) setTimeout(() => { if (r === run) packEl.classList.add('open'); }, 600);
@@ -543,7 +546,7 @@ import {
         packEl.classList.add('deck-out');
         $('#hint').innerHTML = '<b>Tap the deck</b> to take off its cellophane';
         const b = $('#btn-unwrap');
-        if (b) b.hidden = false;
+        if (b) b.style.visibility = '';
       }, 2100);
       return;
     }
@@ -561,9 +564,9 @@ import {
     r.unwrapped = true;
     const packEl = $('.sbox', inner);
     packEl.classList.add('bare');
-    $('#hint').textContent = '';
+    $('#hint').innerHTML = '&nbsp;';
     const b = $('#btn-unwrap');
-    if (b) b.hidden = true;
+    if (b) b.style.visibility = 'hidden';
     setTimeout(() => {
       if (r !== run) return;
       r.opened = true;
