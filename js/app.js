@@ -1,8 +1,7 @@
 import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
-} from './core.js?v=6';
-import { cutoutImage } from './cutout.js?v=6';
+} from './core.js?v=7';
 
 {
   // ---------- small helpers ----------
@@ -129,32 +128,19 @@ import { cutoutImage } from './cutout.js?v=6';
     </div>`;
   }
 
-  // Each wrapper photo has its white studio background cut out in the browser.
-  // Until that is done, or if the photo can't be read, the plain photo shows;
-  // if it can't load at all, the pack falls back to a plain labelled wrapper.
+  // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
-  const cutouts = new Map();
   function photoFor(set) {
-    return cutouts.get(set.photo) || { src: set.photo, ar: set.ar };
+    return { src: set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => s.photo))) {
-      const packsFor = () => SETS.filter((x) => x.photo === url)
-        .flatMap((s) => [...document.querySelectorAll(`.pack[data-set="${s.code}"]`)]);
-      cutoutImage(url).then((res) => {
-        if (res) {
-          cutouts.set(url, res);
-          for (const el of packsFor()) {
-            el.style.setProperty('--photo', `url('${res.src}')`);
-            el.style.setProperty('--ar', res.ar.toFixed(4));
-          }
-          return;
+      preload(url).then((ok) => {
+        if (ok) return;
+        badPhotos.add(url);
+        for (const s of SETS.filter((x) => x.photo === url)) {
+          document.querySelectorAll(`.pack[data-set="${s.code}"]`).forEach((el) => el.classList.add('nophoto'));
         }
-        preload(url).then((ok) => {
-          if (ok) return;
-          badPhotos.add(url);
-          for (const el of packsFor()) el.classList.add('nophoto');
-        });
       });
     }
   }
