@@ -1,14 +1,13 @@
-# Booster wrapper photos
+# Booster pack images
 
-These are photos of sealed booster packs from MTG Wiki, with the white
-background around each pack made transparent and the empty margin trimmed.
+The printed front of each pack is the booster art shared in a post in the
+r/oldschoolmtg community on Reddit: https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB
 
-| File | Source |
-| --- | --- |
-| alpha.png | https://mtg.wiki/page/File:Alpha_booster.jpg |
-| unlimited.png | https://mtg.wiki/page/File:Unlimited_booster.jpg |
-| revised.png | https://mtg.wiki/page/File:Revised_booster.jpg |
+It was cropped out of a screenshot of that post, with the Reddit logo in the
+bottom-right corner removed. The foil wrapper and crimped ends around it are drawn.
 
-MTG Wiki content is shared under Creative Commons Attribution-NonCommercial-ShareAlike
-4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/), so these edited copies are
-shared under the same licence. The wrapper designs belong to Wizards of the Coast.
+- alpha.png: used for both Alpha and Beta, which were printed the same.
+- unlimited.png: adds "Unlimited Edition" under BOOSTER PACK.
+- revised.png: adds "Revised Edition" under the logo, with BOOSTER PACK moved down.
+
+The wrapper design and the Magic name belong to Wizards of the Coast.
