@@ -4,10 +4,10 @@
 // cut out (see img/packs/README.md). No separate Beta photo could be found, so Beta shows
 // the Alpha photo; the two wrappers were printed the same. `tear` is where the top crimp rips off.
 export const SETS = [
-  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png', ar: 241 / 448, tear: 0.09 },
-  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png', ar: 241 / 448, tear: 0.09 },
-  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png', ar: 289 / 550, tear: 0.08 },
-  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png', ar: 277 / 476, tear: 0.08 },
+  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=9', ar: 241 / 448, tear: 0.09 },
+  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=9', ar: 241 / 448, tear: 0.09 },
+  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=9', ar: 289 / 550, tear: 0.08 },
+  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=9', ar: 277 / 476, tear: 0.08 },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
