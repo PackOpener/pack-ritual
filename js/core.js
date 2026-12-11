@@ -12,13 +12,33 @@ export const SETS = [
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
 
-// A booster from these sets held 15 cards: 11 commons (basic lands came from the
-// common sheet), 3 uncommons and 1 rare.
+// A booster held 15 cards cut from three print sheets: 11 from the common sheet,
+// 3 from the uncommon sheet and 1 from the rare sheet. A starter deck held 60:
+// 45 common-sheet cards, 13 uncommon-sheet cards and 2 rare-sheet cards.
 export const PACK_LAYOUT = [
   ['common', 11],
   ['uncommon', 3],
   ['rare', 1],
 ];
+export const STARTER_LAYOUT = [
+  ['common', 45],
+  ['uncommon', 13],
+  ['rare', 2],
+];
+
+// Each sheet was 11 x 11 = 121 cards. Every common, uncommon and rare appears once on
+// its sheet, and basic lands fill the other slots, so a basic land can turn up in place
+// of a common, an uncommon or (before Revised) the rare. Land counts per sheet come from
+// the Collation Project (lethe.xyz/mtg/collation); Alpha's uncommon and rare sheets are
+// assumed to match Beta's, as that project does.
+const BETA_COMMON_LANDS = { Plains: 8, Island: 10, Swamp: 9, Mountain: 10, Forest: 9 };
+const BETA_UNCOMMON_LANDS = { Plains: 6, Island: 2, Swamp: 6, Mountain: 6, Forest: 6 };
+export const SHEET_LANDS = {
+  lea: { common: { Plains: 9, Island: 10, Swamp: 9, Mountain: 9, Forest: 10 }, uncommon: BETA_UNCOMMON_LANDS, rare: { Island: 5 } },
+  leb: { common: BETA_COMMON_LANDS, uncommon: BETA_UNCOMMON_LANDS, rare: { Island: 4 } },
+  '2ed': { common: BETA_COMMON_LANDS, uncommon: BETA_UNCOMMON_LANDS, rare: { Island: 4 } },
+  '3ed': { common: BETA_COMMON_LANDS, uncommon: BETA_UNCOMMON_LANDS, rare: {} },
+};
 export const RARITY_ORDER = { rare: 0, uncommon: 1, common: 2 };
 
 // What a sealed pack sells for today. These don't update by themselves: each figure
@@ -136,21 +156,41 @@ function pickDistinct(pool, count, rng) {
   return out;
 }
 
-// Returns 15 cards in reveal order: commons, then uncommons, then the rare last.
-export function buildPack(cards, rng = Math.random) {
-  const pools = { common: [], uncommon: [], rare: [] };
-  for (const c of cards) (pools[c.r] || pools.rare).push(c);
-  const pack = [];
-  for (const [rarity, count] of PACK_LAYOUT) {
-    let pool = pools[rarity];
-    if (!pool.length) pool = pools.common.length ? pools.common : cards;
-    const picks = pickDistinct(pool, count, rng);
+// One print sheet as a list of slots: each card of that rarity once, plus the basic
+// lands that shared the sheet, spread evenly over the land's art versions.
+export function buildSheet(cards, rarity, lands = {}) {
+  const slots = cards.filter((c) => c.r === rarity && !isBasicLand(c));
+  const versions = {};
+  for (const c of cards) if (isBasicLand(c)) (versions[c.n] = versions[c.n] || []).push(c);
+  for (const [name, count] of Object.entries(lands)) {
+    const v = versions[name];
+    if (!v || !v.length) continue;
+    for (let i = 0; i < count; i++) slots.push(v[i % v.length]);
+  }
+  return slots;
+}
+
+// Cuts a product from the sheets. Slots are drawn without repeats, so a card can't show
+// up twice in one pack, except a basic land, which fills several slots of a sheet.
+// Each card comes back as a copy with `slot` saying which sheet it was cut from.
+// Returned in reveal order: commons, then uncommons, then rares last.
+export function cutFromSheets(cards, setCode, layout, rng = Math.random) {
+  const lands = SHEET_LANDS[setCode] || SHEET_LANDS.leb;
+  const out = [];
+  for (const [rarity, count] of layout) {
+    let sheet = buildSheet(cards, rarity, lands[rarity]);
+    if (!sheet.length) sheet = buildSheet(cards, 'common', lands.common);
+    if (!sheet.length) sheet = cards;
+    const picks = pickDistinct(sheet, count, rng);
     // Lands sit at the front of the commons, the way they were tucked into packs.
     if (rarity === 'common') picks.sort((a, b) => Number(isBasicLand(b)) - Number(isBasicLand(a)));
-    pack.push(...picks);
+    for (const c of picks) out.push({ ...c, slot: rarity });
   }
-  return pack;
+  return out;
 }
+
+export const buildPack = (cards, setCode, rng = Math.random) => cutFromSheets(cards, setCode, PACK_LAYOUT, rng);
+export const buildStarter = (cards, setCode, rng = Math.random) => cutFromSheets(cards, setCode, STARTER_LAYOUT, rng);
 
 // ---- Collection ----------------------------------------------------------
 

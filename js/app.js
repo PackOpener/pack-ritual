@@ -1,5 +1,5 @@
 import {
-  SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
+  SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack, buildStarter, isBasicLand,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD,
 } from './core.js?v=12';
@@ -287,6 +287,12 @@ import {
     prepare(r);
   }
 
+  // A basic land shows as a land, and says so when it took an uncommon or rare slot.
+  function slotChips(c) {
+    if (!isBasicLand(c)) return `<span class="chip ${c.r}">${c.r}</span>`;
+    return `<span class="chip common">basic land</span>${c.slot && c.slot !== 'common' ? `<span class="chip ${c.slot}">${c.slot} slot</span>` : ''}`;
+  }
+
   function closeStage() {
     run = null;
     updateValueBar(null);
@@ -302,7 +308,7 @@ import {
     try {
       const cards = await loadSet(r.set.code, (n, t) => { r.loaded = n; r.total = t; updateLoading(r); });
       if (r !== run) return;
-      r.pack = buildPack(cards);
+      r.pack = buildPack(cards, r.set.code);
       let done = 0;
       await Promise.all(r.pack.map((c) => preload(imageUrl(c, 'large')).then(() => { done++; r.progress = done / r.pack.length; updateLoading(r); })));
       if (r !== run) return;
@@ -445,7 +451,7 @@ import {
     });
     $('#count').textContent = `${r.idx + 1} of ${r.pack.length}`;
     const c = r.pack[r.idx];
-    $('#card-info').innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips"><span class="chip ${c.r}">${c.r}</span>${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
+    $('#card-info').innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
     if (r.idx === r.pack.length - 1) $('#btn-skip').textContent = 'See the whole pack';
     updateValueBar(r);
   }
