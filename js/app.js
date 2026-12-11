@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=15';
+} from './core.js?v=16';
 
 {
   // ---------- small helpers ----------
@@ -134,16 +134,30 @@ import {
     </div>`;
   }
 
-  // A starter deck is a shrink-wrapped box, drawn in 3D: the printed front, a side
-  // painted like the page edges of a book, and a lid that flips open.
+  // A starter deck is a box drawn in 3D: the printed front, the Magic logo down the
+  // side, a lid that flips open, all under cellophane with a gold tear strip just
+  // above the Magic logo. The deck inside has its own cellophane.
+  // A booster box is the same box, wider, with a plain wrap cut along the top.
   const CELLO_CUT = 'M0 7 L12 7.4 L25 6.6 L38 7.3 L50 6.7 L63 7.4 L76 6.6 L88 7.2 L100 6.8';
   function boxHTML(set, extra = '', display = false) {
     const ph = photoFor(set);
-    return `<div class="sbox ${display ? 'dbox ' : ''}${set.theme}" data-set="${set.code}" style="--front:url('${display ? set.display : set.box}');--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">
+    const open = `<div class="sbox ${display ? 'dbox ' : ''}${set.theme}" data-set="${set.code}" style="--front:url('${display ? set.display : set.box}');--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
+    if (!display) {
+      return `${open}
+      <div class="sbox-3d">
+        <div class="face back"><i class="strip"></i></div>
+        <div class="deck"><div class="d-front"><i class="d-cello"></i></div><div class="d-top"></div></div>
+        <div class="face side"><div class="side-logo"><b>Magic</b><span>The Gathering</span></div><i class="strip"></i><div class="cello"></div></div>
+        <div class="face top"><div class="cello"></div></div>
+        <div class="face front"><div class="cello"></div><i class="strip"></i><i class="strip-tab"></i>${extra}</div>
+      </div>
+    </div>`;
+    }
+    return `${open}
       <div class="sbox-3d">
         <div class="face back"></div>
         <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
-        <div class="face side"><i class="ribbon"></i><div class="cello"></div></div>
+        <div class="face side"><div class="cello"></div></div>
         <div class="face top"><div class="cello"></div></div>
         <div class="face front"><div class="cello"></div>
           <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -382,8 +396,9 @@ import {
     const guides = '<div class="tear-guide"></div><div class="tear-zone"></div>';
     inner.innerHTML = (starter || boxed)
       ? `${boxHTML(set, guides, boxed)}
-        <p class="hint" id="hint"><b>Swipe across the top</b> to tear the cellophane</p>
-        <button type="button" class="ghost" id="btn-tear">Tap to open</button>`
+        <p class="hint" id="hint">${boxed ? '<b>Swipe across the top</b> to tear the cellophane' : '<b>Pull the gold strip</b> to take off the cellophane'}</p>
+        <button type="button" class="ghost" id="btn-tear">${boxed ? 'Tap to open' : 'Pull the strip'}</button>
+        ${boxed ? '' : '<button type="button" class="ghost" id="btn-unwrap" hidden>Unwrap the deck</button>'}`
       : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${BOX_PACKS} from your ${esc(set.short)} box</p>` : ''}${packHTML(set, guides)}
         <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
         <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
@@ -456,13 +471,15 @@ import {
     const cut = $('.rip-cut', packEl);
     let active = false, startX = 0, best = 0;
     const width = () => packEl.getBoundingClientRect().width;
-    const setCut = (p) => { cut.style.strokeDashoffset = String(100 - p * 100); };
+    // a pack's rip line grows as you swipe; a starter box's gold strip pulls away
+    const setCut = (p) => { if (cut) cut.style.strokeDashoffset = String(100 - p * 100); packEl.style.setProperty('--pull', String(p)); };
+    const ease = (t) => { if (cut) cut.style.transition = t; packEl.style.setProperty('--pull-t', t ? '.3s' : '0s'); };
 
     zone.addEventListener('pointerdown', (e) => {
       if (r.torn) return;
       active = true;
       startX = e.clientX;
-      cut.style.transition = 'none';
+      ease('none');
       packEl.classList.add('tearing');
       try { zone.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       e.preventDefault();
@@ -478,7 +495,7 @@ import {
       active = false;
       if (best > 0.72) { tear(r); return; }
       best = 0;
-      cut.style.transition = 'stroke-dashoffset .3s';
+      ease('stroke-dashoffset .3s');
       setCut(0);
       packEl.classList.remove('tearing');
     };
@@ -489,17 +506,25 @@ import {
     packEl.addEventListener('pointerleave', () => untilt(packEl));
     $('#btn-tear').addEventListener('click', () => {
       if (r.torn) return;
-      cut.style.transition = 'stroke-dashoffset .35s ease-in';
+      ease('stroke-dashoffset .35s ease-in');
       setCut(1);
       setTimeout(() => tear(r), 360);
     });
+    // the deck inside a starter box comes out in its own cellophane: tap it to unwrap
+    const unwrapBtn = $('#btn-unwrap');
+    if (unwrapBtn) {
+      unwrapBtn.addEventListener('click', () => unwrapDeck(r));
+      packEl.addEventListener('click', () => { if (r.deckOut) unwrapDeck(r); });
+    }
   }
 
   function tear(r) {
     if (r.torn || r !== run) return;
     r.torn = true;
     const packEl = $('.pack, .sbox', inner);
-    $('.rip-cut', packEl).style.strokeDashoffset = '0';
+    const cut = $('.rip-cut', packEl);
+    if (cut) cut.style.strokeDashoffset = '0';
+    packEl.style.setProperty('--pull', '1');
     const label = $('.box-pack-label', inner);
     if (label) label.classList.add('fade');
     untilt(packEl);
@@ -510,6 +535,18 @@ import {
     // A box sheds its cellophane, then the lid flips up and the deck slides out.
     const boxy = r.kind === 'starter' || r.kind === 'box';
     if (boxy) setTimeout(() => { if (r === run) packEl.classList.add('open'); }, 600);
+    if (r.kind === 'starter') {
+      // the deck rises out still in its cellophane, and waits for a tap
+      setTimeout(() => {
+        if (r !== run || r.unwrapped) return;
+        r.deckOut = true;
+        packEl.classList.add('deck-out');
+        $('#hint').innerHTML = '<b>Tap the deck</b> to take off its cellophane';
+        const b = $('#btn-unwrap');
+        if (b) b.hidden = false;
+      }, 2100);
+      return;
+    }
     setTimeout(() => {
       if (r !== run) return;
       r.opened = true;
@@ -517,6 +554,23 @@ import {
       else if (r.error) showError(r);
       else showLoading(r);
     }, boxy ? 2300 : 950);
+  }
+
+  function unwrapDeck(r) {
+    if (!r.deckOut || r.unwrapped || r !== run) return;
+    r.unwrapped = true;
+    const packEl = $('.sbox', inner);
+    packEl.classList.add('bare');
+    $('#hint').textContent = '';
+    const b = $('#btn-unwrap');
+    if (b) b.hidden = true;
+    setTimeout(() => {
+      if (r !== run) return;
+      r.opened = true;
+      if (r.ready) startReveal(r);
+      else if (r.error) showError(r);
+      else showLoading(r);
+    }, 750);
   }
 
   function showLoading(r) {
