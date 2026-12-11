@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=23';
+} from './core.js?v=24';
 
 {
   // ---------- small helpers ----------
@@ -36,9 +36,13 @@ import {
   // Card lists cached before prices were added are no longer used.
   for (const sc of ['lea', 'leb', '2ed', '3ed']) { try { store.removeItem(`packritual:set:${sc}:v1`); store.removeItem(`packritual:set:${sc}:v2`); } catch { /* ignore */ } }
   let col = loadCollection(store);
-  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: 0 };
+  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: -1 };
+  let turnDir = 0;
   const prefs = { packValue: false, binderValue: false, shelf: 'packs' };
   const setCache = new Map();
+  // Alpha and Beta have black borders, so their card corners are drawn black too
+  const blackIds = new Set();
+  const bk = (c) => (c && blackIds.has(c.id) ? ' bk' : '');
   const setLoads = new Map();
 
   // ---------- card data from Scryfall ----------
@@ -63,6 +67,7 @@ import {
     if (setLoads.has(code)) return setLoads.get(code);
     const finish = (cards) => {
       const sorted = sortByNumber(cards);
+      if (code === 'lea' || code === 'leb') for (const c of sorted) blackIds.add(c.id);
       setCache.set(code, sorted);
       return sorted;
     };
@@ -138,20 +143,25 @@ import {
   // side, a lid that flips open, all under cellophane with a gold tear strip just
   // above the Magic logo. The deck inside has its own cellophane.
   // A booster box is drawn after the real 1993 display box: a long low box in the
-  // brown of the card back, the Magic logo and Booster Pack on the front between two
-  // card paintings (Fireball, as on the real box, and Lord of the Pit), the pack count
-  // down the side, and the card back on the lid. It is shrink-wrapped, cut along the top.
+  // brown of the card back (gold for Revised), the Magic logo and Booster Pack on the front
+  // between Fireball and Obsianus Golem, the pack count down the side, and on the lid the
+  // card back in a window between two more paintings: Serra Angel, and Crusade on the
+  // Alpha, Beta and Unlimited boxes or Pirate Ship on Revised. Shrink-wrapped, cut along the top.
   const CELLO_CUT = 'M0 7 L12 7.4 L25 6.6 L38 7.3 L50 6.7 L63 7.4 L76 6.6 L88 7.2 L100 6.8';
-  const BOX_ART = {
-    left: 'https://cards.scryfall.io/art_crop/front/a/2/a285ab2e-836e-45b0-894e-574f733cf3db.jpg?1783948625',
-    right: 'https://cards.scryfall.io/art_crop/front/2/4/24626988-81df-44c9-9a8e-ecb9f82c383b.jpg?1783948632',
+  const ART = {
+    fireball: 'https://cards.scryfall.io/art_crop/front/a/2/a285ab2e-836e-45b0-894e-574f733cf3db.jpg?1783948625',
+    golem: 'https://cards.scryfall.io/art_crop/front/e/9/e9ed6669-e340-46d5-906b-e24e76464e75.jpg?1783948600',
+    serra: 'https://cards.scryfall.io/art_crop/front/5/6/5669f9c8-2e94-47e2-a551-7efff317fb34.jpg?1783948647',
+    crusade: 'https://cards.scryfall.io/art_crop/front/2/d/2d5fbd9d-48bf-4600-8ca4-2ce2ca48128e.jpg?1783948653',
+    ship: 'https://cards.scryfall.io/art_crop/front/9/2/925ce0a7-ae09-4220-9e67-314dbc231c94.jpg?1783948641',
     side: 'https://cards.scryfall.io/art_crop/front/a/2/a231e0b8-b3e3-4f4a-8baa-c56626b01685.jpg?1783948647',
   };
+  const boxArt = (set) => ({ left: ART.fireball, right: ART.golem, lidL: ART.serra, lidR: set.code === '3ed' ? ART.ship : ART.crusade, side: ART.side });
   function displayPrint(set) {
     const early = set.code === 'lea' || set.code === 'leb';
     return {
       ed: early ? '' : `<small class="bx-ed">${esc(set.edition)}</small>`,
-      code: early ? '<small class="bx-code">WOC6500</small>' : '',
+      code: early ? '<small class="bx-code">WOC6500</small>' : set.code === '3ed' ? '<small class="bx-code">WOC6700</small>' : '',
       lines: early ? '<span>Each player must have a deck</span><span>Collect all 300 cards</span>' : '<span>Each player must have a deck</span>',
     };
   }
@@ -170,23 +180,28 @@ import {
     </div>`;
     }
     const p = displayPrint(set);
+    const art = boxArt(set);
+    const early = set.code === 'lea' || set.code === 'leb';
     return `${open}
       <div class="sbox-3d">
         <div class="face back"></div>
         <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
         <div class="face side"><div class="bx bx-side">
           <div class="bx-sidetext"><em class="bx-bp">Booster Pack</em>${p.ed}<span>15 cards per pack</span><span>36 packs per display box</span>${p.code}</div>
-          <i class="bx-art" style="--art:url('${BOX_ART.side}')"></i>
+          <i class="bx-art" style="--art:url('${art.side}')"></i>
         </div><div class="cello"></div></div>
         <div class="face top"><div class="bx bx-top">
-          <div class="bx-col"><i class="bx-gg">GG</i><span>A Fantasy Trading Card Game</span><span>Collectible Trading Cards</span></div>
-          <i class="bx-cardback"></i>
-          <div class="bx-col"><i class="bx-woc">Wizards<br>of the Coast</i><span>Each player must have a deck</span></div>
+          <i class="bx-art bx-lidl" style="--art:url('${art.lidL}')"></i>
+          <i class="bx-art bx-lidr" style="--art:url('${art.lidR}')"></i>
+          <div class="bx-col bx-coll"><i class="bx-gg">GG</i><span>A Fantasy Card Game</span><span>Collectible Trading Cards</span></div>
+          <div class="bx-window"><i class="bx-cardback"></i></div>
+          <div class="bx-col bx-colr"><span>Each player must have a deck</span>${early ? '<span>Collect all 300 cards</span>' : ''}<i class="bx-woc">Wizards<br>of the Coast</i></div>
+          <div class="bx-lidlogo"><b class="bx-logo">Magic</b><span class="bx-tg">The Gathering</span></div>
         </div><div class="cello"></div></div>
         <div class="face front"><div class="bx bx-front">
-          <i class="bx-art" style="--art:url('${BOX_ART.left}')"></i>
+          <i class="bx-art" style="--art:url('${art.left}')"></i>
           <div class="bx-mid"><b class="bx-logo">Magic</b><span class="bx-tg">The Gathering</span><em class="bx-bp">Booster Pack</em>${p.ed}${p.code}<div class="bx-lines">${p.lines}</div></div>
-          <i class="bx-art" style="--art:url('${BOX_ART.right}')"></i>
+          <i class="bx-art" style="--art:url('${art.right}')"></i>
         </div><div class="cello"></div>
           <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="rip-halo" d="${CELLO_CUT}" vector-effect="non-scaling-stroke"/>
@@ -632,7 +647,7 @@ import {
   }
 
   function cardHTML(c, size = 'large') {
-    return `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false"></div>`;
+    return `<div class="card r-${c.r}${bk(c)}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false"></div>`;
   }
 
   function startReveal(r) {
@@ -767,7 +782,7 @@ import {
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
         <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
         <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}">
-          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
+          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
       ${b ? `<div class="row">
         ${left ? '<button type="button" class="primary" id="box-next">Open the next pack</button>' : '<button type="button" class="primary" id="box-back">See how the box did</button>'}
@@ -792,7 +807,7 @@ import {
     $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
     $('#to-binder').addEventListener('click', () => {
       binder.set = r.set.code;
-      binder.page = 0;
+      binder.page = -1;
       savePrefs();
       closeStage();
       if (location.hash === '#binder') route(); else location.hash = '#binder';
@@ -880,7 +895,7 @@ import {
       ${all ? `<p class="sub">The rare from each pack, best first. Tap one to see it larger.</p>` : ''}
       <div class="box-grid${all ? ' done' : ''}" style="--ar:${ph.ar.toFixed(4)}">${(all ? sortedRares(b) : b.packs.map((pk, i) => ({ pk, i }))).map(({ pk, i }) => b.done[i] ? `
         <button type="button" class="bslot opened" data-i="${i}" aria-label="Pack ${i + 1}: ${esc(rareOf(pk).n)}">
-          <div class="card r-${rareOf(pk).r}"><img src="${esc(imageUrl(rareOf(pk), 'normal'))}" alt="" draggable="false" loading="lazy" decoding="async"></div>
+          <div class="card r-${rareOf(pk).r}${bk(rareOf(pk))}"><img src="${esc(imageUrl(rareOf(pk), 'normal'))}" alt="" draggable="false" loading="lazy" decoding="async"></div>
           ${prefs.packValue ? `<span class="price">${priceText(rareOf(pk)) || '—'}</span>` : ''}
         </button>` : `
         <button type="button" class="bslot" data-i="${i}" aria-label="Pack ${i + 1}, sealed"><span class="mpack" style="background-image:url('${esc(ph.src)}')"></span></button>`).join('')}</div>
@@ -898,7 +913,7 @@ import {
       $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
       $('#to-binder').addEventListener('click', () => {
         binder.set = b.set.code;
-        binder.page = 0;
+        binder.page = -1;
         savePrefs();
         closeStage();
         if (location.hash === '#binder') route(); else location.hash = '#binder';
@@ -1025,7 +1040,7 @@ import {
     if (!n) {
       return `<div class="pocket" aria-label="Missing: ${esc(c.n)}"><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="rar ${c.r}" title="${c.r}"></span></div>`;
     }
-    return `<button type="button" class="pocket owned" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}">
+    return `<button type="button" class="pocket owned${bk(c)}" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}">
       <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${prefs.binderValue && priceText(c, n) ? `<span class="price">${priceText(c, n)}</span>` : ''}</button>`;
   }
 
@@ -1068,27 +1083,44 @@ import {
     const pagesPerSpread = wide.matches ? 2 : 1;
     const per = perPage * pagesPerSpread;
     const spreads = Math.ceil(list.length / per);
-    binder.page = Math.min(Math.max(0, binder.page), spreads - 1);
-    const start = binder.page * per;
-    const pages = [];
-    for (let k = 0; k < pagesPerSpread; k++) {
-      const slice = list.slice(start + k * perPage, start + (k + 1) * perPage);
-      if (!slice.length && k > 0) { pages.push('<div class="page" aria-hidden="true"></div>'); continue; }
-      pages.push(`<div class="page">${slice.map(pocketHTML).join('')}</div>`);
+    // page -1 is the closed front cover and page `spreads` the back cover
+    binder.page = Math.min(Math.max(-1, binder.page), spreads);
+    const dir = turnDir;
+    turnDir = 0;
+    let inner;
+    let label;
+    if (binder.page === -1) {
+      inner = `<div class="bcover front${dir ? ' swing' : ''}" id="cover" role="button" tabindex="0" aria-label="Open the ${esc(set.short)} binder">
+        <div class="bc-face"><b class="bc-logo">Magic</b><span class="bc-tg">The Gathering</span><span class="bc-set">${esc(set.name)}</span><small>${p.owned} of ${p.total} cards</small><em>Tap to open</em></div></div>`;
+      label = 'Front cover';
+    } else if (binder.page === spreads) {
+      inner = `<div class="bcover back${dir ? ' swing' : ''}" id="cover" role="button" tabindex="0" aria-label="Back to the last page">
+        <div class="bc-face"><span class="bc-mark">Pack Ritual</span></div></div>`;
+      label = 'Back cover';
+    } else {
+      const start = binder.page * per;
+      const pages = [];
+      for (let k = 0; k < pagesPerSpread; k++) {
+        const slice = list.slice(start + k * perPage, start + (k + 1) * perPage);
+        if (!slice.length && k > 0) { pages.push('<div class="page" aria-hidden="true"></div>'); continue; }
+        pages.push(`<div class="page">${slice.map(pocketHTML).join('')}</div>`);
+      }
+      const firstPage = binder.page * pagesPerSpread + 1;
+      const totalPages = Math.ceil(list.length / perPage);
+      label = pagesPerSpread === 2 ? `Pages ${firstPage}–${Math.min(firstPage + 1, totalPages)} of ${totalPages}` : `Page ${firstPage} of ${totalPages}`;
+      inner = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}${dir > 0 ? ' turn-f' : dir < 0 ? ' turn-b' : ''}">${pages.join('')}</div></div>`;
     }
-    const firstPage = binder.page * pagesPerSpread + 1;
-    const totalPages = Math.ceil(list.length / perPage);
-    const label = pagesPerSpread === 2 ? `Pages ${firstPage}–${Math.min(firstPage + 1, totalPages)} of ${totalPages}` : `Page ${firstPage} of ${totalPages}`;
-    body.innerHTML = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}">${pages.join('')}</div></div>
-      <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === 0 ? 'disabled' : ''}>‹</button>
+    body.innerHTML = `${inner}
+      <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === -1 ? 'disabled' : ''}>‹</button>
       <span>${label}</span>
-      <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads - 1 ? 'disabled' : ''}>›</button></div>`;
+      <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads ? 'disabled' : ''}>›</button></div>`;
     $('#pg-prev').addEventListener('click', () => turn(-1));
     $('#pg-next').addEventListener('click', () => turn(1));
     bindSwipe($('#cover'));
   }
 
   function turn(d) {
+    turnDir = d;
     binder.page += d;
     renderBinder();
   }
@@ -1111,17 +1143,27 @@ import {
     const t = e.target.closest('[data-set]');
     if (!t) return;
     binder.set = t.dataset.set;
-    binder.page = 0;
+    binder.page = -1;
     savePrefs();
     renderBinder();
   });
   $('#binder-body').addEventListener('click', (e) => {
     const open = e.target.closest('[data-open]');
     if (open) { openStage(open.dataset.open); return; }
+    const cov = e.target.closest('.bcover');
+    if (cov) { turn(cov.classList.contains('front') ? 1 : -1); return; }
     const p = e.target.closest('.pocket.owned');
     const cards = setCache.get(binder.set);
     const c = p && cards && cards.find((x) => x.id === p.dataset.id);
     if (c) showZoom(c, setByCode(binder.set));
+  });
+  $('#binder-body').addEventListener('keydown', (e) => {
+    const cov = e.target.closest && e.target.closest('.bcover');
+    if (!cov || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    turn(cov.classList.contains('front') ? 1 : -1);
+    const again = $('#pg-next');
+    if (again) again.focus();
   });
   $('#f-search').addEventListener('input', (e) => { binder.q = e.target.value; binder.page = 0; renderBinder(); });
   $('#f-owned').addEventListener('change', (e) => { binder.owned = e.target.value; binder.page = 0; renderBinder(); });
