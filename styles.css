@@ -486,9 +486,9 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bx-front .bx-art:first-child { left: 2.5%; }
 .bx-front .bx-art:last-child { right: 2.5%; }
 .bx-mid { position: absolute; left: 26%; right: 26%; top: 3%; bottom: 3%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.bx-logo { font: 400 14.5em/1 'Uncial Antiqua', var(--display); text-transform: uppercase; letter-spacing: .01em; color: #bcdcf0;
-  -webkit-text-stroke: .028em #8e2414; paint-order: stroke fill; text-shadow: .03em .03em 0 #3b1206; }
-.bx-tg { align-self: flex-end; margin: -.55em 4% 0 0; font: 700 3.6em/1 var(--display); color: #d5ebf8; text-shadow: .06em .06em 0 #3b1206, 0 0 .1em #3b1206; }
+.bx-logo { font: 400 12.5em/1 'Uncial Antiqua', var(--display); text-transform: uppercase; letter-spacing: .01em; color: #b9dbf1;
+  text-shadow: .022em 0 0 #9a2716, -.022em 0 0 #9a2716, 0 .022em 0 #9a2716, 0 -.022em 0 #9a2716, .016em .016em 0 #9a2716, -.016em -.016em 0 #9a2716, .016em -.016em 0 #9a2716, -.016em .016em 0 #9a2716, .055em .055em 0 #3b1206; }
+.bx-tg { align-self: flex-end; margin: -.35em 8% 0 0; font: 700 4.2em/1 var(--body); color: #d5ebf8; text-shadow: .06em .06em 0 #3b1206, 0 0 .1em #3b1206; }
 .bx-bp { margin-top: .25em; font: 400 5.4em/1 'Uncial Antiqua', var(--display); font-style: normal; color: #ecc867; text-shadow: .05em .05em 0 #2a1206; }
 .bx-ed { margin-top: .15em; font: italic 600 2.6em/1 var(--body); color: #ecc867; }
 .bx-code { margin-top: .1em; font: 400 3em/1 'Uncial Antiqua', var(--display); color: #ecc867; letter-spacing: .04em; text-shadow: .05em .05em 0 #2a1206; }
@@ -529,6 +529,6 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bslot:hover .mpack, .bslot:focus-visible .mpack { transform: translateY(-4px); }
 .bslot.opened .card { width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
 /* on the shelf the display box is smaller, so it fits its slot and clears the name */
-.shelf .sbox.dbox { --bw: calc(var(--pw) * .8); margin-bottom: calc(var(--bw) * .08); }
+.shelf .sbox.dbox { --bw: calc(var(--pw) * .8); margin-bottom: calc(var(--bw) * .2); }
 /* the packs inside only show once the lid is open */
 .sbox.dbox:not(.open) .deck { visibility: hidden; }
