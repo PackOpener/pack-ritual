@@ -1,7 +1,8 @@
 import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
-} from './core.js?v=5';
+} from './core.js?v=6';
+import { cutoutImage } from './cutout.js?v=6';
 
 {
   // ---------- small helpers ----------
@@ -113,7 +114,8 @@ import {
 
   function packHTML(set, extra = '') {
     const cut = rip(set);
-    const style = `--ar:${set.ar.toFixed(4)};--tear:${(set.tear * 100).toFixed(1)}%;--photo:url('${set.photo}')`;
+    const ph = photoFor(set);
+    const style = `--ar:${ph.ar.toFixed(4)};--tear:${(set.tear * 100).toFixed(1)}%;--photo:url('${ph.src}')`;
     return `<div class="pack ${set.theme}${badPhotos.has(set.photo) ? ' nophoto' : ''}" data-set="${set.code}" style="${style}" role="img" aria-label="Sealed ${esc(set.name)} booster pack">
       <div class="seg-top" style="clip-path:${cut.top}"></div>
       <div class="seg-body" style="clip-path:${cut.body}"></div>
@@ -127,16 +129,32 @@ import {
     </div>`;
   }
 
-  // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
+  // Each wrapper photo has its white studio background cut out in the browser.
+  // Until that is done, or if the photo can't be read, the plain photo shows;
+  // if it can't load at all, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
+  const cutouts = new Map();
+  function photoFor(set) {
+    return cutouts.get(set.photo) || { src: set.photo, ar: set.ar };
+  }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => s.photo))) {
-      preload(url).then((ok) => {
-        if (ok) return;
-        badPhotos.add(url);
-        for (const s of SETS.filter((x) => x.photo === url)) {
-          document.querySelectorAll(`.pack[data-set="${s.code}"]`).forEach((el) => el.classList.add('nophoto'));
+      const packsFor = () => SETS.filter((x) => x.photo === url)
+        .flatMap((s) => [...document.querySelectorAll(`.pack[data-set="${s.code}"]`)]);
+      cutoutImage(url).then((res) => {
+        if (res) {
+          cutouts.set(url, res);
+          for (const el of packsFor()) {
+            el.style.setProperty('--photo', `url('${res.src}')`);
+            el.style.setProperty('--ar', res.ar.toFixed(4));
+          }
+          return;
         }
+        preload(url).then((ok) => {
+          if (ok) return;
+          badPhotos.add(url);
+          for (const el of packsFor()) el.classList.add('nophoto');
+        });
       });
     }
   }

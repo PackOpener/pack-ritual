@@ -113,9 +113,12 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 }
 .pack .seg-top, .pack .seg-body {
   position: absolute; inset: 0; border-radius: 3px;
-  background: var(--photo) center / 100% 100% no-repeat, #8a5a3c;
+  background: var(--photo) center / 100% 100% no-repeat;
 }
 .pack .seg-top { transform-origin: 85% var(--tear); }
+/* Until the pack is torn it shows as one piece, so no seam shows along the rip */
+.pack:not(.torn) .seg-top { visibility: hidden; }
+.pack:not(.torn) .seg-body { clip-path: none !important; }
 .no-photo-label { display: none; }
 .pack.nophoto .seg-top, .pack.nophoto .seg-body { background: linear-gradient(180deg, #e9eaec 0 11%, #7b4a31 11% 89%, #e9eaec 89%); }
 .pack.nophoto .no-photo-label {
@@ -125,6 +128,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .no-photo-label small { font: 600 calc(var(--pw) * 0.055)/1.6 var(--body); letter-spacing: .1em; text-transform: uppercase; }
 .shine {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .8; border-radius: 3px;
+  -webkit-mask: var(--photo) center / 100% 100% no-repeat; mask: var(--photo) center / 100% 100% no-repeat;
   background:
     radial-gradient(circle at calc(var(--sx) * 1%) calc(var(--sy) * 1%), rgba(255,255,255,.55), transparent 42%),
     linear-gradient(110deg, transparent 25%, rgba(255,255,255,.28) 40%, transparent 48%);
