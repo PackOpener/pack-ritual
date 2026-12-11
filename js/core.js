@@ -1,10 +1,10 @@
 // Pure logic: sets, pack building and the collection. No DOM here, so it can be tested in Node.
 
 export const SETS = [
-  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', feature: 'Shivan Dragon', theme: 'alpha' },
-  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', feature: 'Serra Angel', theme: 'beta' },
-  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', feature: 'Lord of the Pit', theme: 'unlimited' },
-  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', feature: 'Sengir Vampire', theme: 'revised' },
+  { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha' },
+  { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta' },
+  { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited' },
+  { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised' },
 ];
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);

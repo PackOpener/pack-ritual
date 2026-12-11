@@ -1,5 +1,5 @@
 import {
-  SETS, setByCode, RARITY_ORDER, normalizeCard, imageUrl, sortByNumber, buildPack,
+  SETS, setByCode, normalizeCard, imageUrl, sortByNumber, buildPack,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, setProgress, colorKey,
 } from './core.js';
 
@@ -94,13 +94,6 @@ import {
     return p;
   }
 
-  function artUrl(set) {
-    const cards = setCache.get(set.code);
-    const card = cards && cards.find((c) => c.n === set.feature);
-    if (card) return imageUrl(card, 'art_crop');
-    return `${API}/cards/named?exact=${encodeURIComponent(set.feature)}&set=${set.code}&format=image&version=art_crop`;
-  }
-
   function preload(url, ms = 15000) {
     return new Promise((resolve) => {
       if (!url) return resolve(false);
@@ -115,17 +108,23 @@ import {
   }
 
   // ---------- shared UI ----------
-  const sigil = '<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg>';
 
+  // Recreates the printed 1993-94 booster wrapper: a brown card-back panel in crimped plastic.
   function packHTML(set, extra = '') {
+    const stamp = set.stamp ? `<span class="w-stamp">${esc(set.edition)}</span>` : '';
     return `<div class="pack ${set.theme}" data-set="${set.code}" role="img" aria-label="${esc(set.name)} booster pack">
       <div class="seg-top"></div><div class="seg-body"></div>
       <div class="face">
-        <div class="brand">${sigil}Pack Ritual</div>
-        <div class="title">${esc(set.short)}</div>
-        <div class="edition">${esc(set.edition)} · ${set.year}</div>
-        <div class="art"><img alt="Art from ${esc(set.feature)}" src="${esc(artUrl(set))}" decoding="async"></div>
-        <div class="count">15 cards<small>11 common · 3 uncommon · 1 rare</small></div>
+        <div class="w-tag">Visit the Shores of Imagination</div>
+        <div class="w-oval">
+          <div class="w-logo"><span class="w-magic">Magic</span><span class="w-gath">The Gathering</span></div>
+          ${set.stamp === 'over' ? stamp : ''}
+          <div class="w-booster">Booster<br>Pack</div>
+          ${set.stamp === 'under' ? stamp : ''}
+          <div class="w-count">15 Tradable<br>Game Cards</div>
+          <div class="w-deck">Deckmaster</div>
+        </div>
+        <div class="w-by">A Richard Garfield game</div>
       </div>
       <div class="shine"></div>${extra}
     </div>`;
@@ -220,7 +219,7 @@ import {
   function openStage(code) {
     const set = setByCode(code);
     if (!set) return;
-    const r = { set, pack: null, ready: false, torn: false, idx: 0, fresh: null, flipped: false, loaded: 0, total: 0, progress: 0, error: null };
+    const r = { set, pack: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null };
     run = r;
     stage.hidden = false;
     document.body.classList.add('locked');
@@ -351,8 +350,8 @@ import {
     $('#retry').addEventListener('click', () => { showLoading(r); prepare(r); });
   }
 
-  function cardHTML(c, size = 'large', holo = false) {
-    return `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false">${holo ? '<div class="holo"></div>' : ''}</div>`;
+  function cardHTML(c, size = 'large') {
+    return `<div class="card r-${c.r}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false"></div>`;
   }
 
   function startReveal(r) {
@@ -362,24 +361,17 @@ import {
       updateTally();
     }
     r.idx = 0;
-    r.flipped = false;
     inner.innerHTML = `<div class="reveal">
         <div class="stack enter" id="stack"></div>
         <div class="card-info" id="card-info" aria-live="polite"></div>
         <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all 15</button></div>
       </div>`;
     const stack = $('#stack');
-    const last = r.pack.length - 1;
-    r.els = r.pack.map((c, i) => {
+    // Cards come out in pack order: commons, then uncommons, then the rare.
+    r.els = r.pack.map((c) => {
       const wrap = document.createElement('div');
-      if (i === last) {
-        wrap.className = 'flip';
-        wrap.innerHTML = `<div class="inner"><div class="cardback">${sigil}</div>${cardHTML(c, 'large', true)}</div>`;
-      } else {
-        wrap.innerHTML = cardHTML(c);
-        return stack.appendChild(wrap.firstElementChild);
-      }
-      return stack.appendChild(wrap);
+      wrap.innerHTML = cardHTML(c);
+      return stack.appendChild(wrap.firstElementChild);
     });
     layoutStack(r);
     bindStack(r, stack);
@@ -394,36 +386,16 @@ import {
       el.dataset.depth = d === 0 ? 'top' : String(Math.min(d, 3));
       el.hidden = d > 3;
     });
-    const last = r.pack.length - 1;
-    const atRare = r.idx === last;
-    if (atRare && !r.flipped) r.els[last].classList.add('armed');
     $('#count').textContent = `${r.idx + 1} of ${r.pack.length}`;
-    const info = $('#card-info');
-    if (atRare && !r.flipped) {
-      info.innerHTML = '<div class="name">The rare</div><div class="chips"><span class="chip">Tap to flip it</span></div>';
-    } else {
-      const c = r.pack[r.idx];
-      info.innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips"><span class="chip ${c.r}">${c.r}</span>${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
-    }
-    if (atRare && r.flipped) $('#btn-skip').textContent = 'See the whole pack';
+    const c = r.pack[r.idx];
+    $('#card-info').innerHTML = `<div class="name">${esc(c.n)}</div><div class="chips"><span class="chip ${c.r}">${c.r}</span>${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
+    if (r.idx === r.pack.length - 1) $('#btn-skip').textContent = 'See the whole pack';
   }
 
   function advance(r, dir = 'l') {
     if (r !== run || !r.els) return;
-    const last = r.pack.length - 1;
     const el = r.els[r.idx];
-    if (r.idx === last) {
-      if (!r.flipped) {
-        r.flipped = true;
-        el.classList.remove('armed');
-        el.classList.add('open');
-        burst($('#stack'));
-        setTimeout(() => { if (r === run && $('#card-info')) layoutStack(r); }, 350);
-      } else {
-        showSummary(r);
-      }
-      return;
-    }
+    if (r.idx === r.pack.length - 1) { showSummary(r); return; }
     el.style.transform = '';
     el.classList.add(dir === 'r' ? 'gone-r' : 'gone-l');
     el.dataset.depth = 'gone';
@@ -454,43 +426,26 @@ import {
       const { el, dx } = drag;
       drag = null;
       stack.classList.remove('dragging');
-      const isFlip = el.classList.contains('flip');
       if (Math.abs(dx) < 8) { el.style.transform = ''; advance(r, 'l'); return; }
-      if (Math.abs(dx) > 70 && !(isFlip && !r.flipped)) { advance(r, dx > 0 ? 'r' : 'l'); return; }
+      if (Math.abs(dx) > 70) { advance(r, dx > 0 ? 'r' : 'l'); return; }
       el.style.transform = '';
-      if (isFlip && !r.flipped && Math.abs(dx) > 70) advance(r);
     };
     stack.addEventListener('pointerup', end);
     stack.addEventListener('pointercancel', () => { if (drag) { drag.el.style.transform = ''; drag = null; stack.classList.remove('dragging'); } });
   }
 
-  function burst(host) {
-    if (!host) return;
-    const b = document.createElement('div');
-    b.className = 'burst';
-    let html = '';
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2 + Math.random() * 0.3;
-      const d = 120 + Math.random() * 170;
-      html += `<i style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px;animation-delay:${(Math.random() * 120).toFixed(0)}ms"></i>`;
-    }
-    b.innerHTML = html;
-    host.appendChild(b);
-    setTimeout(() => b.remove(), 1400);
-  }
-
   function showSummary(r) {
     if (r !== run) return;
     r.els = null;
-    const order = r.pack.map((c, i) => ({ c, i })).sort((a, b) => RARITY_ORDER[a.c.r] - RARITY_ORDER[b.c.r] || a.i - b.i);
+    const order = r.pack.map((c) => ({ c })); // same order the cards came out of the pack
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
     const p = progressFor(r.set.code);
     inner.innerHTML = `<div class="summary">
       <h2>Your ${esc(r.set.short)} pack</h2>
       <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
       <div class="pull-grid">${order.map(({ c }, k) => `
-        <button type="button" class="pull ${c.r === 'rare' ? 'is-rare' : ''}" data-id="${esc(c.id)}" style="animation-delay:${k * 35}ms" aria-label="${esc(c.n)}">
-          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large', c.r === 'rare')}
+        <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${k * 35}ms" aria-label="${esc(c.n)}">
+          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${cardHTML(c, 'large')}
         </button>`).join('')}</div>
       <div class="row">
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} pack</button>
@@ -521,7 +476,7 @@ import {
   function showZoom(card, set) {
     const n = col.cards[card.id] || 0;
     zoomReturn = document.activeElement;
-    $('#zoom-card').innerHTML = `${cardHTML(card, 'large', card.r === 'rare')}
+    $('#zoom-card').innerHTML = `${cardHTML(card, 'large')}
       <div class="details">
         <h3>${esc(card.n)}</h3>
         <div class="chips" style="justify-content:flex-start"><span class="chip ${card.r}">${card.r}</span></div>
@@ -769,13 +724,6 @@ import {
 
   function onSetLoaded(code) {
     updateShelfMeta();
-    // swap the pack art to the cached art_crop once the list is known
-    const slot = shelf.querySelector(`[data-slot="${code}"] .art img`);
-    const set = setByCode(code);
-    if (slot && set) {
-      const u = artUrl(set);
-      if (slot.getAttribute('src') !== u) slot.src = u;
-    }
     if (!$('#view-binder').hidden) renderBinder();
   }
 
