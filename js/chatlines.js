@@ -1503,6 +1503,72 @@ export const L = {
 };
 
 // shorter pools that are not worth a block of their own
+// the uncommons are up: chat wakes back up after the commons
+L.unc = lines(`
+  uncommons now
+  here come the uncommons
+  ooh uncommon time
+  the silver symbols, chat
+  uncommons wake me up
+  ok now we are talking
+  middle slot energy
+  uncommon, show us
+  this is where it gets good
+  getting warmer
+  the good part is coming
+  uncommons, then THE RARE
+  one step closer
+  chat is back
+  WAKE UP CHAT, UNCOMMONS
+  uncommon {name}
+  {name} is a solid uncommon
+  {name}, respect
+  oh {name}, nice
+  {name} in the uncommon slot
+  I always liked {name}
+  {name} has the best art in the slot
+  we take those
+  not bad not bad
+  closer to the rare
+  3 uncommons then the moment
+  the tension is back
+  ok I am sitting up now
+  uncommon slot never disappoints
+  I live for the uncommons honestly
+`);
+// the rare is up next: chat loses it before anyone even sees the card
+L.rareUp = lines(`
+  RARE TIME
+  THE RARE
+  HERE IT IS
+  THIS IS IT CHAT
+  RARE SLOT RARE SLOT
+  SHOW US THE RARE
+  moment of truth
+  everyone hold your breath
+  drumroll please
+  I CAN NOT LOOK
+  the last card
+  this is what we came for
+  it all comes down to this
+  PLEASE PLEASE PLEASE
+  big one big one big one
+  no lands no lands no lands
+  chat be quiet this is serious
+  manifesting
+  my heart is pounding
+  oh here we go
+  the gold symbol
+  slow roll it
+  CHAT WE ARE HERE
+  whatever it is, I am happy
+  it is {name}
+  {name}!!
+  RARE: {name}
+  {name}, CHAT
+  OK {name} IS THE RARE
+  we got {name}
+`);
 L.grailPick = ['good luck', 'it is in the next pack', 'manifesting', 'the hunt begins', 'great choice', 'bold pick', 'ambitious', 'we believe', 'that is a dream card', 'that is the one', 'locking it in', 'the hunt is on'];
 
 export const TIPS = {

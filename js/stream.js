@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=37';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=38';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -167,7 +167,17 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       setTimeout(() => say(pool, vars, opts), i === 0 ? 0 : rnd(0, span) * (0.4 + 0.6 * (i / count)));
     }
   }
-  const speed = () => 1 + 0.45 * Math.max(0, train.level - 1);
+  // the mood of the opening sets how fast chat runs: it builds before the rip, settles
+  // while the commons come out, picks up at the uncommons and peaks at the rare
+  let mood = 1, moodTimer = null;
+  function setMood(m, back = 0) {
+    clearTimeout(moodTimer);
+    const up = m > mood;
+    mood = m;
+    if (up) idle();
+    if (back) moodTimer = setTimeout(() => setMood(1), back);
+  }
+  const speed = () => (1 + 0.45 * Math.max(0, train.level - 1)) * mood;
   function idle() {
     clearTimeout(idleTimer);
     if (!st.on || stage.hidden) return;
@@ -479,7 +489,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     },
     // the stage was shown, or hidden
     visible() { if (st.on) apply(); },
-    close() { endPoll(); clearTimeout(idleTimer); clearTimeout(homieTimer); fx.innerHTML = ''; current = null; },
+    close() { endPoll(); clearTimeout(idleTimer); clearTimeout(homieTimer); clearTimeout(moodTimer); mood = 1; fx.innerHTML = ''; current = null; },
     opening({ set, kind, cost }) {
       endPoll();
       current = { set, kind, cost, grail: false, said: 0 };
@@ -490,18 +500,23 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (chance(0.3)) homieTip(rnd(5000, 9000));
       if (kind === 'box') { burst(L.openBox, 6, 2500, { set: set.short }, { caps: true }); return; }
       board();
+      setMood(2.2);
       burst(L.open, 4, 2000, { set: set.short }, { caps: true });
       packsSeen++;
       if (chance(0.5)) setTimeout(() => burst(L.grailMiss, 0.3, 1500, { name: st.grail.name, since: st.grail.since }), 2500);
       hud();
     },
-    ripped() { if (st.on) burst(L.rip, 4, 1500, {}, { caps: true }); },
+    ripped() { if (st.on) { setMood(2.6); burst(L.rip, 5, 1500, {}, { caps: true }); } },
     card(c, el) {
       if (!current || !st.on) return;
       const cost = current.cost;
       if (c.rulebook) { if (chance(0.7)) burst(L.rulebook, 2, 1200); return; }
       const price = valueOf(c);
       const land = isBasicLand(c);
+      const slot = c.slot || c.r;
+      if (slot === 'rare') { setMood(3.2, 14000); burst(L.rareUp, 2.5, 1800, { name: c.n }, { caps: true }); }
+      else if (slot === 'uncommon') { setMood(1.6); burst(L.unc, 0.8, 1500, { name: c.n }); }
+      else if (current.kind !== 'starter') setMood(0.5);
       if (c.n === st.grail.name) { current.grail = true; bigHit(c, price, el, true); return; }
       if (price >= BIG(cost)) { bigHit(c, price, el, false); return; }
       if (land && c.slot && c.slot !== 'common') { burst(L.landSlot, 5, 2000, { slot: c.slot.toUpperCase() }, { caps: true }); return; }
@@ -513,8 +528,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
         if (st.size === 'chaos') { confetti(25); flash(); }
         return;
       }
-      if (land) { burst(L.land, 0.5, 1500); return; }
-      burst(L.filler, 0.3, 1500);
+      if (land) { burst(L.land, slot === 'common' ? 0.2 : 0.5, 1500); return; }
+      if (slot === 'common') burst(L.filler, 0.15, 1500);
     },
     // the opening is over: unseen holds any cards skipped past with Show all
     async done({ cards, unseen, cost }) {
@@ -527,6 +542,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
         if (grail) { cur.grail = true; bigHit(grail, valueOf(grail), null, true); await sleep(1500); }
         else if (best[0] && valueOf(best[0]) >= BIG(cost)) { bigHit(best[0], valueOf(best[0]), null, false); await sleep(1500); }
       }
+      if (st.on) setMood(2, 12000);
       const value = cards.reduce((s, c) => s + valueOf(c), 0);
       st.grail.since = cur.grail ? 0 : st.grail.since + 1;
       const { diff, low } = book(value, cost);
