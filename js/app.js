@@ -3,7 +3,7 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=27';
+} from './core.js?v=28';
 
 {
   // ---------- small helpers ----------
@@ -173,6 +173,7 @@ import {
       <div class="sbox-3d">
         <div class="face back"></div>
         <div class="deck"><div class="d-front"><i class="d-cello"></i></div><div class="d-top"></div></div>
+        <div class="face side plate"></div><div class="face top plate"></div><div class="face front plate"></div>
         <div class="face side"><div class="side-logo"><b>Magic</b><span>The Gathering</span></div><i class="strip"></i><div class="cello"></div></div>
         <div class="face top"><div class="cello"></div></div>
         <div class="face front"><div class="cello"></div><i class="strip"></i>${extra}</div>
@@ -186,6 +187,7 @@ import {
       <div class="sbox-3d">
         <div class="face back"></div>
         <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
+        <div class="face side plate"></div><div class="face top plate"></div><div class="face front plate"></div>
         <div class="face side"><div class="bx bx-side">
           <div class="bx-sidetext"><em class="bx-bp">Booster Pack</em>${p.ed}<span>15 cards per pack</span><span>36 packs per display box</span>${p.code}</div>
           <i class="bx-art" style="--art:url('${art.side}')"></i>
