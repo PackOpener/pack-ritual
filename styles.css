@@ -151,10 +151,14 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .stage {
   position: fixed; inset: 0; z-index: 50; overflow: hidden;
   background: radial-gradient(ellipse at 50% 40%, rgba(32, 84, 64, 0.97), rgba(3, 10, 8, 0.99) 75%);
-  display: flex; align-items: center; justify-content: center;
+  /* a top bar row (value switch and close) above the opening area, so nothing drawn
+     in 3D can paint over the switch, which Safari on iPhone does to overlapping layers */
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top, 0px);
 }
-.stage-close { position: absolute; top: 12px; right: 14px; z-index: 5; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.35); font-size: 26px; line-height: 1; }
-.stage-inner { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 56px 16px 24px; }
+.stage[hidden] { display: none; }
+.stage-close { position: relative; grid-row: 1; grid-column: 2; margin: 12px 14px 0 8px; z-index: 6; transform: translateZ(0); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.35); font-size: 26px; line-height: 1; }
+.stage-inner { grid-row: 2; grid-column: 1 / -1; width: 100%; min-height: 0; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 8px 16px 24px; }
 .stage .pack { --pw: min(72vw, 320px, calc((100vh - 230px) * 0.6)); cursor: default; }
 .hint { color: var(--muted); text-align: center; min-height: 1.5em; margin: 0; }
 .hint b { color: var(--ink); }
@@ -181,7 +185,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
 
 /* ---------- Cards ---------- */
-.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=26') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=27') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .card img { width: 100%; height: 100%; display: block; object-fit: cover; }
 /* Alpha and Beta: the scan's light corners are painted black, as on the real black border */
 .card.bk::after, .pocket.owned.bk::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 6.4% / 4.6%; box-shadow: 0 0 0 40px #000; pointer-events: none; }
@@ -345,7 +349,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .switch input:checked + .knob { background: #3fb37f; }
 .switch input:checked + .knob::after { transform: translateX(18px); }
 .switch input:focus-visible + .knob { outline: 2px solid var(--brass2); outline-offset: 2px; }
-.stage-switch { position: absolute; top: 14px; left: 16px; z-index: 5; padding: 2px 14px 2px 8px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
+.stage-switch { position: relative; grid-row: 1; grid-column: 1; justify-self: start; align-self: center; margin: 12px 0 0 16px; z-index: 6; transform: translateZ(0); padding: 2px 14px 2px 8px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
 .value-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; max-width: calc(100% - 24px);
   padding: 8px 16px; border-radius: 14px; background: rgba(0,0,0,.55); border: 1px solid var(--line); font-size: 15px; color: var(--muted); text-align: center; }
 .value-bar b { color: var(--ink); }
@@ -362,7 +366,8 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .value-stats { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-top: 6px; border-top: 1px solid var(--line); }
 .value-stats .win b { color: #56d39a; } .value-stats .loss b { color: #ef7d6b; }
 @media (max-width: 560px) {
-  .stage-switch { top: 12px; left: 10px; font-size: 14px; }
+  .stage-switch { margin: 10px 0 0 10px; font-size: 14px; }
+  .stage-close { margin: 10px 10px 0 8px; }
   .value-bar { font-size: 14px; bottom: 10px; }
 }
 
@@ -427,7 +432,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the deck inside: a stack of card backs, seen from above once the lid is open */
 .sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
 .sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
-  background: url('img/card-back.jpg?v=26') center / 100% 100% no-repeat, #2b1608; }
+  background: url('img/card-back.jpg?v=27') center / 100% 100% no-repeat, #2b1608; }
 .sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
   transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
@@ -540,7 +545,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bx-lidr { right: 4.5em; }
 .bx-window { position: absolute; left: 50%; top: 2.2em; width: 25.5em; height: 34.5em; transform: translateX(-50%); padding: 1.1em; box-sizing: border-box;
   background: #3a1d0e; border-radius: .5em; box-shadow: inset .5em .6em .9em rgba(0,0,0,.65), 0 0 0 .25em rgba(255,220,180,.12); }
-.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=26') center / 100% 100% no-repeat; border-radius: .9em; }
+.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=27') center / 100% 100% no-repeat; border-radius: .9em; }
 .bx-col { position: absolute; top: 38%; width: 29%; display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; font: 400 2.2em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
 .bx-coll { left: 2.5%; }
 .bx-colr { right: 2.5%; }
