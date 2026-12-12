@@ -186,7 +186,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
 
 /* ---------- Cards ---------- */
-.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=31') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=32') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .card img { width: 100%; height: 100%; display: block; object-fit: cover; }
 /* Alpha and Beta: the scan's light corners are painted black, as on the real black border */
 .card.bk::after, .pocket.owned.bk::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 6.4% / 4.6%; box-shadow: 0 0 0 40px #000; pointer-events: none; }
@@ -435,7 +435,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the deck inside: a stack of card backs, seen from above once the lid is open */
 .sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
 .sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
-  background: url('img/card-back.jpg?v=31') center / 100% 100% no-repeat, #2b1608; }
+  background: url('img/card-back.jpg?v=32') center / 100% 100% no-repeat, #2b1608; }
 .sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
   transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
@@ -548,7 +548,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bx-lidr { right: 4.5em; }
 .bx-window { position: absolute; left: 50%; top: 2.2em; width: 25.5em; height: 34.5em; transform: translateX(-50%); padding: 1.1em; box-sizing: border-box;
   background: #3a1d0e; border-radius: .5em; box-shadow: inset .5em .6em .9em rgba(0,0,0,.65), 0 0 0 .25em rgba(255,220,180,.12); }
-.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=31') center / 100% 100% no-repeat; border-radius: .9em; }
+.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=32') center / 100% 100% no-repeat; border-radius: .9em; }
 .bx-col { position: absolute; top: 38%; width: 29%; display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; font: 400 2.2em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
 .bx-coll { left: 2.5%; }
 .bx-colr { right: 2.5%; }
@@ -664,12 +664,17 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
   .stage.streaming { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'tools close' 'chat chat' 'main main'; }
   .stage.streaming .stream { margin: 8px 8px 0; border-radius: 12px; border: 1px solid var(--line); font-size: 12.5px; }
   .st-head { padding: 6px 9px 4px; }
-  .st-hud { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 0 9px 6px; }
-  .st-hud::-webkit-scrollbar { display: none; }
-  .st-item { flex: none; flex-wrap: nowrap; padding: 4px 8px; gap: 6px; align-items: center; }
-  .st-item .st-bar { flex: none; width: 46px; }
-  .st-spark, .st-pnl .st-reset { display: none; }
-  .st-k { font-size: 10px; flex: none; }
+  .st-hud { grid-template-columns: 1fr 1fr; gap: 5px; padding: 0 9px 6px; }
+  .st-item { min-width: 0; flex-wrap: nowrap; padding: 4px 8px; gap: 6px; align-items: center; overflow: hidden; }
+  .st-item b { white-space: nowrap; }
+  .st-item .st-bar { flex: 1 1 24px; min-width: 24px; max-width: 46px; }
+  .st-spark, .st-pnl .st-reset, .st-pnl .st-delta { display: none; }
+  .st-k { font-size: 10px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-goal .st-k { flex: 1 1 0; }
+  .st-grail .st-k { display: none; }
+  .st-grail b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .st-grail em { white-space: nowrap; font-size: 11px; }
+  .st-grail .st-mini { flex: none; }
   .st-pnl b { font-size: 14px; }
   .st-poll { margin: 6px 9px 0; padding: 6px; grid-template-columns: 1fr 1fr; }
   .st-pq { grid-column: 1 / -1; font-size: 12px; }
