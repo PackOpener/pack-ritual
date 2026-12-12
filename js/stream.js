@@ -19,27 +19,27 @@ const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff'
 
 const L = {
   hello: ['stream is live!!', 'hiii', 'first', 'we are SO back', 'pack opening stream lets gooo', 'got here just in time', 'hi chat hi streamer'],
-  idle: ['rip it already', 'chat is this real', 'hydrate', 'the smell of 1993 cardboard', 'w stream', 'who else is here from the clip', 'pls be a lotus', 'sleeve everything', 'he is going to pull a land', 'my wallet hurts just watching', 'imagine buying these at a corner store in 1993', 'lurking', 'this is my therapy', 'chat be nice', 'slow roll it', 'hi from the night shift', 'how is this legal', 'the old border hits different', 'do it for the binder', 'one more pack', 'certified cardboard moment', 'I can hear the wrapper through my screen', 'my dad had these and threw them out', 'notifications on for this'],
-  open: ['OPEN IT', 'no way he is opening {set}', 'here we go chat', '{set}?? at this price??', 'the wrapper alone costs more than my car', 'rip it rip it rip it', 'slow roll pls', 'chat pray', 'GOOD LUCK'],
-  openBox: ['A WHOLE {set} BOX', 'no way, a full box', 'chat he bought the box', 'the box is worth more than my house', '36 packs of pure stress', 'BOX STREAM BOX STREAM'],
+  idle: ['rip it already', 'chat is this real', 'hydrate', 'the smell of 1993 cardboard', 'w stream', 'who else is here from the clip', 'pls be a lotus', 'sleeve everything', 'streamer is going to pull a land', 'my wallet hurts just watching', 'imagine buying these at a corner store in 1993', 'lurking', 'this is my therapy', 'chat be nice', 'slow roll it', 'hi from the night shift', 'how is this legal', 'the old border hits different', 'do it for the binder', 'one more pack', 'certified cardboard moment', 'I can hear the wrapper through my screen', 'my dad had these and threw them out', 'notifications on for this'],
+  open: ['OPEN IT', 'no way we are opening {set}', 'here we go chat', '{set}?? at this price??', 'the wrapper alone costs more than my car', 'rip it rip it rip it', 'slow roll pls', 'chat pray', 'GOOD LUCK'],
+  openBox: ['A WHOLE {set} BOX', 'no way, a full box', 'chat they bought the box', 'the box is worth more than my house', '36 packs of pure stress', 'BOX STREAM BOX STREAM'],
   rip: ['ITS HAPPENING', 'careful with the rip!!', 'here we gooo', 'the sound of that tear', 'my heart', 'OMG OMG', 'I cannot watch'],
   land: ['land.', 'LAND GO', 'another land lol', 'basic land enjoyer', 'that is a land', 'land, nice, very rare', 'next'],
-  landSlot: ['A LAND IN THE {slot} SLOT', 'he got a basic as his {slot} LMAO', 'the {slot} slot was a LAND', 'print sheets said no', 'that slot was robbed'],
+  landSlot: ['A LAND IN THE {slot} SLOT', 'a basic as the {slot} LMAO', 'the {slot} slot was a LAND', 'print sheets said no', 'that slot was robbed'],
   filler: ['next', 'ok', 'filler', 'skip', 'mid', 'cute', 'that one is fine', 'I like the art on that one', 'sleeve it anyway'],
   rulebook: ['THE RULEBOOK', 'rulebook pull, very rare', 'read it on stream', 'best card in the deck honestly', 'rulebook is the real hit'],
   good: ['ooh', 'that is a nice one', '{name}!!', 'W', 'sleeve that', '{price} card lets go', 'GOOD PULL', 'not bad at all', 'into the toploader', 'chat that is money'],
-  big: ['NO WAY', '{name}!!!!!', 'CLIP IT', 'HOLY', 'chat we are rich', 'SLEEVE IT SLEEVE IT', 'his hands are shaking', '{price} OMG', 'I am literally crying', 'GG', 'mods pin this', 'TOPLOADER NOW', 'SCREAMING', 'LETS GOOOOO', 'I KNEW IT', 'HUGE', 'my jaw is on the floor', 'BIG HIT BIG HIT', 'do not touch it with your bare hands', 'insane pull', 'GRADE IT'],
+  big: ['NO WAY', '{name}!!!!!', 'CLIP IT', 'HOLY', 'chat we are rich', 'SLEEVE IT SLEEVE IT', 'the hands are shaking', '{price} OMG', 'I am literally crying', 'GG', 'mods pin this', 'TOPLOADER NOW', 'SCREAMING', 'LETS GOOOOO', 'I KNEW IT', 'HUGE', 'my jaw is on the floor', 'BIG HIT BIG HIT', 'do not touch it with your bare hands', 'insane pull', 'GRADE IT'],
   bad: ['boo', 'BOOOO', 'unlucky', '{name} lol', 'bulk rare', 'rip', 'worst rare in the set', 'refund', 'booooooo', 'that rare is a coaster', 'L rare', 'chat we tried', 'pain'],
-  win: ['PROFIT', 'W PACK', 'up {diff}', 'he won??', 'do another one', 'printing money', 'the pack paid for itself', 'GREEN NUMBERS'],
+  win: ['PROFIT', 'W PACK', 'up {diff}', 'streamer won??', 'do another one', 'printing money', 'the pack paid for itself', 'GREEN NUMBERS'],
   smallLoss: ['close enough', 'it is about the experience', 'small L', 'down {diff}, could be worse', 'cardboard is cardboard', 'the next one is the one'],
-  bigLoss: ['LMAOOO', 'down {diff}', 'his wallet just left the stream', 'chat he is not okay', 'paid {cost} for {value} of cardboard', 'the house always wins', 'just one more pack bro', 'it is an investment, trust', 'F', 'F in the chat', 'that pack robbed him', '{diff} for the vibes', 'HAHAHAHA', 'I am crying laughing', 'look at his face', 'emotional damage', 'and he would do it again', 'financial advisor has left the chat', 'the wrapper was the best part'],
+  bigLoss: ['LMAOOO', 'down {diff}', 'the wallet just left the stream', 'chat the streamer is not okay', 'paid {cost} for {value} of cardboard', 'the house always wins', 'just one more pack', 'it is an investment, trust', 'F', 'F in the chat', 'that pack was a robbery', '{diff} for the vibes', 'HAHAHAHA', 'I am crying laughing', 'look at that face', 'emotional damage', 'and they would do it again', 'financial advisor has left the chat', 'the wrapper was the best part'],
   newLow: ['NEW LOW', 'chart only goes down', 'the graph is a ski slope', 'stonks', 'buy the dip, open another'],
-  grail: ['THE GRAIL', '{name}!!!!!!!!', 'HE ACTUALLY DID IT', 'after {since} packs', 'I AM SHAKING', 'HISTORY', 'CLIP CLIP CLIP', 'framed forever', 'grail hunt is OVER', 'I was here'],
+  grail: ['THE GRAIL', '{name}!!!!!!!!', 'THEY ACTUALLY DID IT', 'after {since} packs', 'I AM SHAKING', 'HISTORY', 'CLIP CLIP CLIP', 'framed forever', 'grail hunt is OVER', 'I was here'],
   grailMiss: ['no {name} again', '{since} packs and still no {name}', 'the {name} is out there', 'next pack is the {name} pack', '{name} hunt continues'],
   train: ['HYPE TRAIN LEVEL {level}', 'choo choo', 'all aboard', 'the train is not stopping', 'HYPE TRAIN', 'level {level} lets go'],
   goal: ['GOAL MET', 'we did it chat', 'goal smashed', 'chat funded the {goal}'],
   pollMore: ['OPEN ANOTHER', 'another one', 'chat has spoken', 'democracy wins', 'one more', 'the people want more'],
-  pollStop: ['NOOOO', 'boo, open another', 'coward', 'fine, take a break', 'he will be back'],
+  pollStop: ['NOOOO', 'boo, open another', 'coward', 'fine, take a break', 'streamer will be back'],
 };
 const TIPS = {
   idle: ['love the stream', 'for the sleeves fund', 'buy yourself a toploader', 'hello from the lurkers', 'for the pack fund', 'keep ripping'],
@@ -434,7 +434,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (price >= BIG(cost)) { bigHit(c, price, el, false); return; }
       if (land && c.slot && c.slot !== 'common') { burst(L.landSlot, 5, 2000, { slot: c.slot.toUpperCase() }, { caps: true }); return; }
       if (c.r === 'rare' && !land && price < BAD(cost)) { burst(L.bad, 6, 2200, { name: c.n }, { caps: true }); play('boo'); return; }
-      if (price >= GOOD(cost)) {
+      if (!land && price >= GOOD(cost)) {
         if (el) el.classList.add('st-good');
         burst(L.good, 3, 1500, { name: c.n, price: money(price) });
         if (chance(0.25)) tips(TIPS.good, 1, 2, 25, 0);
