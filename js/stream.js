@@ -7,11 +7,21 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=36';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=37';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
-// chat runs ten times busier than a quiet stream: every reaction is this many messages
-const VOL = 10;
+// how big the pretend audience is. vol is how many messages a reaction sends (1 is a
+// quiet stream), idle is the gap between messages in ms, tipN and tipAmt scale how many
+// tips land and how big, idleTip is the chance of a stray tip per message, fx scales
+// confetti, and homie is the gap between the Homelands regular's messages
+const SIZES = {
+  small: { label: 'Small', short: 'S', views: [25, 140], vol: 1, idle: [1800, 4500], tipN: 0.5, tipAmt: 0.4, idleTip: 0.012, fx: 0.5, homie: [40000, 80000] },
+  medium: { label: 'Medium', short: 'M', views: [250, 800], vol: 4, idle: [450, 1300], tipN: 0.75, tipAmt: 0.7, idleTip: 0.005, fx: 0.8, homie: [22000, 45000] },
+  large: { label: 'Large', short: 'L', views: [900, 2400], vol: 10, idle: [120, 480], tipN: 1, tipAmt: 1, idleTip: 0.0025, fx: 1, homie: [14000, 32000] },
+  chaos: { label: 'Chaos', short: 'Chaos', views: [25000, 90000], vol: 26, idle: [25, 90], tipN: 3, tipAmt: 3, idleTip: 0.006, fx: 2.5, homie: [5000, 12000] },
+};
+// a fractional count rounds up or down at random, so 0.3 means a message 30% of the time
+const some = (x) => Math.floor(x) + (Math.random() < x % 1 ? 1 : 0);
 const hash = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
 
 const GOALS = [
@@ -42,10 +52,12 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     goalIdx: Number(saved.goalIdx) || 0,
     goalHave: Number(saved.goalHave) || 0,
     grail: saved.grail && typeof saved.grail.name === 'string' ? { name: saved.grail.name, since: Number(saved.grail.since) || 0 } : { name: 'Black Lotus', since: 0 },
+    size: Object.prototype.hasOwnProperty.call(SIZES, saved.size) ? saved.size : 'large',
   };
-  const save = () => { try { store.setItem(KEY, JSON.stringify({ on: st.on, sound: st.sound, pnl: st.pnl, low: st.low, hist: st.hist, goalIdx: st.goalIdx, goalHave: st.goalHave, grail: st.grail })); } catch { /* ignore */ } };
+  const S = () => SIZES[st.size];
+  const save = () => { try { store.setItem(KEY, JSON.stringify({ on: st.on, sound: st.sound, pnl: st.pnl, low: st.low, hist: st.hist, goalIdx: st.goalIdx, goalHave: st.goalHave, grail: st.grail, size: st.size })); } catch { /* ignore */ } };
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let viewers = Math.round(rnd(900, 2400));
+  let viewers = Math.round(rnd(...SIZES[st.size].views));
   let train = { level: 0, until: 0 };
   let idleTimer = null, tick = null, pollTimer = null;
   let current = null; // the opening on screen
@@ -62,7 +74,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   panel.className = 'stream';
   panel.setAttribute('aria-label', 'Pretend live stream');
   panel.innerHTML = `
-    <div class="st-head"><span class="st-live">Live</span><span class="st-viewers"></span>
+    <div class="st-head"><span class="st-live">Live</span><span class="st-viewers"><b></b> <span>watching</span></span>
+      <span class="st-size" role="group" aria-label="Stream size">${Object.entries(SIZES).map(([k, z]) => `<button type="button" data-size="${k}" title="${z.label} stream" aria-label="${z.label}"><span class="lg">${z.label}</span><span class="sm">${z.short}</span></button>`).join('')}</span>
       <button type="button" class="st-mini st-sound"></button></div>
     <div class="st-hud">
       <div class="st-item st-pnl"><span class="st-k">Session P&amp;L</span><b></b><i class="st-delta"></i><svg class="st-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg><button type="button" class="st-mini st-reset">Reset</button></div>
@@ -148,7 +161,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   }
   // a run of messages spread over a few seconds, like a chat catching up
   function burst(pool, n, ms, vars = {}, opts = {}) {
-    const count = Math.max(1, Math.round(n * VOL * rnd(0.8, 1.2)));
+    const count = some(n * S().vol * rnd(0.8, 1.2));
     const span = ms * 2;
     for (let i = 0; i < count; i++) {
       setTimeout(() => say(pool, vars, opts), i === 0 ? 0 : rnd(0, span) * (0.4 + 0.6 * (i / count)));
@@ -161,10 +174,23 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     idleTimer = setTimeout(() => {
       if (!st.on || stage.hidden) return;
       say(chance(0.45) ? () => genIdle(pick, chance) : L.idle);
-      viewers = Math.max(300, Math.round(viewers * rnd(0.9985, 1.002)));
-      if (chance(0.0025)) tip(pick(TIPS.idle), Math.round(rnd(1, 10)));
+      viewers = Math.max(Math.round(S().views[0] * 0.6), Math.round(viewers * rnd(0.9985, 1.002)));
+      if (chance(S().idleTip)) tip(pick(TIPS.idle), Math.round(rnd(1, 10)));
+      if (st.size === 'chaos' && chance(0.0015)) raid();
       idle();
-    }, rnd(120, 480) / speed());
+    }, rnd(...S().idle) / speed());
+  }
+  // chaos only: another pretend channel sends its whole audience over
+  function raid() {
+    const from = makeName(pick, chance);
+    const n = Math.round(rnd(800, 9000));
+    viewers += n;
+    line(`${from} is raiding with ${n.toLocaleString('en-US')} viewers`, { cls: 'sys tip' });
+    banner('Raid!', from, `${n.toLocaleString('en-US')} viewers`, 'win');
+    confetti(60);
+    play('tip');
+    burst(L.hello, 2, 2500, {}, { caps: true });
+    hud();
   }
   // the Homelands regular pipes up now and then, and chat answers back
   let homieTimer = null;
@@ -186,13 +212,14 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   function homieLoop() {
     clearTimeout(homieTimer);
     if (!st.on || stage.hidden) return;
-    homieTimer = setTimeout(() => { if (chance(0.45)) homieTip(); else homie(HOMIE.idle, 0); homieLoop(); }, rnd(14000, 32000));
+    homieTimer = setTimeout(() => { if (chance(0.45)) homieTip(); else homie(HOMIE.idle, 0); homieLoop(); }, rnd(...S().homie));
   }
 
   // ---------- tips and the goal ----------
   const goal = () => GOALS[Math.min(st.goalIdx, GOALS.length - 1)];
   function tip(msg, amt, user = who()) {
     if (!st.on) return;
+    amt = Math.max(1, Math.round(amt * S().tipAmt));
     line(`${user} tipped $${amt}: ${msg}`, { cls: 'sys tip' });
     const el = document.createElement('div');
     el.className = 'fx-alert';
@@ -215,7 +242,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     hud(); save();
   }
   function tips(pool, n, lo, hi, spread) {
-    for (let i = 0; i < n; i++) setTimeout(() => tip(pick(pool), Math.round(rnd(lo, hi))), 1200 + i * spread);
+    const count = some(n * S().tipN);
+    for (let i = 0; i < count; i++) setTimeout(() => tip(pick(pool), Math.round(rnd(lo, hi))), 1200 + i * spread);
   }
 
   // ---------- hype train ----------
@@ -228,7 +256,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
 
   // ---------- the overlay ----------
   function hud() {
-    q('.st-viewers').textContent = `${viewers.toLocaleString('en-US')} watching`;
+    q('.st-viewers b').textContent = viewers.toLocaleString('en-US');
+    panel.querySelectorAll('.st-size button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === st.size)));
     q('.st-sound').textContent = st.sound ? 'Sound on' : 'Sound off';
     q('.st-sound').setAttribute('aria-pressed', String(st.sound));
     const p = q('.st-pnl');
@@ -261,7 +290,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
 
   // ---------- screen effects ----------
   function confetti(n) {
-    const count = reduce ? Math.min(20, n) : n;
+    const count = reduce ? Math.min(20, n) : Math.min(700, Math.round(n * S().fx));
     const box = document.createElement('div');
     box.className = 'fx-confetti';
     for (let i = 0; i < count; i++) {
@@ -302,7 +331,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   function bigHit(c, price, el, isGrail) {
     if (el) el.classList.add('st-hit');
     flash(isGrail ? 'gold' : '');
-    shake(isGrail);
+    if (isGrail || S().fx >= 0.8) shake(isGrail);
+    if (st.size === 'chaos') chaosBlast(isGrail);
     confetti(isGrail ? 220 : 130);
     if (isGrail) setTimeout(() => confetti(160), 900);
     banner(isGrail ? 'Grail pulled!' : 'Huge pull!', c.n, price ? money(price) : '', isGrail ? 'grail' : '');
@@ -314,13 +344,28 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     if (chance(0.5)) homie(HOMIE.hit, rnd(3000, 6000));
   }
 
+  // chaos only: the effects keep coming in waves and the whole screen cycles colour
+  function chaosBlast(isGrail) {
+    const waves = isGrail ? 6 : 4;
+    for (let i = 1; i <= waves; i++) {
+      setTimeout(() => { flash(i % 2 ? 'gold' : ''); shake(true); confetti(80); }, i * 550);
+    }
+    if (!reduce) {
+      inner.classList.remove('fx-chaos');
+      void inner.offsetWidth;
+      inner.classList.add('fx-chaos');
+      setTimeout(() => inner.classList.remove('fx-chaos'), 3600);
+    }
+    setTimeout(() => banner(isGrail ? 'Chat has lost it' : 'Chat is melting', '', '', 'win'), 3600);
+  }
+
   // ---------- polls ----------
   function poll() {
     endPoll();
     if (!st.on) return;
     const el = q('.st-poll');
     let a = 0, b = 0;
-    const total = Math.round(rnd(250, 900));
+    const total = Math.max(4, Math.round(viewers * rnd(0.25, 0.5)));
     const share = rnd(0.82, 0.97);
     el.hidden = false;
     if (chance(0.5)) homie(HOMIE.poll, rnd(1200, 3000));
@@ -407,6 +452,18 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   q('.st-sound').addEventListener('click', () => { st.sound = !st.sound; save(); hud(); });
   q('.st-reset').addEventListener('click', () => { st.pnl = 0; st.low = 0; st.hist = [0]; q('.st-delta').textContent = ''; save(); hud(); line('P&L reset. Fresh start, chat', { cls: 'sys' }); });
   q('.st-change').addEventListener('click', pickGrail);
+  panel.querySelectorAll('.st-size button').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.size;
+    if (k === st.size) return;
+    st.size = k; save();
+    viewers = Math.round(rnd(...S().views));
+    line(`Stream size: ${S().label}`, { cls: 'sys' });
+    burst(L.hello, 1, 2000);
+    if (k === 'chaos') { burst(L.hello, 1.5, 2500, {}, { caps: true, stretch: true }); confetti(80); }
+    hud();
+    idle();
+    if (current) homieLoop();
+  }));
 
   function apply() {
     stage.classList.toggle('streaming', st.on);
@@ -453,6 +510,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
         if (el) el.classList.add('st-good');
         burst(L.good, 3, 1500, { name: c.n, price: money(price) });
         if (chance(0.25)) tips(TIPS.good, 1, 2, 25, 0);
+        if (st.size === 'chaos') { confetti(25); flash(); }
         return;
       }
       if (land) { burst(L.land, 0.5, 1500); return; }
