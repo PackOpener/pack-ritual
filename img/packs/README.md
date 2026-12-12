@@ -11,3 +11,9 @@ bottom-right corner removed. The foil wrapper and crimped ends around it are dra
 - revised.png: adds "Revised Edition" under the logo, with BOOSTER PACK moved down.
 
 The wrapper design and the Magic name belong to Wizards of the Coast.
+
+The six expansion wrappers (arn, atq, leg, drk, fem, hml .svg) are drawn by
+tools/draw-packs.py in the layout the 1993-95 expansion packs shared: a coloured
+foil field with a tall oval holding the Magic name, BOOSTER PACK, the set's name
+and card count, and a Deckmaster banner. Colours were matched by eye to photos of
+sealed packs.

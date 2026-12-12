@@ -5,46 +5,46 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=47', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=48', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=47', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=48', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=47', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=48', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=47', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=48', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
   // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
   // the set in the window: `art` names the card. Most held 8 cards, 6 commons and 2 from
   // the uncommon sheet, where the cards Scryfall calls rare were printed fewer times.
   // Legends packs held 15 cards like the core sets. None came in starter decks.
-  { code: 'arn', short: 'Arabian Nights', name: 'Arabian Nights', year: 1993, edition: 'Arabian Nights', theme: 'arn', drawn: true, black: true, art: 'Juzám Djinn', ink: '#e7c873', bg: ['#3a1747', '#1d0b26'], symbol: 'scimitar',
+  { code: 'arn', short: 'Arabian Nights', name: 'Arabian Nights', year: 1993, edition: 'Arabian Nights', theme: 'arn', drawn: true, black: true, art: 'Juzám Djinn', ink: '#f2cf6b', bg: ['#a24db8', '#6a2381'], woc: 'WOC6501', symbol: 'scimitar',
     layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 2294, src: 'PriceCharting, sealed pack', on: '2026-12-08' },
     boxSealed: { usd: 137640, src: 'Estimate: 60 sealed packs at the pack price', on: '2026-12-08' } },
-  { code: 'atq', short: 'Antiquities', name: 'Antiquities', year: 1994, edition: 'Antiquities', theme: 'atq', drawn: true, black: true, art: "Mishra's Workshop", ink: '#f0d9a0', bg: ['#5a3d1c', '#2b1a0a'], symbol: 'anvil',
+  { code: 'atq', short: 'Antiquities', name: 'Antiquities', year: 1994, edition: 'Antiquities', theme: 'atq', drawn: true, black: true, art: "Mishra's Workshop", ink: '#b7372a', bg: ['#cfc8b8', '#9d9586'], woc: 'WOC6502', light: true, symbol: 'anvil',
     layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 549, src: 'PriceCharting, sealed pack', on: '2026-12-08' },
     boxSealed: { usd: 44991, src: 'PriceCharting, sealed box', on: '2026-11-28' } },
-  { code: 'leg', short: 'Legends', name: 'Legends', year: 1994, edition: 'Legends', theme: 'leg', drawn: true, black: true, art: 'Mana Drain', ink: '#f3e2b0', bg: ['#2d3f6b', '#121b33'], symbol: 'column',
+  { code: 'leg', short: 'Legends', name: 'Legends', year: 1994, edition: 'Legends', theme: 'leg', drawn: true, black: true, art: 'Mana Drain', ink: '#f6b23c', bg: ['#4f9fdc', '#2a68a6'], symbol: 'column',
     layout: [['common', 11], ['uncommon', 3], ['rare', 1]], boxPacks: 36, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 633, src: 'PriceCharting, sealed pack', on: '2026-12-08' },
     boxSealed: { usd: 22788, src: 'Estimate: 36 sealed packs at the pack price', on: '2026-12-08' } },
-  { code: 'drk', short: 'The Dark', name: 'The Dark', year: 1994, edition: 'The Dark', theme: 'drk', drawn: true, black: true, art: 'Maze of Ith', ink: '#d9d4c7', bg: ['#2a2a30', '#0c0c10'], symbol: 'moon',
+  { code: 'drk', short: 'The Dark', name: 'The Dark', year: 1994, edition: 'The Dark', theme: 'drk', drawn: true, black: true, art: 'Maze of Ith', ink: '#6e3a82', bg: ['#c4bfcc', '#8f8799'], light: true, symbol: 'moon',
     layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 91, src: 'PriceCharting, sealed pack', on: '2026-11-22' },
     boxSealed: { usd: 4350, src: 'PriceCharting, sealed box', on: '2026-11-22' } },
-  { code: 'fem', short: 'Fallen Empires', name: 'Fallen Empires', year: 1994, edition: 'Fallen Empires', theme: 'fem', drawn: true, black: true, art: 'Hymn to Tourach', ink: '#f1e6c4', bg: ['#2f4a26', '#142010'], symbol: 'crown',
+  { code: 'fem', short: 'Fallen Empires', name: 'Fallen Empires', year: 1994, edition: 'Fallen Empires', theme: 'fem', drawn: true, black: true, art: 'Hymn to Tourach', ink: '#f3e6c4', bg: ['#c42a30', '#86171c'], symbol: 'crown',
     layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 11.45, src: 'PriceCharting, sealed pack', on: '2026-11-20' },
     boxSealed: { usd: 535, src: 'PriceCharting, sealed box', on: '2026-11-20' } },
-  { code: 'hml', short: 'Homelands', name: 'Homelands', year: 1995, edition: 'Homelands', theme: 'hml', drawn: true, black: true, art: 'Baron Sengir', ink: '#f4e3c3', bg: ['#7a4a22', '#3a200c'], symbol: 'tower',
+  { code: 'hml', short: 'Homelands', name: 'Homelands', year: 1995, edition: 'Homelands', theme: 'hml', drawn: true, black: true, art: 'Baron Sengir', ink: '#dfe3ea', bg: ['#2f5e35', '#163a1c'], symbol: 'tower',
     layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 14.24, src: 'PriceCharting, sealed pack', on: '2026-12-05' },
     boxSealed: { usd: 550, src: 'PriceCharting, sealed box', on: '2026-12-05' } },
@@ -312,6 +312,70 @@ export function makeRng(seed) {
   };
 }
 
+// ---- Market swings ---------------------------------------------------------
+// Prices drift from day to day around the real market price. Each set has its own mood,
+// the sum of the last two weeks of small daily moves, kept between 80% and 125%. Some
+// days a headline moves a group of cards on top of that. Everything comes from the day
+// number, so every visit on the same day sees the same prices. The real price stays in b.
+export const MARKET = { on: true, window: 14, step: 0.035, low: 0.8, high: 1.25, newsOdds: 0.3 };
+export const marketDay = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 86400000);
+const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const dayRand = (key, day) => makeRng(fnv(`${key}:${day}`))();
+const POWER_NAMES = ['Black Lotus', 'Ancestral Recall', 'Time Walk', 'Timetwister', 'Mox Pearl', 'Mox Sapphire', 'Mox Jet', 'Mox Ruby', 'Mox Emerald'];
+const DUALS = ['Tundra', 'Underground Sea', 'Badlands', 'Taiga', 'Savannah', 'Scrubland', 'Volcanic Island', 'Bayou', 'Plateau', 'Tropical Island'];
+const isLand = (c) => /\bLand\b/.test(c.t) && !/^Basic Land/.test(c.t);
+// Each headline says which cards it moves and by how much (lo to hi, picked by the day).
+export const NEWS = [
+  { id: 'rl-panic', head: 'Reserved List panic: old rares fly off the shelves', test: (c) => c.r === 'rare', lo: 1.12, hi: 1.3 },
+  { id: 'lotus-spike', head: 'Lotus spike: a mystery buyer is taking every Black Lotus listed', test: (c) => c.n === 'Black Lotus', lo: 1.2, hi: 1.45 },
+  { id: 'duals-cool', head: 'Dual lands cool off after a long run', test: (c) => DUALS.includes(c.n), lo: 0.8, hi: 0.9 },
+  { id: 'duals-hot', head: 'Dual lands are back: old-school players restock their decks', test: (c) => DUALS.includes(c.n), lo: 1.12, hi: 1.25 },
+  { id: 'dump', head: 'A huge collection hits the market all at once', test: () => true, lo: 0.88, hi: 0.94 },
+  { id: 'stream-lotus', head: 'A streamer pulls a Lotus live, and everyone wants Alpha now', test: (c, s) => s === 'lea', lo: 1.1, hi: 1.2 },
+  { id: 'beta-auction', head: 'Sealed Beta box sets an auction record, Beta singles follow', test: (c, s) => s === 'leb', lo: 1.08, hi: 1.18 },
+  { id: 'moxen', head: 'The Moxen quietly climb all week', test: (c) => /^Mox /.test(c.n), lo: 1.08, hi: 1.18 },
+  { id: 'power-fakes', head: 'Counterfeit scare: buyers get nervous about Power', test: (c) => POWER_NAMES.includes(c.n), lo: 0.85, hi: 0.93 },
+  { id: 'artifacts', head: 'Old-school tournament announced: artifacts in demand', test: (c) => /Artifact/.test(c.t), lo: 1.08, hi: 1.18 },
+  { id: 'creatures', head: 'Creature cards fall out of fashion for a week', test: (c) => /Creature/.test(c.t), lo: 0.88, hi: 0.95 },
+  { id: 'legends', head: 'Legends is having a moment', test: (c, s) => s === 'leg', lo: 1.1, hi: 1.22 },
+  { id: 'arabian', head: 'Arabian Nights hype week: everyone wants a flying carpet', test: (c, s) => s === 'arn', lo: 1.1, hi: 1.2 },
+  { id: 'antiquities', head: 'Antiquities artifacts rally', test: (c, s) => s === 'atq', lo: 1.08, hi: 1.16 },
+  { id: 'dark', head: 'The Dark finally gets its time in the light', test: (c, s) => s === 'drk', lo: 1.08, hi: 1.15 },
+  { id: 'homelands', head: 'Homelands meme sends prices up, for reasons no one can explain', test: (c, s) => s === 'hml', lo: 1.3, hi: 1.6 },
+  { id: 'fallen', head: 'Fallen Empires prices stay exactly where they always were: low', test: (c, s) => s === 'fem', lo: 0.95, hi: 0.98 },
+  { id: 'backlog', head: 'Grading backlog: raw cards a little cheaper this week', test: () => true, lo: 0.94, hi: 0.97 },
+  { id: 'lands', head: 'Old non-basic lands are in demand', test: (c) => isLand(c), lo: 1.08, hi: 1.2 },
+  { id: 'revised', head: 'Revised gets rediscovered by a new wave of collectors', test: (c, s) => s === '3ed', lo: 1.08, hi: 1.18 },
+];
+// The day's headline, or null on a quiet day.
+export function marketNews(day = marketDay()) {
+  if (dayRand('news', day) >= MARKET.newsOdds) return null;
+  const n = NEWS[Math.floor(dayRand('pick', day) * NEWS.length)];
+  return { ...n, mult: Math.round((n.lo + dayRand('size', day) * (n.hi - n.lo)) * 1000) / 1000 };
+}
+// The set's mood on the day: 1 is the real price.
+export function setMood(setCode, day = marketDay()) {
+  let sum = 0;
+  for (let d = day - MARKET.window + 1; d <= day; d++) sum += (dayRand(setCode, d) - 0.5) * 2 * MARKET.step;
+  return Math.round(Math.min(MARKET.high, Math.max(MARKET.low, 1 + sum)) * 1000) / 1000;
+}
+// What a card's price is multiplied by on the day.
+export function marketMult(card, setCode, day = marketDay()) {
+  if (!MARKET.on) return 1;
+  const news = marketNews(day);
+  return setMood(setCode, day) * (news && news.test(card, setCode) ? news.mult : 1);
+}
+// Moves the cards' prices to the day's market. Safe to run again: it starts from b.
+export function applyMarket(cards, setCode, day = marketDay()) {
+  for (const c of cards) {
+    if (c.b === undefined) c.b = c.p;
+    c.p = typeof c.b === 'number' ? Math.max(0.01, Math.round(c.b * marketMult(c, setCode, day) * 100) / 100) : c.b;
+  }
+  return cards;
+}
+// How far a set sits from yesterday, as a fraction (0.03 is up 3%).
+export const setChange = (setCode, day = marketDay()) => Math.round((setMood(setCode, day) / setMood(setCode, day - 1) - 1) * 1000) / 1000;
+
 function pickDistinct(pool, count, rng) {
   const out = [];
   let left = [...pool];
@@ -451,7 +515,7 @@ export function buildBox(cards, setCode, rng = Math.random) {
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0 };
 }
 
 export function sanitizeCollection(raw) {
@@ -493,7 +557,11 @@ export function sanitizeCollection(raw) {
       if (!sl || typeof sl !== 'object') continue;
       const g = Math.floor(Number(sl.g));
       if (!/^[0-9a-f-]{36}$/i.test(String(sl.c)) || !setByCode(sl.s) || !(g >= 1 && g <= 10)) continue;
-      col.slabs.push({ id: String(sl.id).replace(/[^0-9A-Z]/gi, '').slice(0, 16) || 'X', c: String(sl.c), s: sl.s, g, at: Number(sl.at) || 0, fee: num(sl.fee) });
+      const x = { id: String(sl.id).replace(/[^0-9A-Z]/gi, '').slice(0, 16) || 'X', c: String(sl.c), s: sl.s, g, at: Number(sl.at) || 0, fee: num(sl.fee) };
+      if (TIERS[sl.t]) x.t = sl.t;
+      const was = Math.floor(Number(sl.was));
+      if (was >= 1 && was <= 10) x.was = was;
+      col.slabs.push(x);
     }
   }
   col.refunds = num(raw.refunds);
@@ -503,6 +571,24 @@ export function sanitizeCollection(raw) {
       col.reseals.push({ s: x.s, k: x.k, at: Number(x.at) || 0, cost: num(x.cost), back: !!x.back });
     }
   }
+  col.history = cleanHistory(raw.history, num);
+  if (Array.isArray(raw.errors)) {
+    for (const x of raw.errors.slice(0, 2000)) {
+      if (!x || typeof x !== 'object' || !/^[0-9a-f-]{36}$/i.test(String(x.c)) || !setByCode(x.s) || !misprintKind(x.e)) continue;
+      col.errors.push({ c: String(x.c), s: x.s, e: x.e, at: Number(x.at) || 0 });
+    }
+  }
+  col.mp = Math.max(Math.floor(num(raw.mp)), col.errors.length);
+  if (Array.isArray(raw.shady)) {
+    for (const x of raw.shady.slice(-500)) {
+      if (!x || typeof x !== 'object' || !/^[0-9a-f-]{36}$/i.test(String(x.c)) || !setByCode(x.s) || !['fake', 'proxy', 'real'].includes(x.o)) continue;
+      col.shady.push({ c: String(x.c), s: x.s, o: x.o, price: num(x.price), at: Number(x.at) || 0 });
+    }
+  }
+  col.shadySpent = num(raw.shadySpent);
+  col.customs = num(raw.customs);
+  col.cracked = Math.floor(num(raw.cracked));
+  col.upgrades = Math.floor(num(raw.upgrades));
   if (raw.badges && typeof raw.badges === 'object') {
     for (const b of BADGES) { const t = Number(raw.badges[b.id]); if (t > 0) col.badges[b.id] = t; }
   }
@@ -528,7 +614,7 @@ export function saveCollection(storage, col) {
 
 // Adds a pack's cards. Returns the ids that were new to the collection.
 export function addPack(col, setCode, pack, now = Date.now()) {
-  const fresh = addCards(col, pack);
+  const fresh = addCards(col, pack, now);
   col.packs[setCode] = (col.packs[setCode] || 0) + 1;
   col.opened = Object.values(col.packs).reduce((a, b) => a + b, 0);
   col.lastAt = now;
@@ -537,7 +623,7 @@ export function addPack(col, setCode, pack, now = Date.now()) {
 
 // Adds a starter deck's 60 cards. Returns the ids that were new to the collection.
 export function addStarter(col, setCode, deck, now = Date.now()) {
-  const fresh = addCards(col, deck);
+  const fresh = addCards(col, deck, now);
   if (!col.decks) col.decks = {};
   col.decks[setCode] = (col.decks[setCode] || 0) + 1;
   col.lastAt = now;
@@ -552,14 +638,21 @@ export function openBox(col, setCode, now = Date.now()) {
   col.lastAt = now;
 }
 export function addBoxPack(col, pack, now = Date.now()) {
-  const fresh = addCards(col, pack);
+  const fresh = addCards(col, pack, now);
   col.lastAt = now;
   return fresh;
 }
 
-function addCards(col, cards) {
+// A misprinted copy goes to the misprints, not the binder.
+function addCards(col, cards, now = Date.now()) {
   const fresh = new Set();
   for (const card of cards) {
+    if (card.err && misprintKind(card.err) && setByCode(card.es)) {
+      if (!col.errors) col.errors = [];
+      col.errors.push({ c: card.id, s: card.es, e: card.err, at: now });
+      col.mp = (col.mp || 0) + 1;
+      continue;
+    }
     if (!col.cards[card.id]) fresh.add(card.id);
     col.cards[card.id] = (col.cards[card.id] || 0) + 1;
   }
@@ -665,7 +758,7 @@ export function ripPoints(set, steps = 34) {
 // Opening spends the sealed value of what was opened (at today's prices), sales to the
 // shop pay in, and grading fees pay out. The balance can go below zero.
 export function bankBalance(col) {
-  return Math.round(((col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - (col.fees || 0)) * 100) / 100;
+  return Math.round(((col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - (col.fees || 0) - (col.shadySpent || 0) - (col.customs || 0)) * 100) / 100;
 }
 
 // ---- The card shop ---------------------------------------------------------
@@ -734,13 +827,14 @@ export function slabValue(card, grade) {
 // What the shop pays for a slab: 80% of its graded value.
 export const slabBuyPrice = (card, grade) => Math.max(1, Math.round(slabValue(card, grade) * 0.8 * 100) / 100);
 // Takes one copy out of the binder, charges the fee and returns the slab, or null.
-export function sendToVHG(col, card, setCode, rng = Math.random, now = Date.now()) {
+export function sendToVHG(col, card, setCode, rng = Math.random, now = Date.now(), tier = 'regular') {
   if (!(col.cards[card.id] > 0)) return null;
+  if (!TIERS[tier]) tier = 'regular';
   if (col.cards[card.id] > 1) col.cards[card.id]--; else delete col.cards[card.id];
-  const fee = VHG.fee(card);
+  const fee = tierFee(card, tier);
   col.fees = Math.round(((col.fees || 0) + fee) * 100) / 100;
   col.graded = (col.graded || 0) + 1;
-  const slab = { id: String(4100000 + col.graded), c: card.id, s: setCode, g: rollGrade(rng), at: now, fee };
+  const slab = { id: String(4100000 + col.graded), c: card.id, s: setCode, g: rollGrade(rng), at: now, fee, t: tier };
   if (!col.slabs) col.slabs = [];
   col.slabs.push(slab);
   return slab;
@@ -756,6 +850,189 @@ export function sellSlab(col, slab, card) {
 }
 // Slabs are kept in large boxes of 50, filled in the order they came back.
 export const SLAB_BOX = 50;
+
+// ---- Misprints ---------------------------------------------------------------
+// About one pack in 250 has a card with a printing error. A misprint is kept apart from
+// the binder's copies, in the collection room, and is worth the card's price times mult.
+export const MISPRINTS = {
+  odds: 250,
+  kinds: [
+    { id: 'miscut', name: 'Miscut', w: 40, mult: 4, note: 'Cut off the line, so a strip of the next card on the sheet shows along one edge.' },
+    { id: 'crimp', name: 'Crimped', w: 25, mult: 1.3, note: 'The pack sealer caught it and pressed a wavy line across the card.' },
+    { id: 'offcenter', name: 'Off-center', w: 20, mult: 0.6, note: 'The border is thick on one side and almost gone on the other.' },
+    { id: 'smear', name: 'Ink smear', w: 12, mult: 0.5, note: 'A streak of ink runs across the picture.' },
+    { id: 'inverted', name: 'Upside-down back', w: 3, mult: 8, note: 'The back is printed upside down. Collectors chase these.' },
+  ],
+};
+export const misprintKind = (id) => MISPRINTS.kinds.find((k) => k.id === id) || null;
+// One pack in MISPRINTS.odds gets a misprint: returns its kind, or null.
+export function rollMisprint(rng = Math.random, force = null) {
+  if (force) return misprintKind(force);
+  if (force === false) return null;
+  if (rng() >= 1 / MISPRINTS.odds) return null;
+  const total = MISPRINTS.kinds.reduce((a, k) => a + k.w, 0);
+  let x = rng() * total;
+  for (const k of MISPRINTS.kinds) { x -= k.w; if (x < 0) return k; }
+  return MISPRINTS.kinds[0];
+}
+// Swaps one card of the pack for a misprinted copy. The rare is likeliest, as the slot
+// people look at hardest. The shared card object is never changed.
+export function misprintPack(pack, setCode, kind, rng = Math.random) {
+  if (!kind || !pack.length) return pack;
+  const slots = pack.map((c, i) => (c.rulebook || c.junk ? -1 : i)).filter((i) => i >= 0);
+  if (!slots.length) return pack;
+  const i = rng() < 0.4 ? slots[slots.length - 1] : slots[Math.floor(rng() * slots.length)];
+  const out = [...pack];
+  const c = pack[i];
+  out[i] = { ...c, err: kind.id, es: setCode, p: typeof c.p === 'number' ? Math.round(c.p * kind.mult * 100) / 100 : c.p };
+  return out;
+}
+export const misprintValue = (card, id) => (card && typeof card.p === 'number' ? Math.round(card.p * (misprintKind(id) || { mult: 1 }).mult * 100) / 100 : 0);
+// The shop pays its usual percentage of the misprint's value.
+export function sellMisprint(col, entry, card) {
+  const i = (col.errors || []).indexOf(entry);
+  if (i < 0) return 0;
+  col.errors.splice(i, 1);
+  const paid = Math.max(0.01, Math.round(misprintValue(card, entry.e) * SHOP.percent) / 100);
+  col.sold = Math.round(((col.sold || 0) + paid) * 100) / 100;
+  col.sales = (col.sales || 0) + 1;
+  return paid;
+}
+
+// ---- Pack weighing -----------------------------------------------------------
+// The old trick of weighing packs before buying. A pack weighs about 28.4 grams, a little
+// more with a big rare inside or a misprint, a lot more with thick modern junk resealed in.
+// The noise is bigger than the difference, so it hints and never tells.
+export function packWeight(pack, kind = 'pack', rng = Math.random) {
+  const cards = pack.filter((c) => !c.rulebook);
+  const best = Math.max(0, ...cards.map((c) => (typeof c.p === 'number' && !c.junk ? c.p : 0)));
+  const base = kind === 'starter' ? 141.6 : 28.4;
+  let g = base + (rng() - 0.5) * (kind === 'starter' ? 0.9 : 0.3);
+  if (best >= 1000) g += 0.14; else if (best >= 100) g += 0.07;
+  if (cards.some((c) => c.err)) g += 0.05;
+  if (cards.some((c) => c.junk)) g += kind === 'starter' ? 3.1 : 0.7;
+  const grams = Math.round(g * 100) / 100;
+  const diff = grams - base;
+  return { grams, base, verdict: diff > 0.32 ? 'way' : diff > 0.09 ? 'heavy' : diff < -0.09 ? 'light' : 'normal' };
+}
+
+// ---- VHG service tiers ------------------------------------------------------------
+// Value is the cheapest and slowest, Express the dearest and fastest. Every tier grades
+// the same way, and ExFed carries them all.
+export const TIERS = {
+  value: { name: 'Value', mult: 0.6, step: 900, lost: 12, note: 'Cheapest. It waits in a long line.' },
+  regular: { name: 'Regular', mult: 1, step: 620, lost: 15, note: 'The usual wait.' },
+  express: { name: 'Express', mult: 2.2, step: 280, lost: 10, note: 'Fastest. ExFed drives this one too.' },
+};
+export const TIER_IDS = Object.keys(TIERS);
+export const tierFee = (card, tier = 'regular') => Math.round(VHG.fee(card) * (TIERS[tier] || TIERS.regular).mult);
+
+// Cracks a slab open: the card goes back in the binder and the slab is gone. Returns the
+// old grade, or 0 if the slab is not in the collection.
+export function crackSlab(col, slab) {
+  const i = (col.slabs || []).indexOf(slab);
+  if (i < 0) return 0;
+  col.slabs.splice(i, 1);
+  col.cards[slab.c] = (col.cards[slab.c] || 0) + 1;
+  col.cracked = (col.cracked || 0) + 1;
+  return slab.g;
+}
+
+// ---- Shady sellers ------------------------------------------------------------------
+// Now and then a stranger messages with a Power card at a fraction of its price. Most are
+// fakes, some are proxies, a few are real. The money is gone either way.
+export const SHADY = { odds: 8, gap: 4, pct: [0.08, 0.22], outcomes: [['fake', 60], ['proxy', 30], ['real', 10]] };
+const SELLERS = ['totally_legit_cards', 'grandpas_attic_mtg', 'lotus4cheap', 'not_a_scam_99', 'estate_sale_steve', 'mox_outlet', 'vintage_deals_fast', 'cardz_n_stuff', 'real_power_nofake', 'garage_find_guy', 'binder_liquidator', 'quick_cash_cards'];
+export function shadyOffer(card, setCode, rng = Math.random) {
+  if (!card || typeof card.p !== 'number') return null;
+  const pct = SHADY.pct[0] + rng() * (SHADY.pct[1] - SHADY.pct[0]);
+  return { c: card.id, s: setCode, n: card.n, price: Math.max(5, Math.round(card.p * pct)), seller: SELLERS[Math.floor(rng() * SELLERS.length)] };
+}
+export function rollShady(rng = Math.random, force = null) {
+  if (force) return force;
+  const total = SHADY.outcomes.reduce((a, [, w]) => a + w, 0);
+  let x = rng() * total;
+  for (const [o, w] of SHADY.outcomes) { x -= w; if (x < 0) return o; }
+  return 'fake';
+}
+// Pays for the offer and returns what came in the mail. A real one goes in the binder.
+export function buyShady(col, offer, rng = Math.random, now = Date.now(), force = null) {
+  const o = rollShady(rng, force);
+  col.shadySpent = Math.round(((col.shadySpent || 0) + offer.price) * 100) / 100;
+  if (!col.shady) col.shady = [];
+  col.shady.push({ c: offer.c, s: offer.s, o, price: offer.price, at: now });
+  if (col.shady.length > 500) col.shady.splice(0, col.shady.length - 500);
+  if (o === 'real') col.cards[offer.c] = (col.cards[offer.c] || 0) + 1;
+  return o;
+}
+
+// ---- Mail day and customs ----------------------------------------------------------
+// Booster boxes and parcels from strangers come by mail. Now and then one was shipped from
+// abroad and customs asks for a small fee before it is handed over.
+export const CUSTOMS = { box: { odds: 5, pct: [0.02, 0.05] }, parcel: { odds: 4, lo: 6, hi: 28 } };
+// Returns the fee for a delivery, or 0. value is what the box is worth.
+export function customsFee(kind, value, rng = Math.random, force = null) {
+  const c = CUSTOMS[kind];
+  if (!c) return 0;
+  if (force === false || (force === null && rng() >= 1 / c.odds)) return 0;
+  const fee = kind === 'box' ? value * (c.pct[0] + rng() * (c.pct[1] - c.pct[0])) : c.lo + rng() * (c.hi - c.lo);
+  return Math.max(1, Math.round(fee));
+}
+export function payCustoms(col, fee) {
+  col.customs = Math.round(((col.customs || 0) + fee) * 100) / 100;
+  return fee;
+}
+
+// ---- Pull history ----------------------------------------------------------------
+// One line for each thing opened: what it cost, what came out and the best card. Kept to
+// the newest HISTORY_MAX lines.
+export const HISTORY_MAX = 500;
+const HIST_KINDS = ['pack', 'starter', 'boxpack', 'rest'];
+export function historyEntry(setCode, kind, cards, cost, now = Date.now(), extra = {}) {
+  let value = 0, best = null;
+  for (const c of cards) {
+    if (c.rulebook || c.junk) continue;
+    const v = typeof c.p === 'number' ? c.p : 0;
+    value += v;
+    if (!best || v > best.p) best = { c: c.id, n: c.n, p: Math.round(v * 100) / 100 };
+  }
+  return { s: setCode, k: kind, at: now, cost: Math.round(cost * 100) / 100, value: Math.round(value * 100) / 100, best, ...extra };
+}
+export function addHistory(col, entry) {
+  if (!col.history) col.history = [];
+  col.history.push(entry);
+  if (col.history.length > HISTORY_MAX) col.history.splice(0, col.history.length - HISTORY_MAX);
+  return entry;
+}
+// Totals for the history page: spent and pulled, the best card, the luckiest and worst opens.
+export function historyStats(col) {
+  const h = col.history || [];
+  let spent = 0, value = 0, best = null, luckiest = null, worst = null;
+  for (const e of h) {
+    spent += e.cost;
+    value += e.value;
+    if (e.best && (!best || e.best.p > best.best.p)) best = e;
+    const net = e.value - e.cost;
+    if (!luckiest || net > luckiest.value - luckiest.cost) luckiest = e;
+    if (!worst || net < worst.value - worst.cost) worst = e;
+  }
+  return { count: h.length, spent: Math.round(spent * 100) / 100, value: Math.round(value * 100) / 100, best, luckiest, worst };
+}
+function cleanHistory(raw, num) {
+  const out = [];
+  if (!Array.isArray(raw)) return out;
+  for (const e of raw.slice(-HISTORY_MAX)) {
+    if (!e || typeof e !== 'object' || !setByCode(e.s) || !HIST_KINDS.includes(e.k)) continue;
+    const x = { s: e.s, k: e.k, at: Number(e.at) || 0, cost: num(e.cost), value: num(e.value), best: null };
+    if (e.best && typeof e.best === 'object' && /^[0-9a-f-]{36}$/i.test(String(e.best.c))) x.best = { c: String(e.best.c), n: String(e.best.n || '').slice(0, 120), p: num(e.best.p) };
+    if (e.r) x.r = true;
+    if (e.e && misprintKind(e.e)) x.e = e.e;
+    const n = Math.floor(Number(e.n));
+    if (n > 1 && n <= 100) x.n = n;
+    out.push(x);
+  }
+  return out;
+}
 
 // ---- Badges ----------------------------------------------------------------
 // Each test gets the stats the app works out: packs, decks, boxes, unique, names (a Set
@@ -789,6 +1066,14 @@ export const BADGES = [
   { id: 'slab-box', name: 'Box full of plastic', desc: 'Fill a whole slab box with 50 slabs.', test: (s) => s.slabs >= SLAB_BOX },
   { id: 'resealed', name: 'Resealed!', desc: 'Open a pack or starter deck someone resealed with junk.', test: (s) => s.reseals >= 1 },
   { id: 'refund', name: 'Money back', desc: 'Get a refund on a resealed pack or deck.', test: (s) => s.refunded >= 1 },
+  { id: 'misprint', name: 'Factory error', desc: 'Pull a misprinted card.', test: (s) => s.misprints >= 1 },
+  { id: 'cracked', name: 'Crack it open', desc: 'Crack a slab and send the card back to VHG.', test: (s) => s.cracked >= 1 },
+  { id: 'upgrade', name: 'Second opinion', desc: 'Get a higher grade after cracking a slab.', test: (s) => s.upgrades >= 1 },
+  { id: 'express', name: 'Money is no object', desc: 'Pay for Express grading.', test: (s) => s.express >= 1 },
+  { id: 'scammed', name: 'Too good to be true', desc: 'Buy a card from a stranger that turns out fake.', test: (s) => s.fakes >= 1 },
+  { id: 'proxy', name: 'Printed at home', desc: 'Buy a card from a stranger that turns out to be a proxy.', test: (s) => s.proxies >= 1 },
+  { id: 'real-deal', name: 'It was real?!', desc: 'Buy a cheap card from a stranger that turns out real.', test: (s) => s.realShady >= 1 },
+  { id: 'history-100', name: 'Keeping records', desc: 'Have 100 openings in your pull history.', test: (s) => s.history >= 100 },
   { id: 'homelands', name: 'Finally, Homelands', desc: 'Open a Homelands pack. Someone in chat is very happy.', test: (s) => s.hml >= 1 },
 ];
 // A badge's name or description with its amounts, written {$1000}, in the chosen currency.

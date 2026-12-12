@@ -47,6 +47,82 @@ export const L = {
     hello hello hello
     here before the big hit
     clocked out early for this
+    just walked in, what did I miss
+    the notification hit at the perfect time
+    dropped everything for this
+    skipped dinner for this, worth it
+    hi from the night shift
+    on my break, make it count
+    hey chat, good vibes only
+    cardboard church is in session
+    the ritual calls and I answer
+    who else is here from last stream
+    back again, can't stop won't stop
+    I've been refreshing for ten minutes
+    the best part of my week
+    logging in from the couch
+    hi from a very rainy day
+    hi from a very sunny day
+    hi from my grandma's wifi
+    first time chatter, long time lurker
+    lurker reporting for duty
+    hi everyone, I brought good luck
+    I brought bad luck, sorry in advance
+    my luck is neutral today
+    hi streamer, hi wrapper, hi rares
+    here for the old cards and the good people
+    present and accounted for
+    sorry I'm late, was opening my own packs
+    tea's ready, let's go
+    coffee's ready, let's go
+    hot chocolate ready, let's go
+    the snacks are out
+    good evening card goblins
+    good morning cardboard enthusiasts
+    hello from the waiting room
+    watching from my phone under the desk
+    hi, my cat is watching too
+    my dog says hi
+    my whole family is watching, behave
+    everyone wave at my mom
+    hey hey hey
+    yoooo
+    the stream is up!!
+    LETS GOOO
+    finally
+    I've been waiting all day
+    we ride again
+    another day, another rip
+    the crew is here
+    who's ready to make bad decisions
+    the vibes are immaculate already
+    I can smell the cardboard
+    I set a reminder and it worked
+    how's everyone doing
+    hi friends, missed you all
+    back from vacation, what did I miss
+    it's been a week, what are we opening
+    the regulars are here, we can start
+    can't believe I almost missed this
+    my alarm was named "pack stream"
+    let me grab a snack real quick
+    ok I'm settled in
+    blanket, snacks, stream, perfect
+    hello from the other side of the world
+    it's 3am here, worth it
+    it's noon here, perfect timing
+    I'm supposed to be studying
+    I'm supposed to be working
+    I'm supposed to be sleeping
+    nobody tell my boss
+    I'm hiding in the break room
+    lunch stream gang
+    evening stream gang
+    weekend stream gang
+    weekday stream gang, rebels
+    hi to the mods
+    mods are here, we're safe
+    the mods brought cookies
   `),
   idle: lines(`
     chat is lively today
@@ -304,6 +380,220 @@ export const L = {
     I want a Grizzly Bears pull
     if we pull Grizzly Bears I am clipping it
     bring back Grizzly Bears
+    does anyone else sort by color first
+    I sort by set and then by number, I'm a monster
+    alphabetical sorting is chaos
+    my binder is organized by vibes
+    chat what's your favorite old-school land
+    favorite old card frame, go
+    the old card backs are the best card backs
+    nothing beats the 93 frame
+    remember when every card had flavor text
+    flavor text was the best part
+    the old art had so much character
+    the old art was painted, you can tell
+    I used to trace the art as a kid
+    my first deck was all green
+    my first deck was all creatures and two lands
+    we all made the 20 land mistake
+    playing with 75 cards because I couldn't cut any
+    who else had a shoebox collection
+    shoebox gang
+    rubber band shuffling, the dark ages
+    I still have rubber band marks on my old cards
+    the corners of my childhood cards are gone
+    we didn't know what sleeves were
+    sleeves were for nerds, now we're the nerds
+    double sleeving is self care
+    triple sleeving is a lifestyle
+    the deck box is part of the outfit
+    my deck box has stickers on it
+    I keep my best cards in a safe now
+    I keep my best cards in a sock
+    the sock method is undefeated
+    how many binders does everyone have
+    I have three binders and a dream
+    I have one binder and a lot of feelings
+    the binder is full, need a new binder
+    binder pages are expensive now
+    the smell of a new binder
+    binder smell vs pack smell, debate
+    pack smell wins
+    nothing beats old pack smell
+    I would buy a candle that smells like old packs
+    someone make the pack candle
+    the pack candle would sell out
+    chat what's for dinner
+    I'm eating cereal for dinner, don't judge
+    snack check, what's everyone eating
+    pretzels and packs, perfect combo
+    chips and cardboard
+    pizza night stream
+    this stream is my comfort show
+    the vibes in here are always good
+    nicest chat on the internet
+    this chat is wholesome, I love it
+    no drama, just cardboard
+    just a bunch of friends and old cards
+    we are all one big card goblin family
+    the hobby brings people together
+    I met my best friend trading cards
+    my partner doesn't understand this and that's ok
+    my partner is watching too, hi
+    my kid asked what I'm watching and I said history
+    it IS history
+    these cards are older than half of chat
+    these cards are older than me
+    these cards are older than my parents' marriage
+    I remember buying these at the toy store
+    I remember buying these at the comic shop
+    the comic shop was the place to be
+    my local shop had the best owner
+    shout out to every card shop owner
+    support your local card shop
+    the card shop smell is a core memory
+    the bell on the shop door, core memory
+    glass cases full of rares, core memory
+    staring at the rare case for hours
+    the rare case was a museum to me
+    we used to trade at recess
+    trading at recess got me in trouble
+    the teacher took my cards once
+    my teacher took my cards and never gave them back
+    somewhere a teacher has my old Serra Angel
+    my mom threw out my cards, I'm still not over it
+    everyone has a "my mom threw out my cards" story
+    my cards survived three moves
+    my cards survived a flood, sort of
+    my cards survived my little brother
+    my cards did not survive my little sister
+    I traded a dual land for a dragon, worst trade ever
+    I traded a Mox for a binder full of commons, as a kid
+    trading regrets thread, go
+    my biggest regret is not buying more back then
+    we all should have bought more
+    hindsight is twenty twenty
+    in 1994 nobody knew
+    in 1994 everyone wanted dragons
+    dragons were the dream
+    Shivan Dragon was the coolest thing in the world
+    Serra Angel was the queen of the kitchen table
+    the kitchen table was the real format
+    house rules were the best rules
+    we had a house rule for everything
+    we let you draw two cards if you were sad
+    the sad draw rule
+    who remembers banding
+    nobody understood banding
+    I still don't understand banding
+    banding is a myth
+    rampage was weird too
+    the old rules were wild
+    mana burn, remember mana burn
+    interrupts were a whole card type
+    interrupts, the good old days
+    poison counters, the forgotten win
+    someone in my group always played poison
+    there was always that one friend with land destruction
+    the land destruction friend, we all knew one
+    the counterspell friend
+    the deck with only rares friend
+    I was the friend with only commons
+    commons deck gang
+    the cheapest deck always won somehow
+    chat how long have you been playing
+    since 94 for me
+    started last year, loving the old stuff
+    I only collect, I don't play
+    I only play, I don't collect
+    I do both and my wallet suffers
+    my wallet has suffered since 1993
+    my wallet is a binder now
+    the hobby is expensive but the friends are free
+    chat is free, the cards are not
+    the stream is free, the packs are not
+    watching other people open is the cheapest hobby
+    I live through the streamer's packs
+    the streamer's luck is my luck
+    we are all in this together
+    the luck is shared
+    when the streamer wins, we all win
+    when the streamer loses, we all cope together
+    cope is a team sport
+    we've coped so much together
+    chat therapy is open
+    I'm at peace with whatever we pull
+    I'm not at peace, I want a Lotus
+    everyone wants a Lotus
+    does anyone actually own a Lotus
+    I've seen one in person once
+    I touched a Lotus once at a convention
+    the Lotus was behind glass, I licked the glass (kidding)
+    behind glass is where Lotuses live
+    the glass case Lotus, a natural habitat
+    the Lotus in the wild is very rare
+    the wild Lotus, a legend
+    someone pulled one at my shop in the 90s, they said
+    everyone has a friend who pulled a Lotus once
+    my friend's cousin pulled one
+    the friend's cousin Lotus, classic story
+    nobody ever pulls one themselves
+    except the streamer, maybe, tonight
+    manifesting
+    manifesting hard
+    I'm sending good vibes through the screen
+    vibes sent
+    vibes received
+    the vibes are building
+    the energy in here is wild
+    the energy in here is calm, nice
+    chill stream tonight
+    I love the calm before the rip
+    the calm before the storm
+    it's quiet... too quiet
+    chat is sleepy
+    chat wake up
+    chat is never sleepy
+    I'm awake now
+    someone tell a joke
+    what's a goblin's favorite snack, mountain chips
+    that was bad, keep going
+    why did the zombie bring a deck, to raise the dead (to raise the stakes)
+    I'll see myself out
+    the jokes are as old as the cards
+    dad jokes stream
+    the jokes are on topic at least
+    what's everyone's favorite card name
+    "Mishra's Factory" is a great name
+    "Juzam Djinn" sounds like a spell
+    "Lord of Atlantis" is royalty
+    "Goblin Balloon Brigade" is my favorite name ever
+    "Wall of Wood" is just a fence
+    "Dwarven Demolition Team" sounds like a band
+    "Llanowar Elves" is a whole personality
+    favorite flavor text anyone
+    the old flavor text was poetry
+    the old flavor text was confusing poetry
+    "Its spell" no wait
+    I quote flavor text in real life
+    my friends hate when I quote flavor text
+    I name my pets after cards
+    my cat is named Lotus
+    my dog is named Juggernaut, it fits
+    my fish is named Lord of Atlantis
+    naming plants after green cards
+    my car is named Shivan
+    my laptop is named Library
+    I named my wifi "Library of Alexandria"
+    the card puns never end
+    the streamer's luck is due
+    the streamer is due a hit
+    due for a hit, statistically (that's not how stats work)
+    the gambler's fallacy is my favorite fallacy
+    math says nothing, vibes say everything
+    I trust the vibes over the math
+    I'm a math teacher and I trust the vibes
+    the odds are bad but the vibes are good
   `),
   open: lines(`
     OPEN IT
@@ -365,6 +655,79 @@ export const L = {
     I have a good feeling
     I have a bad feeling
     I have no feelings, only hope
+    {set} pack!! here we go
+    {set}, oh this is a good one
+    {set} is my favorite set, no bias
+    {set}, the classic
+    {set} hits different
+    the {set} wrapper is so pretty
+    I love the {set} wrapper art
+    {set} packs are getting so rare
+    how many {set} packs are even left in the world
+    each {set} pack is a piece of history
+    {set} at {cost}, gulp
+    {cost} for a pack, the hobby is wild
+    {cost} for fifteen pieces of cardboard and a dream
+    the dream costs {cost}
+    {cost} on the line, let's go
+    we spent {cost} on vibes
+    the vibes better be worth {cost}
+    pack number {packs} of the stream
+    {packs} packs in, let's keep going
+    here comes pack {packs}
+    the next one is the one
+    this is the one
+    this one, I can feel it
+    I have a good feeling about this one
+    I have a bad feeling about this one
+    I have no feelings, just hope
+    hope is a {set} pack
+    a {set} pack has never let me down (they always let me down)
+    {set} rares are so good
+    {set} has some sneaky expensive cards
+    {set} has my favorite land
+    {set} has my favorite art
+    I've never seen a {set} pack opened live
+    first time I've seen {set} opened
+    {set} again? love it
+    another {set}, let's go
+    we're on a {set} streak
+    the {set} streak continues
+    let's see what {set} has for us
+    {set}, show us something
+    {set}, don't let us down
+    {set} owes us
+    {set} has been cruel lately
+    {set} has been kind lately
+    calling a rare
+    calling an uncommon land
+    calling a big hit
+    calling pure bulk
+    calling a heartbreak
+    calling a W
+    calling the grail
+    calling a common in the rare slot
+    the pack is in the hands
+    the hands are steady
+    the hands are shaking
+    steady hands, steady hands
+    hold it up to the camera
+    show us the wrapper
+    the wrapper is so old
+    the crimp looks good
+    the crimp looks factory
+    it's sealed, it's real
+    look at that seal, beautiful
+    that's a real seal
+    no reseal on this one I hope
+    check for a reseal (joke)
+    open it already
+    open it slowly
+    open it fast
+    rip it like a bandage
+    savor the moment
+    this is the best part
+    the moment before the rip is everything
   `),
   openBox: lines(`
     A WHOLE {set} BOX
@@ -407,6 +770,37 @@ export const L = {
     my jaw just dropped
     chat we eat good tonight
     hype hype hype
+    a sealed {set} box, I'm shaking
+    {cost} for a box, chat we're doing it
+    {cost}?? for one box??
+    the box is real and it's beautiful
+    look at the shrink wrap
+    the shrink wrap is pristine
+    the box is older than me
+    the box has survived thirty years for this moment
+    thirty years sealed, opened tonight
+    this box has waited its whole life
+    box break!!!
+    box break stream, the best kind of stream
+    36 packs of chaos
+    36 packs, at least one has to hit
+    the box odds are in our favor
+    somebody's getting a Lotus tonight (statistically no)
+    I'm saving the date, box night
+    the whole box, no mercy
+    open the box, open the box
+    the box is a time capsule
+    time capsule opening ceremony
+    I'm getting emotional over a box
+    a box from {set}, this is museum stuff
+    the museum called, they want it back
+    cut the shrink carefully
+    use a knife, not your teeth
+    don't damage the box, it's a collectible
+    keep the empty box, it's worth something
+    the empty box is a trophy
+    the box is going on the shelf after
+    we will remember this box
   `),
   rip: lines(`
     ITS HAPPENING
@@ -459,6 +853,51 @@ export const L = {
     wrapper flew
     RIP!!!
     rip city
+    RIP IT
+    RIPPP
+    the sound, the SOUND
+    that rip was clean
+    clean rip, perfect form
+    the rip was so satisfying
+    ASMR rip
+    crinkle crinkle
+    the wrapper screamed
+    the wrapper is free
+    the cards can breathe
+    first air in thirty years
+    the cards are seeing light for the first time since 1994
+    hello cards, welcome to the future
+    the cards are confused about the year
+    nice rip
+    textbook rip
+    rip of the year
+    olympic level rip
+    perfect ten rip
+    the judges give it a nine
+    the rip is good but the stance was off
+    form check: excellent
+    that rip was violent and I love it
+    that rip was gentle and I love it
+    smooth like butter
+    crunch
+    the crunch is unmatched
+    crispy
+    it's open, it's open
+    no going back now
+    the pack has been opened
+    it's done, the cards are out
+    let's see them
+    slowly, slowly
+    don't flip it too fast
+    flip one at a time please
+    we need the suspense
+    make us wait
+    don't make us wait
+    the commons first, the pain first
+    the commons wall
+    we climb the commons wall
+    to the rare, we climb
+    the journey begins
   `),
   land: lines(`
     land.
@@ -521,6 +960,24 @@ export const L = {
     the landening
     the land collection grows
     full art lands when (wrong decade)
+    basic land
+    a land
+    the land slot
+    lands, lands everywhere
+    mountain
+    island
+    forest
+    swamp
+    plains
+    nice land art
+    the land art is gorgeous
+    the old land art is the best
+    I collect old lands
+    land collector here, love it
+    every deck needs lands
+    mana is mana
+    ramp it up
+    landfall (wrong decade)
   `),
   landSlot: lines(`
     A LAND IN THE {slot} SLOT
@@ -553,6 +1010,13 @@ export const L = {
     clip it for the blooper reel
     blooper reel material
     pain, but funny pain
+    a BASIC LAND in the {slot} slot??
+    {slot} slot land, the print sheets said no
+    the {slot} slot gave us a land LMAO
+    a land as the {slot}, comedy
+    the sheet chose violence
+    land in the {slot} slot, classic old printing
+    the {slot} land, a rite of passage
   `),
   filler: lines(`
     next
@@ -672,6 +1136,72 @@ export const L = {
     so many words for 1993
     pure vibes card
     a card for sure
+    common
+    bulk
+    another one
+    moving on
+    cool art though
+    I'd play it
+    kitchen table classic
+    we love a common
+    the commons need love too
+    nice common
+    solid common
+    unplayable
+    the art carries it
+    the flavor text carries it
+    someone loves this card
+    my friend's favorite card, no joke
+    I had four of those
+    I had forty of those
+    every collection has that one
+    bulk but beautiful
+    bulk but nostalgic
+    the binder filler
+    binder filler, approved
+    page filler
+    one more for the binder
+    the binder thanks you
+    okay
+    mhm
+    yep
+    next please
+    flip
+    flip it
+    not the rare
+    still not the rare
+    patience
+    almost
+    the rare is coming
+    the commons are a warm-up
+    the warm-up act
+    the opening band
+    nobody came for the opening band
+    the opening band is underrated
+    the commons are the heart of the game
+    commons win games
+    the real MVP is that common
+    that common is worth five cents and my love
+    a classic common
+    a forgotten common
+    I forgot that card existed
+    I remember that card!
+    oh I used to play that
+    that card was in my first deck
+    that card ended my friendship
+    that card started my friendship
+    memories
+    the nostalgia is real
+    that one's a little sleepy
+    that one's got energy
+    that art is so moody
+    the art is wild in that one
+    who drew that? beautiful
+    the artists back then were legends
+    old art is the best art
+    that's a goofy one
+    goofy cards are the best cards
+    silly card, love it
   `),
   rulebook: lines(`
     THE RULEBOOK
@@ -704,6 +1234,13 @@ export const L = {
     rulebook supremacy
     honorable mention: the rulebook
     gold star for the rulebook
+    the rulebook!
+    read us the rulebook
+    the rulebook, a classic
+    the rulebook is the real rare
+    best pull of the deck
+    the rules were so different back then
+    the rulebook explains banding (it doesn't)
   `),
   good: lines(`
     ooh
@@ -786,6 +1323,46 @@ export const L = {
     clean
     beautiful card
     gorgeous
+    nice pull
+    that's money
+    that's a good one
+    {name}, solid
+    {name} for {price}, nice
+    {price}, not bad at all
+    we take those
+    that's a keeper
+    toploader worthy
+    sleeve that one
+    sleeve it now
+    that one pays for something
+    that's lunch money
+    that's dinner money
+    that's a nice dinner
+    pizza money
+    good hit
+    little hit
+    sneaky value
+    sneaky good
+    didn't expect that
+    underrated card
+    the market likes that one
+    {name} goes for {price}?? nice
+    {price} for {name}, great
+    that's a win in the binder
+    binder approved
+    the binder smiled
+    we're making progress
+    the profit is coming
+    we're climbing back
+    one step at a time
+    little W
+    I'd trade for that
+    can I have that
+    I'll trade you two commons
+    that's a trade binder card
+    that's a keep binder card
+    the good binder
+    that one goes in the good binder
   `),
   big: lines(`
     NO WAY
@@ -908,6 +1485,63 @@ export const L = {
     MEGA W
     ULTRA W
     A NEW RECORD
+    OH MY
+    NO WAYYY
+    WHAT DID WE JUST PULL
+    {name}!!!!
+    {name}!!! {price}!!!
+    {price}???
+    CHAT
+    CHAT CHAT CHAT
+    SOMEBODY CLIP THAT
+    CLIIIIP
+    I'M SCREAMING
+    I'M CRYING
+    I'M ON THE FLOOR
+    I FELL OFF MY CHAIR
+    MY NEIGHBORS HEARD ME
+    THE HIT
+    THERE IT IS
+    WE GOT IT
+    WE DID IT
+    THE STREAM HAS PEAKED
+    THIS IS THE BEST DAY
+    BEST PULL EVER
+    PULL OF THE DECADE
+    WE JUST MADE HISTORY
+    SLEEVE IT SLEEVE IT SLEEVE IT
+    DON'T TOUCH IT
+    DON'T BREATHE ON IT
+    GLOVES ON
+    GET THE SAFE
+    CALL YOUR MOM
+    TELL EVERYONE
+    GG GG GG
+    WE'RE RICH
+    THE PROFIT
+    PROFIT ACHIEVED
+    THE PACK PAID FOR ITSELF
+    THE PACK PAID FOR THE STREAM
+    THE PACK PAID FOR THE YEAR
+    UNBELIEVABLE
+    I CAN'T BELIEVE IT
+    I BELIEVE IT
+    I CALLED IT
+    I CALLED IT IN CHAT
+    SCROLL UP I CALLED IT
+    VHG THAT RIGHT NOW
+    THAT'S A SLAB
+    THAT'S A FUTURE TEN
+    THE LUCK
+    THE STREAMER IS BLESSED
+    BLESSED HANDS
+    GOLDEN HANDS
+    LET THE STREAMER COOK
+    THE STREAMER COOKED
+    WHAT A MOMENT
+    MOMENT OF THE STREAM
+    I'LL NEVER FORGET THIS
+    I'M TELLING MY GRANDKIDS
   `),
   bad: lines(`
     boo
@@ -992,6 +1626,47 @@ export const L = {
     floor rare
     the absolute floor
     nooooo
+    oof
+    ouch
+    yikes
+    that's rough
+    that's a bad rare
+    {name}, really?
+    {name}, the worst rare
+    {name} in the rare slot, pain
+    {name} for {price}, sad
+    {price}, oof
+    we've been robbed
+    robbed by cardboard
+    that rare is bulk
+    bulk rare alert
+    not the bulk rare
+    the bulk rare curse
+    classic bulk rare
+    the rare that nobody wants
+    {name} nobody wants you
+    {name} has feelings too
+    be nice to {name}
+    {name} is somebody's favorite card
+    {name} is my favorite card actually
+    I'll take {name} off your hands for a dollar
+    {name}, worth less than the wrapper
+    the wrapper is worth more
+    the pack smell was worth more
+    we paid {cost} for {name}
+    {cost} for that, ouch
+    suffering
+    anguish
+    it is what it is
+    the next pack owes us
+    shake it off
+    it happens
+    it happens to the best of us
+    the hobby is cruel
+    the hobby is a teacher
+    the hobby humbles
+    humbled again
+    the rare slot betrayed us
   `),
   win: lines(`
     PROFIT
@@ -1053,6 +1728,32 @@ export const L = {
     happy dance
     cheers to that
     everyone grab a drink, water counts
+    WE'RE UP {diff}
+    +{diff}!!!
+    a winning pack!!
+    the pack paid off
+    the house lost
+    the streamer won
+    we won
+    green pack
+    in the green
+    profit pack
+    the rare paid for it
+    that pack was worth it
+    worth every penny
+    we made money opening packs, rare event
+    screenshot the profit
+    frame the profit
+    remember this feeling
+    this is why we open
+    we keep winning
+    keep it going
+    hot streak
+    the streak is real
+    the streamer is on fire
+    fire hands
+    we're up, open another
+    quit while you're ahead (don't)
   `),
   smallLoss: lines(`
     close enough
@@ -1105,6 +1806,22 @@ export const L = {
     the collection wins every time
     collection over profit
     for the love of the game
+    down {diff}, fine
+    only {diff} down
+    small loss, we move
+    not bad, not good
+    close to even
+    a little loss
+    a little sad
+    minor setback
+    we'll make it back
+    it's fine, the cards are cool
+    collection value went up anyway
+    we got cards, that's a win
+    the binder is happier
+    the binder doesn't care about money
+    the money is gone but the cards are here
+    cards over cash
   `),
   bigLoss: lines(`
     LMAOOO
@@ -1225,6 +1942,36 @@ export const L = {
     that is how they get you
     classic
     every single time
+    down {diff}, OOF
+    {diff} gone
+    {cost} in, {value} out
+    that hurts
+    that really hurts
+    the pain is real
+    financial damage
+    my wallet felt that and it's not even mine
+    the streamer's wallet is crying
+    the bank account
+    pray for the bank
+    FFFFF
+    press F
+    rest in peace money
+    gone but not forgotten
+    the money went to a better place
+    the money is in the pack's heart
+    that was a donation to the hobby
+    we donated to cardboard
+    the hobby thanks us
+    that's the price of fun
+    that's the cost of hope
+    hope is expensive
+    expensive lesson
+    very expensive lesson
+    the lesson was not learned
+    we will open another (we didn't learn)
+    chasing losses, classic
+    don't chase (chase)
+    the chase continues
   `),
   newLow: lines(`
     NEW LOW
@@ -1267,6 +2014,16 @@ export const L = {
     that chart is a waterfall
     bungee jump chart
     free fall
+    the session low
+    rock bottom
+    we hit rock bottom and started digging
+    the graph is going down
+    the chart looks like a ski slope
+    the ski slope chart
+    we're in the basement
+    below the basement
+    down bad
+    historically down bad
   `),
   grail: lines(`
     THE GRAIL
@@ -1351,6 +2108,12 @@ export const L = {
     never give up on {name}
     the grail hunt never sleeps
     {since} down, who knows how many to go
+    still no {name}
+    {since} packs and no {name}
+    the {name} hunt continues
+    {name}, we're waiting
+    one day, {name}, one day
+    manifesting {name}
   `),
   train: lines(`
     HYPE TRAIN LEVEL {level}
@@ -1393,6 +2156,11 @@ export const L = {
     chugga chugga
     this train is unstoppable
     unstoppable
+    the train is moving
+    the train is fast
+    level {level} train
+    train level {level}!!
+    nobody can stop the train
   `),
   goal: lines(`
     GOAL MET
@@ -1425,6 +2193,10 @@ export const L = {
     that bar filled so fast
     we are generous tonight
     generosity hours
+    {goal} funded!
+    goal reached, {goal}
+    we did it, {goal}
+    chat is so generous
   `),
   pollMore: lines(`
     OPEN ANOTHER
@@ -1467,6 +2239,11 @@ export const L = {
     the stop voters are in shambles
     sorry stop voters
     majority rules
+    chat has voted
+    democracy says open
+    one more, one more
+    we vote rip
+    the vote is unanimous
   `),
   pollStop: lines(`
     NOOOO
@@ -1499,6 +2276,10 @@ export const L = {
     impatiently waiting
     the suspense
     ok but one more after the break
+    take a break
+    hydrate
+    a little break is fine
+    the wallet votes stop
   `),
 };
 
@@ -1535,6 +2316,28 @@ L.unc = lines(`
   ok I am sitting up now
   uncommon slot never disappoints
   I live for the uncommons honestly
+    uncommon! {name}
+    {name}, a decent uncommon
+    ooh {name}
+    {name} is a sneaky good uncommon
+    the uncommon slot is waking up
+    the uncommons are here, chat
+    silver time (not really silver back then)
+    uncommons coming in
+    {name}, nice
+    {name}, I had that one
+    {name} is so playable
+    {name} was in every deck
+    {name}, a kitchen table staple
+    the uncommons are the real ones
+    uncommon but uncommonly good
+    {name} has great art
+    {name} is worth a few bucks I think
+    {name}, that's a solid pull
+    we're getting warmer
+    the rare is getting closer
+    uncommons mean the rare is near
+    the uncommon parade
 `);
 // the rare is the next card: chat loses it before anyone sees it
 L.rareUp = lines(`
@@ -1568,6 +2371,42 @@ L.rareUp = lines(`
   everyone type your guess
   I have my eyes closed
   ok I am standing up for this
+    rare slot incoming
+    here it comes chat
+    everybody hold hands
+    this is the moment
+    deep breath
+    stand up for the rare
+    the rare, the rare, the rare
+    please be good please be good
+    I'm begging
+    on my knees
+    manifesting a big rare
+    come on, come on
+    flip it slowly
+    DON'T FLIP IT FAST
+    make it dramatic
+    the drama, the suspense
+    I can't look
+    I'm looking
+    everyone quiet for the rare
+    SHHHH
+    silence for the rare
+    the rare slot decides everything
+    this is why we're here
+    this is what we live for
+    the moment of truth
+    destiny awaits
+    the rare has the power now
+    is it a Lotus? (it's not a Lotus)
+    it could be a Lotus
+    it could be anything
+    anything could happen
+    dual land please
+    power please
+    anything over twenty bucks please
+    just not a bad rare
+    not another bad rare
 `);
 // the rare just showed
 L.rareHit = lines(`
@@ -1591,6 +2430,28 @@ L.rareHit = lines(`
   we have a rare
   that is the rare? ok ok
   {name} it is
+    {name}!
+    the rare is {name}
+    {name}, okay okay
+    {name}, let's see the price
+    {name} is the rare, chat
+    {name}, could've been worse
+    {name}, could've been better
+    {name}, I'll take it
+    {name}, interesting
+    {name}?? huh
+    {name} is a fine rare
+    {name}, we accept
+    {name}, the rare has spoken
+    it's {name}
+    a wild {name} appears
+    {name}, chat react
+    {name}, what do we think
+    {name}, thoughts?
+    {name}, classic rare
+    the rare is in, {name}
+    {name}, no complaints
+    {name}, mild complaints
 `);
 // a pack or deck turns out to have been resealed with junk inside
 L.resealed = lines(`
@@ -1639,6 +2500,46 @@ L.resealed = lines(`
   the rare is in someone else's binder now
   we were robbed in broad daylight
   that is a crime against cardboard
+    it's resealed!!!
+    someone got here first
+    the cards were swapped
+    that's not a {set} card
+    those aren't even old cards
+    modern cardboard in a {set} wrapper
+    the audacity
+    the glue on that seam, I knew it
+    the wrapper looked weird, I said it
+    someone has our rares
+    the reseal gang strikes again
+    crime on stream
+    we were scammed by the shop
+    the shop got scammed too probably
+    somebody's going to jail (in my heart)
+    report the reseal
+    refund, refund, refund
+    ask for a refund right now
+    get your money back
+    the shop has to pay this back
+    that's a crime against cardboard
+    the {set} pack is a fake
+    the pack lied to us
+    the wrapper was a disguise
+    inside job
+    the oldest trick in the hobby
+    weighing would have caught that
+    should have weighed it
+    never trust a pack that's too heavy
+    a reseal in the wild
+    we're part of history now, the bad kind
+    the reseal hall of fame
+    clip it for the reseal compilation
+    reseal reveal, iconic
+    I've never seen one live
+    I'm shaking with rage
+    I'm shaking with laughter
+    this is the funniest thing that's happened on stream
+    not funny, actually, it's tragic
+    tragicomedy
 `);
 L.junk = lines(`
   {name}? from {set}?
@@ -1655,6 +2556,20 @@ L.junk = lines(`
   junk, junk and more junk
   the junk keeps coming
   how many tokens can one pack hold
+    junk card
+    a token?? in a {set} pack?
+    that's a 2020s common
+    {name}?? that's not from {set}
+    another modern card
+    a basic land from this year lmao
+    that's a promo from a cereal box (probably)
+    junk junk junk
+    how much junk is in there
+    they stuffed it full
+    the junk has art at least
+    the junk is honest about being junk
+    junk with a nice frame
+    at least it's not empty
 `);
 L.refund = lines(`
   money back! {amount}
@@ -1670,6 +2585,20 @@ L.refund = lines(`
   refund W
   that shop is legit
   back to ripping
+    REFUND
+    money back!!
+    {amount} back, justice
+    the shop made it right
+    good shop
+    honest shop
+    shop W
+    the refund came through
+    justice for the streamer
+    the money returns
+    the bank is healed
+    we're whole again
+    the refund is the real hit
+    best pull of the stream: the refund
 `);
 L.lost = lines(`
   NOOOO
@@ -1698,6 +2627,33 @@ L.lost = lines(`
   how do you lose a card
   my heart cannot take this
   it was in the box!! i saw the box!!
+    LOST??
+    EXFED LOST THE {card}
+    they lost it?!
+    the truck lost it
+    no no no no
+    the {card} is gone
+    sue ExFed (don't, it's a joke company)
+    I knew we couldn't trust ExFed
+    ExFed has one job
+    how do you lose a whole package
+    the driver threw it in a lake
+    somebody's porch has our {card}
+    the {card} is on a porch somewhere
+    check the neighbor's porch
+    it's in the sorting machine
+    it's in the warehouse forever
+    the warehouse of lost cards
+    the void ate it
+    the {card} is in the shadow realm
+    gone like tears in rain
+    I'm not crying you're crying
+    my heart dropped
+    the stream is cursed
+    insurance? anyone?
+    was it insured?? WAS IT INSURED
+    the tracking number says "lol"
+    tracking says delivered to the moon
 `);
 L.found = lines(`
   JUST KIDDING??
@@ -1716,8 +2672,1056 @@ L.found = lines(`
   taking back my F
   phew
   back to grading
+    it was a JOKE
+    they found it!!
+    I need to sit down
+    that was not funny (it was funny)
+    ExFed with the prank of the year
+    the {card} is safe
+    the {card} lives
+    we're so back
+    the driver's seat strikes again
+    under the seat, classic
+    ExFed you scared us
+    never do that again ExFed
+    my heart rate is coming down
+    I'm laughing so hard
+    ExFed has jokes
+    we got pranked by a delivery company
+    the {card} survived the truck
+    the comeback of the year
 `);
 L.grailPick = ['good luck', 'it is in the next pack', 'manifesting', 'the hunt begins', 'great choice', 'bold pick', 'ambitious', 'we believe', 'that is a dream card', 'that is the one', 'locking it in', 'the hunt is on'];
+L.weigh = lines(`
+  are you WEIGHING the pack??
+  a scale on stream, bold move
+  pack weighing in 2026 is wild
+  chat we have a weigher
+  the scale came out, I'm scared
+  weighing packs is so shady lmao
+  what is this, the 90s gas station trick
+  the old weigh-and-pick, classic
+  that's a crime in at least three card shops
+  the card shop owner just felt a chill
+  don't let the shop see you doing that
+  put the scale away we can all see it
+  scale reveal of the century
+  the scale knows things
+  ok science teacher over here
+  grams don't lie
+  we are doing math now?
+  kitchen scale or jeweler's scale, important question
+  weigh it, weigh it, weigh it
+  this is how we used to find the rares
+  my uncle got banned from a shop for this
+  not the scale again
+  the scale has never been wrong (it has been wrong)
+  scale gang rise up
+  I came to see rips, not physics
+  chemistry stream now
+  how many decimal places are we talking
+  the ancient ritual of the scale
+  trust the scale
+  never trust the scale
+  the scale is lying to protect us
+  I can't believe we're weighing cardboard
+  the pack is nervous
+  the scale just judged me personally
+  someone call the integrity committee
+  weighing a pack and still opening it is peak comedy
+  you can't return it after you weigh it, you know that right
+  it's not cheating if the pack is already yours
+  it's only shady if you put it back
+  weighing packs you're going to open anyway is the most honest thing ever
+  the scale says vibes
+  what's the target weight chat
+  anything over 28.5 is a W
+  I heard heavy packs have the rare
+  heavy packs have the foil, wait wrong decade
+  old wives tale but I believe it
+  my scale at home is for coffee, same thing really
+  weighing is just reading the future with extra steps
+  place your bets: heavy or light
+  calling heavy
+  calling light
+  calling perfectly average
+  the tension of a kitchen scale
+  best part of the stream honestly
+  streamer pulled out lab equipment
+  I respect the commitment to bits
+  scale cam when
+  scale needs a name
+  we should name the scale
+  the scale is the real MVP
+  lab coat on, goggles on
+  the gram is the most important unit in this hobby
+  someone clip the weigh-in
+  the weigh-in before the fight
+  and in this corner weighing exactly
+  the weigh-in has a hype train now
+  please don't drop the pack on the scale
+  gently, it's 30 years old
+  the scale is older than me
+  the wrapper is holding its breath
+  if it beeps I'm leaving
+  weighing it won't change what's inside
+  schrodinger's rare
+  the rare is in there no matter what the scale says
+  the scale cannot hurt you
+  it can, it has, it will
+  heavier than my hopes
+  lighter than my wallet
+  all this science for a common rare
+  I love that we are being so serious about this
+  this is the most scientific thing on this platform
+  nothing more 90s than this
+  pack weighing is how my local shop went out of business
+  the guy at my shop had a scale behind the counter, now I get it
+  shops used to sell the light packs to kids
+  weighing packs: banned in my house
+  real ones remember the scale era
+  this is history class
+  the scale says the same thing as my heart
+  weigh my emotions next
+  peer review the scale please
+  the scale needs to be calibrated
+  did you zero it first
+  was it zeroed though
+  tare the scale!!
+  hold on did you tare it
+  the scale was not tared, results void
+  ok the weigh-in is official
+  scale says go
+  scale says no
+  the scale is speaking, listen
+  we listen and we don't judge (we judge)
+  a weigh-in before the rip, this is ceremony
+  add it to the ritual
+  the ritual grows
+  weighing packs is not a personality (it is now)
+  the scale is my favorite streamer
+  the scale deserves a sub
+  tipping the scale
+  literally tipping the scale
+  someone had to say it
+`);
+L.weighHeavy = lines(`
+  {grams} grams?? HEAVY
+  it's heavy, it's heavy, it's heavy
+  that pack has something in it
+  heavy pack heavy pack heavy pack
+  the scale likes this one
+  oh that's a fat pack
+  chonky pack alert
+  that's a rare-weight pack for sure
+  heavy packs never lie (they often lie)
+  {grams}, chat that's above average
+  the rare is THICK in there
+  there's a lotus in there I can feel it through the screen
+  my scale sense is tingling
+  the scale has blessed this pack
+  weighed and approved
+  this one's got the goods
+  heavy like my heart before a rip
+  feels heavy from here
+  the old timers would grab this one
+  the shop owner would hide this one
+  that's a keeper weight
+  the weight of destiny
+  this pack has lore
+  there is SOMETHING in there
+  the scale approves, rip it
+  rip the heavy one, now
+  we have a heavy hitter
+  that's the extra ink from the rare, I swear
+  the extra ink theory is real
+  heavy pack = good pack, science
+  the gram gods smile
+  something dense is hiding in there
+  maybe it's just humid in there
+  or it's a Mox
+  it's a Mox, it's always a Mox
+  or a basic land and a dream
+  the dream weighs more than the land
+  I believe in heavy
+  hope weighs {grams} grams
+  heaviest pack of the session
+  the scale went up and so did my heart rate
+  oh we're so back
+  the scale says yes chat
+  big rip energy
+  the rare has entered the chat
+  heavy packs only from now on
+  it was heavy, so it's good, that's how science works
+  heavy pack, light wallet
+  the weight of a thousand dollars? maybe
+  don't get your hopes up (my hopes are up)
+`);
+L.weighLight = lines(`
+  {grams} grams... light
+  that's a light one
+  oof, light pack
+  the scale is disappointed
+  light pack, the shop would have sold this to a kid
+  someone already took the heavy one
+  light pack syndrome
+  feather pack
+  this pack is on a diet
+  the scale shrugged
+  light as my bank account
+  that's a bulk weight for sure
+  the rare is skinny today
+  they forgot to put the rare in
+  light pack, rip it anyway, we're not cowards
+  weigh less, cry more
+  oh no, light
+  a little light, but we've seen miracles
+  light packs have hit before, I've seen it
+  the light pack redemption arc starts now
+  the scale is wrong, I refuse
+  I don't believe the scale
+  calibrate the scale, now
+  I think it's the humidity
+  light packs keep you humble
+  the lightest pack of the session
+  the scale took a point off
+  a shop would have put this one on the bottom of the box
+  the pack is hiding its secrets well
+  light pack, big heart
+  we open light packs with love too
+  skinny pack energy
+  everyone pray for the light pack
+  light packs deserve to be opened too
+  the underdog pack
+  under weight, over hyped
+  it's light because the land is thin, obviously
+  don't judge a pack by its grams
+  could still be a dual land, they're light
+  I've seen a light pack hit a Lotus (I haven't)
+  the scale doesn't decide our future
+  light pack, last place, let's see
+`);
+L.weighNormal = lines(`
+  {grams} grams, right on average
+  perfectly normal pack
+  the most average pack in history
+  the scale says ¯\_(ツ)_/¯
+  normal weight, could be anything
+  the scale has no opinion
+  dead average, the scale stays neutral
+  the scale is being diplomatic
+  right in the middle, love that
+  no info, rip it
+  the scale says you're on your own
+  classic weight, classic pack
+  textbook {grams}
+  average weight, above average hopes
+  the scale says it's a pack
+  a pack, confirmed by science
+  thanks scale, very helpful
+  we learned nothing and I love it
+  middle of the road pack
+  the scale refuses to spoil it
+  fair weight, fair pack
+  the scale is keeping a straight face
+  not heavy, not light, just right
+  goldilocks pack
+  the scale is playing it cool
+  normal is fine, normal is good
+  so the scale was a waste of time, beautiful
+  we weighed it for nothing and I'd do it again
+  this is the weight of a mystery
+`);
+L.weighWay = lines(`
+  {grams}?? that's WAY too heavy
+  that's not a normal weight, something's off
+  that pack is way too heavy, chat I'm worried
+  who put extra cards in there
+  uh oh, that's resealed weight
+  that's a brick, not a pack
+  way too heavy, somebody's been in there
+  that's thick modern cardboard weight, I know it
+  modern cards are thicker, that's a resealed pack
+  the scale is screaming
+  no pack weighs that much
+  check the seams!!
+  look at the crimp, look at the crimp
+  that's suspicious and I don't like it
+  that's a lot of extra grams for a 30-year-old pack
+  are there coins in it
+  someone hid a rock in there
+  red flag on the scale
+  the scale is trying to warn you
+  this is why we weigh packs
+  the scale has saved us all
+  I smell junk
+`);
+L.misprint = lines(`
+  A MISPRINT??
+  wait that card looks wrong
+  is that a {kind}??
+  {kind} {name}, are you kidding me
+  factory error, LETS GO
+  a {kind} in the wild
+  I've never seen a {kind} pulled live
+  the printer had a bad day and we benefit
+  the machine messed up and we won
+  error cards are the real treasure
+  misprint collectors are going feral
+  the misprint crowd just woke up
+  that's a museum piece now
+  quality control was on lunch break
+  somebody at the factory sneezed
+  that's one of one energy
+  look at the edge on that, a {kind}
+  chat that's a {kind} {name}, clip it
+  a {kind}? that changes the price for sure
+  misprints sell for silly money sometimes
+  and sometimes for less, depends
+  the error crowd pays big for those
+  put it in a sleeve right now
+  touch nothing, sleeve it
+  that's going in the room, not the binder
+  error card in a 30-year-old pack is so rare
+  odds on that are tiny
+  we just saw history
+  I thought my screen was broken
+  that's not my screen, that's the card
+  the printer said freestyle
+  the printing press freestyled
+  artisanal misprint
+  hand-crafted by mistake
+  someone at the plant got fired for that
+  someone at the plant deserves a raise
+  this is better than a foil
+  misprints are the original foils
+  the card is upside down inside itself
+  I have so many questions
+  the card is having an identity crisis
+  send it to VHG, they'll love the honesty
+  VHG grades mistakes very honestly
+  that's a crimp, the sealer bit it
+  the crimp is the pack's kiss goodbye
+  miscut means you can see the neighbor card
+  the neighbor card is peeking in
+  off-center is still beautiful
+  an ink smear is just extra art
+  bonus art, free of charge
+  this is why we open packs
+  I'm going to tell my grandkids about this {kind}
+  the {kind} of the year
+  misprint gang rise up
+  we found a weird one
+  the weird ones are the best ones
+  a perfectly imperfect {name}
+  I'd frame that
+  museum, now
+  GET THE TOPLOADER
+  toploader, penny sleeve, prayer
+  that card has a story
+  the {kind} chose you
+  error card hunters in shambles
+  first misprint on stream?
+  that's going in the hall of fame
+  our first factory error, cherish it
+`);
+L.grading = lines(`
+  how long does VHG take
+  grading wait is the worst part
+  the grader is looking at the corners rn
+  I bet it's a 7
+  calling 8
+  calling 9, manifest it
+  gem mint or bust
+  it's going to be a 6 and we will cope
+  I can feel the grader judging me from here
+  VHG is the most honest company on earth
+  very honest grading, very scary grading
+  hope the grader had coffee
+  hope the grader had a good morning
+  grader please be nice
+  the lamp is out, the surface is being judged
+  centering check, hold your breath
+  those corners looked crisp to me
+  I saw a soft corner, I'm sorry
+  the back looked clean
+  how's the back though
+  what about the edges
+  whitening on the edges = minus one grade
+  I'm sweating for a card I don't own
+  the grader is arguing with another grader
+  they're arguing about it, that's a good sign
+  arguing means it's close to a 10
+  arguing means it's close to a 3
+  the sealing machine is warming up
+  that's the plastic going on
+  slab time slab time
+  I love the plastic
+  nothing smells like a fresh slab
+  chat place your grades
+  I've got 7 in the pool
+  put me down for a 9
+  8.5 is not a real grade but I want it
+  half grades when VHG
+  VHG should do half grades
+  VHG would never, too honest
+  the grader is reading the card's history
+  the grader can see your childhood
+  I hope ExFed doesn't lose it
+  please be careful ExFed
+  ExFed has one job
+  I don't trust the courier
+  the courier is my sleep paralysis demon
+  the waiting music in my head is so loud
+  grading is a lottery with paperwork
+  paying to be judged, love this hobby
+  the most expensive opinion you can buy
+  the grader's honesty is legendary
+  VHG once gave a Lotus a 2 and wrote a poem about it
+  I read the VHG notes for fun
+  VHG notes are better than the cards
+  their notes are brutal and I love it
+  "it has clearly been loved" is my favorite review
+  whatever grade, it's still yours
+  a 5 in a slab is still a slab
+  slabs are forever
+  the plastic is the trophy
+  grading is the second pack opening
+  it's like opening it all over again
+  the second rip
+  the rip after the rip
+  come on, come onnnn
+  grader blink twice if it's a 10
+  the grader just blinked twice
+  the grader has something in their eye
+  breathe in, breathe out
+  don't look at the progress bar
+  the progress bar is lying
+  the progress bar is honest, it's VHG
+  this is the longest progress bar of my life
+  the bar moved, I screamed
+  we're so close
+  almost there
+  it's in the plastic
+  DRUMROLL
+  drumroll please
+  here it comes
+  I can't watch
+  I'm watching through my fingers
+  eyes closed, tell me when
+`);
+L.gradeHigh = lines(`
+  {grade}!!! LETS GO
+  a {grade}?! INCREDIBLE
+  VHG {grade}, you love to see it
+  that's a beautiful {grade}
+  the grader smiled
+  honest and generous today
+  that slab is going on the shelf
+  clip the slab reveal
+  the corners were crisp, I told you
+  centering king
+  centering queen
+  centering royalty
+  a {grade} is a huge win
+  you got the grade
+  the grader respects the card
+  that's a trophy
+  that slab is shining
+  the plastic has never looked better
+  we're framing that
+  display case worthy
+  put a little light on that slab
+  that's a slab for the top shelf
+  grading W
+  VHG said yes
+  a {grade} on a card that old? amazing
+  the card was taken care of
+  whoever owned it before us was careful
+  grade gods are with us
+  best grade of the session
+  I knew it was clean
+  I said {grade}, pay me
+  I had {grade} in the pool!!!
+  pay out the grade pool
+  grade pool winner right here
+  I'm crying over plastic
+  the plastic is crying too
+  grade of the year
+`);
+L.gradeLow = lines(`
+  {grade}... oof
+  VHG {grade}, they were honest alright
+  very honest. too honest.
+  I've never been so hurt by plastic
+  the grader was not having it
+  the grader saw things
+  the note is going to be brutal
+  read the note, I need to suffer
+  the note is going to roast it
+  honest grading strikes again
+  that's a {grade} and a story
+  a {grade} is a grade of character
+  still in plastic, still a win kind of
+  low grades build character
+  the card lived a full life
+  it had a past
+  the grader asked what it was
+  should have kept it raw
+  crack it and try again?
+  crack it, crack it, crack it
+  send it back in, VHG owes us
+  the fee was more than the grade
+  we paid to hear that
+  we paid to be roasted
+  roasted by a grading company
+  the slab of shame
+  the slab of honesty
+  put that one in the back of the box
+  we love it anyway
+  loved, not graded
+  a {grade} for the memories
+  grading is pain
+  I felt that one in my wallet
+  {grade} with a nice note at least
+  the note will be framed instead
+`);
+L.gradeMid = lines(`
+  a {grade}, solid
+  middle of the road, respectable
+  {grade} is fine, honestly
+  a sensible grade
+  nothing to cry about
+  the grader shrugged
+  fair grade, fair price
+  VHG kept it honest
+  a {grade} is still a slab
+  I'll take a {grade}
+  middle grade, middle feelings
+  could've been worse
+  could've been better
+  it's a real grade, the honest kind
+  {grade} is a good number
+  the card's doing fine
+  okay plastic
+  it'll look good in the box
+`);
+L.tierExpress = lines(`
+  EXPRESS?? money is no object
+  express grading, we're rich now
+  the bank account felt that
+  paying triple to be judged faster, iconic
+  can't wait, won't wait
+  speed run grading
+  express lane at the honesty store
+  the grader runs to the desk
+  express still goes through ExFed btw
+  express and ExFed in one sentence, brave
+  the fast lane for plastic
+  express means the bad news comes faster
+  fastest heartbreak available
+  we don't have time for patience
+  patience is for Value tier people
+  express gang
+  bank says no, streamer says express
+`);
+L.tierValue = lines(`
+  value tier, the patient route
+  waiting in the long line like a real one
+  value grading, the slow cooker of plastic
+  saving money, respect
+  budget grading gang
+  the value line goes around the block
+  we'll see this slab next year
+  pack a lunch for the value line
+  patience is a virtue and value is a tier
+  the grader will get to it eventually
+  the value line has a snack bar
+  the cheapest way to be judged
+`);
+L.crack = lines(`
+  CRACKING THE SLAB??
+  no no no don't crack it
+  crack it!!!
+  CRACK IT CRACK IT CRACK IT
+  you're cracking a {old}??
+  the plastic, the poor plastic
+  the slab never did anything to you
+  resubmitting is gambling with extra steps
+  you're gambling with a grade
+  risk it for the biscuit
+  the crack heard round the world
+  the sound of a slab cracking haunts me
+  gently!!! gently!!!
+  don't scratch the card
+  use the proper tool please
+  the crack is the bravest move in the hobby
+  crack and pray
+  crack and resubmit, the circle of life
+  the grade could go up, or down, or sideways
+  this is how you get a 10, or a 3
+  it was a {old}, it could be anything now
+  VHG is going to look at it again with fresh eyes
+  the same grader is going to see it again lmao
+  fresh eyes, fresh slab
+  pay the fee again, you love fees
+  fee number two
+  the fee is the price of hope
+  second opinion time
+  asking for a second opinion like a doctor visit
+  this is so stressful
+  I'm hiding behind my couch
+  the slab was fine
+  the slab was not fine, crack it
+  the slab label had a typo, crack it (it didn't)
+  crack crew assemble
+  the crack collectors are in the chat now
+  breaking plastic for science
+  that slab is free now
+  the card can breathe again
+  the card is out of jail
+  the card escaped
+  freedom for the card
+  the card is raw again, how does it feel
+  raw and vulnerable
+  rebirth arc
+  slab number two incoming
+  I hope the new label is better
+  the new label is going to be so crisp
+  back to VHG we go
+  ExFed is going to carry it again, pray
+  ExFed again, oh no
+`);
+L.crackGem = lines(`
+  YOU'RE CRACKING A {old}????
+  a {old}!!! WHY
+  the audacity of cracking a {old}
+  nobody cracks a {old}
+  you only go down from a {old}
+  there's nowhere to go but down
+  that's illegal in some countries
+  chat stop the streamer
+  someone take the cracking tool away
+  I'm calling the hobby police
+  this is the most chaotic thing I've ever seen
+  legendary move or the worst move ever
+  history will judge this
+  we're watching a mad scientist
+  absolute madness and I love it
+  a {old} cracked live on stream, I need to sit down
+`);
+L.crackUp = lines(`
+  UP!!! {old} to {grade}
+  it went UP
+  the crack paid off
+  crack king
+  crack royalty
+  from {old} to {grade}, LETS GO
+  second opinion was the right opinion
+  told you, crack it
+  the gamble paid
+  VHG changed its mind, honestly
+  the grader had a better day
+  fresh eyes saw the truth
+  plus {up} grades, incredible
+  the crack was worth it
+  upgrade, upgrade, upgrade
+  the slab glow up
+  best crack in history
+  I'm cracking all my slabs tonight
+  everyone go crack your slabs (don't)
+  you were robbed the first time
+  justice for the card
+  redemption arc complete
+  the card won
+  the fee paid for itself
+  the {old} was a lie, the {grade} is the truth
+`);
+L.crackDown = lines(`
+  DOWN?! {old} to {grade}
+  it went down, it went down
+  the crack did NOT pay off
+  I said don't crack it
+  you should have left it alone
+  the second grader was meaner
+  oh no, from {old} to {grade}
+  that's going to hurt
+  VHG giveth and VHG taketh away
+  very honest, very painful
+  the crack curse is real
+  minus {down}, oof
+  the original grade was a gift
+  we lost a grade and our dignity
+  I'm never cracking anything
+  the plastic is avenged
+  the slab got its revenge
+  crack shame
+  the card regrets leaving the slab
+  should've kept the old slab
+  gambling never pays (it sometimes pays)
+  lesson learned (we will never learn)
+  that's a classic crack fail
+  the hobby humbles us all
+`);
+L.crackSame = lines(`
+  {grade} again, exactly the same
+  same grade, new fee
+  we paid to hear the same thing
+  VHG is consistent, gotta respect it
+  the most honest grading on earth
+  they gave it the same grade, legends
+  consistency is key
+  a whole crack for nothing
+  new slab, same number
+  at least the plastic is fresh
+  the grader remembered it
+`);
+L.market = lines(`
+  NEWS: {head}
+  did you see the headline? {head}
+  "{head}", chat what does this mean
+  the market is going crazy today
+  my portfolio is three binders and a dream
+  financial news on a pack stream, peak
+  this is why I check prices every hour
+  someone in chat is day-trading cardboard
+  the market moves and so does my heart
+  cardboard stock exchange
+  buy the rumor, sell the news
+  I'm not a financial advisor but this is huge
+  I'm not a financial advisor, I'm a goblin
+  the ticker says things
+  the market is a vibe
+  prices are moving, rip faster
+  rip before the prices change
+  the headline is fake news (it's a game)
+  headlines move prices, prices move hearts
+  the old-school market never sleeps
+  binder value is changing in real time
+  refresh the binder, quick
+  the market today is wild
+  breaking: cardboard is still cardboard
+  someone call a market analyst
+  our analyst is a goblin
+  the goblin analyst says buy
+  the goblin analyst says panic
+  panic buy, panic sell, panic open
+  I love this economy
+`);
+L.marketUp = lines(`
+  prices are UP today
+  market is up, rip now
+  up day, we're rich on paper
+  our binder got richer while we slept
+  up {pct} today, nice
+  the market is green
+  green day for old cards
+  sell the duplicates today, prices are up
+  the shop pays more on an up day
+  what a time to own cardboard
+  we love an up day
+`);
+L.marketDown = lines(`
+  prices are DOWN today
+  market's red, ouch
+  down {pct}, the binder is crying
+  bad day to sell, good day to keep
+  hold, don't sell
+  diamond binder hands
+  buy the dip
+  the dip is a buying opportunity
+  the market will come back, it always does
+  bad market, good rips?
+  the binder lost value but not our love
+  paper losses only
+`);
+L.shady = lines(`
+  who is DMing the streamer
+  a stranger in the DMs with a Lotus?
+  that's a scam
+  SCAM ALERT
+  don't do it
+  do it, do it, do it
+  that price is too good to be true
+  nobody sells a Lotus that cheap
+  "estate sale" sure
+  grandpa's attic strikes again
+  every scammer has a grandpa with an attic
+  I'd ask for pictures first
+  ask for a picture with today's date
+  the light test, ask for the light test
+  how many stars in the username
+  the username is a red flag
+  the profile picture is a stock photo
+  new account, no reviews, perfect
+  DO NOT SEND MONEY
+  sending money to strangers, the hobby classic
+  there's a one in a hundred chance it's real
+  it's fake, I can tell from here
+  the font is wrong I can feel it
+  chat we can't let this happen
+  chat we have to let this happen
+  for content, buy it
+  for the content
+  for science
+  the streamer is going to fall for it isn't it
+  we are about to witness a scam live
+  this DM has big "trust me" energy
+  "no refunds" is in the message, nice
+  the seller wants friends and family payment, RUN
+  that's the oldest trick there is
+  I've been scammed before, it was fun (it was not)
+  my cousin bought one of these, it was a sticker
+  stickers on a Mox, the classic
+  the DM says urgent, the DM always says urgent
+  "must sell today" means must scam today
+  don't click any links
+  don't send any codes
+  what could possibly go wrong
+  everything
+  everything could go wrong
+  chat is split right now
+  poll: is it real
+  it's 10% real, those are lotto odds
+  this is just a pack opening with extra fraud
+`);
+L.shadyBuy = lines(`
+  YOU BOUGHT IT??
+  the streamer bought it LMAO
+  the money is gone
+  the money is gone forever
+  we're waiting for the mail now
+  ExFed better not lose a fake card
+  the most suspense I've ever felt
+  I'm scared to see it
+  open the envelope, open the envelope
+  the envelope rip of the century
+  it's like a pack but worse
+  the worst booster pack ever made
+  it's in the mail, it's in our hearts
+  pray for a real one
+  it's fake but let's pretend
+`);
+L.shadyFake = lines(`
+  FAKE
+  it's fake LMAO
+  called it, fake
+  it's printed on a napkin
+  that's a color copy
+  the font is Comic Sans
+  the back is blue but the wrong blue
+  the card is a sticker on a basic land
+  it's literally a sticker
+  the scammer didn't even try
+  the scammer tried a little
+  they spelled Lotus wrong
+  it says Black Lotos
+  that's not even the right size
+  the card is shiny in the wrong way
+  the scammer is laughing right now
+  we got got
+  we got scammed live on stream
+  cabinet of shame, right now
+  it goes in the cabinet of shame
+  a trophy of shame
+  we learned a lesson (we didn't)
+  I said scam, I said it
+  pay the scam tax
+  the most expensive napkin
+  frame it as a warning
+  that's the cost of hope
+  we paid for a lesson and a laugh
+  honestly worth it for the content
+  the scam was the friends we made along the way
+`);
+L.shadyProxy = lines(`
+  it's a proxy, at least it's honest
+  proxy lotus, playable at the kitchen table
+  it says PROXY on it in small print
+  the seller sold a proxy as real, classic
+  it's a nice proxy though
+  good proxy, bad deal
+  at least we can play with it
+  casual games just got stronger
+  a playtest copy, for a lot of money
+  it's a high quality fake, technically a proxy
+  that's a printer's proxy, cute
+  it's going in the shame cabinet but on the nice shelf
+  the proxy is better looking than my real cards
+  the most expensive proxy ever sold
+`);
+L.shadyReal = lines(`
+  WAIT IT'S REAL??
+  IT'S REAL
+  NO WAY IT'S REAL
+  the shady seller was honest???
+  grandpa's attic was REAL
+  the estate sale was real!!
+  I owe the scammer an apology
+  the scammer wasn't a scammer
+  best deal in the history of the hobby
+  we just bought a real one for pocket change
+  this never happens
+  this has never happened
+  clip it, nobody will believe it
+  send it to VHG immediately
+  the luckiest stream ever
+  I'm buying from strangers now (please don't)
+  chat don't learn the wrong lesson from this
+  the one time it was real and we were here
+  legendary purchase
+  the seller is going to be so sad
+  the seller didn't know what they had
+  it was real all along
+`);
+L.shadyNo = lines(`
+  smart choice
+  good call, it was a scam
+  saved by common sense
+  the streamer has wisdom
+  we don't send money to strangers here
+  blocked and reported, hopefully
+  no thanks, too good to be true
+  the scammer is crying
+  the scammer will try someone else
+  ignore and move on
+  what if it was real though
+  we'll never know, and that's ok
+  the bank account says thank you
+  respect the no
+`);
+L.remember = lines(`
+  remember when you pulled {name} from {set}? I was there
+  I still think about that {name}
+  the {name} pull from {when} lives in my head
+  {name} from {set}, never forget
+  that {name} was worth {price}, good times
+  I was here for the {name}, OG viewer
+  the {name} pull was my favorite stream moment
+  we need another {name} moment
+  nothing will top that {name}
+  I tell people about your {name} pull
+  remember the {name}? I screamed
+  {when} you pulled {name}, I clipped it
+  the {name} clip still makes me smile
+  my {name} prediction came true that day
+  the {set} pack with {name}, legendary
+  since the {name} pull I've been a regular
+  bring back {name} energy
+  channel your {name} luck
+  we need {name} luck today
+  the {name} streak, let's go again
+  the {name} was {when}, feels like yesterday
+  I still have the {name} screenshot
+  I made the {name} my wallpaper
+  I named my plant after your {name}
+  the {name} pull is in the hall of fame
+`);
+L.remBad = lines(`
+  remember that {set} pack that lost {loss}? I do
+  the {set} pack that lost {loss}, never forget
+  {when} you lost {loss} on one pack, iconic
+  we survived the {loss} disaster together
+  the great {loss} loss of {when}
+  I still think about that {loss} loss
+`);
+L.remSlab = lines(`
+  remember the VHG {grade} {name}?
+  the {name} {grade} is still my favorite slab
+  that {grade} on {name}, honest grading at its finest
+`);
+L.subs = lines(`
+  new sub!
+  thanks for the sub
+  subbed, let's go
+  just subscribed
+  resubbed for the rips
+  gifting a sub to the chat
+  sub train
+  I'm a sub now, I live here
+  subbed for the emotes
+  subbed for the vibes
+  the sub count is climbing
+`);
+L.unlock = lines(`
+  NEW UNLOCK
+  we unlocked {unlock}!!
+  {unlock} unlocked, chat
+  the community did it
+  milestone reached
+  the subs did this
+  thank you subs
+  {unlock}! finally
+  the grind paid off
+  we earned {unlock}
+`);
+L.mail = lines(`
+  MAIL DAY
+  the mail is here!!
+  package!!!
+  open the box, open the box
+  packing peanuts everywhere
+  the peanuts are flying
+  peanut explosion
+  I love mail day
+  mail day is the best day
+  what's in the box
+  the box is so taped
+  who taped this, a dragon?
+  use scissors not your teeth
+  careful with the knife
+  the box survived ExFed
+  the box looks like it's been through a war
+  the corner of the box is crushed, pray
+  the box is soaked, pray harder
+  it's dry, we're fine
+  the tape, the endless tape
+  bubble wrap!!! pop it
+  don't pop the bubble wrap on stream (pop it)
+  the peanut storm
+  peanuts on the floor forever now
+  the vacuum will be busy tonight
+  mail day ASMR
+  unboxing an unboxing
+  the packaging is half the fun
+`);
+L.customs = lines(`
+  CUSTOMS FEE??
+  customs got us
+  surprise tax!
+  the customs office wants a cut
+  {fee} for customs, ouch
+  import fees strike again
+  the sticker on the box says pay up
+  customs is the final boss
+  nobody expects customs
+  the box got stopped at the border
+  it was a gift, customs! a gift!
+  customs doesn't believe in gifts
+  pay the toll, open the box
+  the hidden cost of collecting
+  always check the customs fees
+`);
+L.museum = lines(`
+  the museum is open!
+  museum tour time
+  the plaque is so fancy
+  look at that display case
+  the museum has visitors
+  {visitors} visitors, we're famous
+  the gift shop sells mini slabs
+  museum quality slabs
+  the curator approves
+`);
+L.magazine = lines(`
+  the new price guide is out!
+  the magazine roasted you lmao
+  the price guide has no mercy
+  the price guide called your purchases brave
+  I read the price guide for the letters page
+  the roast section is my favorite part
+  the magazine is brutal this month
+`);
 
 export const TIPS = {
   idle: lines(`
@@ -2010,3 +4014,140 @@ HOMIE.joyChat = lines(`
   I am weirdly emotional about this
   the Homelands regular won
 `);
+
+// ---- regulars who remember ---------------------------------------------------
+// Six viewers who have watched every stream and bring up past pulls from the history.
+export const FRIENDS = ['kitchen_table_kai', 'shoebox_sam', 'OG_wrapper_watcher', 'rulebook_rowan', 'binder_bea_1994', 'MoxMemoryMarlo'];
+
+// ---- subscriber unlocks -------------------------------------------------------
+// Pretend subscribers come in as you open. Each milestone unlocks something for the stream.
+export const UNLOCKS = [
+  { at: 10, id: 'emotes', name: 'chat emotes', note: 'Chat can use the channel emotes now.' },
+  { at: 30, id: 'titles', name: 'chat titles', note: 'Long-time viewers wear titles next to their names.' },
+  { at: 60, id: 'kitchen', table: 'kitchen', name: 'the kitchen table', note: 'A new table look: the kitchen table.' },
+  { at: 120, id: 'shop', table: 'shop', name: 'the 1994 game store', note: 'A new table look: the back table of a 1994 game store.' },
+  { at: 220, id: 'dorm', table: 'dorm', name: 'the dorm room', note: 'A new table look: a dorm room floor.' },
+  { at: 400, id: 'vault', table: 'vault', name: 'the vault', note: 'A new table look: a collector’s vault.' },
+];
+export const TABLES = { felt: 'Green felt', kitchen: 'Kitchen table', shop: '1994 game store', dorm: 'Dorm room', vault: 'The vault' };
+// emotes: a word in chat like :RipHype: shows as a little badge
+export const EMOTES = {
+  RipHype: { g: '⚡', c: '#ffd54a' }, LotusEyes: { g: '✿', c: '#ff8fd6' }, BinderHug: { g: '❤', c: '#ff6b6b' },
+  SlabSalute: { g: '▣', c: '#6fd6ff' }, CommonCry: { g: '☂', c: '#9fc5ff' }, PeanutParty: { g: '✷', c: '#ffcf8a' },
+  ManaSpin: { g: '✺', c: '#8be28b' }, ExFedSweat: { g: '✈', c: '#c98a12' }, ScaleSus: { g: '⚖', c: '#d0b0ff' },
+  BulkBless: { g: '☘', c: '#5fe3c0' }, GrailGaze: { g: '✦', c: '#fff3c4' }, ResealRage: { g: '✖', c: '#ff8080' },
+};
+export const TITLES = ['OG', 'Ripper', 'Slab Lord', 'Binder Keeper', 'Bulk Boss', 'Lotus Hunter', 'Wrapper Sniffer', 'Day One', 'Peanut Pro', 'Scale Expert', 'Mod', 'Rulebook Reader'];
+
+// ---- the news ticker ----------------------------------------------------------
+// Silly hobby headlines that scroll across the top of the page. None of them are real.
+export const TICKER = lines(`
+  Local collector alphabetizes binder for the fourth time this week
+  Study finds old packs smell exactly like 1994
+  Kitchen tables report record number of trades
+  Grizzly Bears declared the most honest card in the game
+  Card shop bell still rings the same, regulars confirm
+  Toploader shortage feared as collectors sleeve everything
+  Collector who sold a binder in 1997 says they are "totally fine about it"
+  Rulebook found tucked inside starter deck, experts stunned
+  ExFed apologizes for "misplacing" a package that was under a seat
+  VHG grader spends full hour looking for a flaw, finds none, takes lunch
+  Weighing packs: hobby tradition or kitchen science? Debate continues
+  Basic land supply remains stable, says nobody
+  Goblin collective votes to open "just one more pack"
+  Binder pages now sold in packs of 10, 25 and "too many"
+  Collector discovers old deck box, finds rubber band, weeps
+  Shoebox collections rated "surprisingly sturdy" by survey
+  Fallen Empires fans hold annual meeting in a phone booth
+  Homelands enthusiast tips again, asks politely for Homelands
+  Local game store cat sleeps on the rare case, again
+  Report: commons are the heart of the game, and also the bulk
+  Penny sleeves still cost more than a penny, collectors note
+  Card sorting declared a valid form of meditation
+  Experts agree the rare slot is "the important one"
+  Sealed box spotted in the wild, photographed from a respectful distance
+  Collector says they will "only open one pack", opens nine
+  Packing peanuts found three rooms away from mail day
+  Old card frames voted "the coziest" in reader poll
+  Trade binder accidentally left at school in 1995 still missed
+  Dual land owner checks binder every hour "just to make sure"
+  Flavor text quoted at dinner table, family unimpressed
+  Opinion: the wrapper art is underrated
+  Local player still argues about banding rules
+  Mana burn remembered fondly by those who survived it
+  Gas station packs of the 90s remembered as "the wild west"
+  Collector names cat Lotus, cat unimpressed
+  Grandparent's attic yields shoebox of lands, still a good day
+  Market watchers urge calm as everyone panics about cardboard
+  The price guide arrives, everyone flips to their own cards first
+  Rubber band shuffling makes a nostalgic comeback, sleeves horrified
+  Card fair reports record crowds at the "free bulk" bin
+  New study: nine out of ten collectors smell the pack before opening it
+  Starter deck rulebook still the most read document in some households
+`);
+
+// ---- the price guide magazine ---------------------------------------------------
+// Covers, roasts and fillers for the monthly issue. {x} blanks are filled from your collection.
+export const GUIDE = {
+  covers: lines(`
+    The cards everyone is chasing this month
+    Old cardboard, new prices
+    What is hot, what is not, and what is in your binder
+    The collector's issue: every price you need and some you do not
+    Special issue: why do we keep opening these
+    Inside: the rares that made grown collectors cry
+    Prices, pulls and a stern talking-to
+    Your monthly dose of cardboard reality
+  `),
+  roasts: {
+    worst: lines(`
+      A reader paid {cost} for a {set} pack and pulled {value} of cards. We have framed the letter.
+      Our sympathies to whoever opened that {set} pack for {cost}. {value} back. We are not laughing. (We are.)
+      Spotted: one {set} pack, {cost} spent, {value} returned. Our accountant fainted.
+    `),
+    best: lines(`
+      Congratulations to the reader who pulled {name} worth {price}. Please stop writing to us about it.
+      A {name} worth {price} came out of a {set} pack this month. We checked twice.
+      Reader pulls {name}, buys nothing for a week, then opens nine more packs.
+    `),
+    shady: lines(`
+      A reader bought a "real" {name} from a stranger for {price}. We have one word: napkin.
+      Reminder: if a stranger offers a {name} for {price}, it is a proxy. Or a sticker. Or a napkin.
+      Our shady seller of the month award goes to whoever sold a reader a {name} for {price}.
+    `),
+    fees: lines(`
+      Grading fees this year: {fees}. Our grader sends thanks and a fruit basket.
+      You have paid VHG {fees}. They named a coffee machine after you.
+      {fees} in grading fees. Very Honest Grading, very honest bill.
+    `),
+    cracked: lines(`
+      A reader cracked {cracked} slabs this year. The plastic industry thanks you.
+      {cracked} slabs cracked. We admire the courage. We question the judgement.
+    `),
+    reseal: lines(`
+      {reseals} resealed packs opened. Have you tried weighing them first?
+      Our readers keep opening resealed packs. {reseals} so far. Keep your receipts.
+    `),
+    misprint: lines(`
+      A reader pulled a misprint this month. The printing plant has asked us not to mention it.
+      Misprint spotted in a reader's binder. Collectors have started circling.
+    `),
+    low: lines(`
+      A VHG {grade} on {name}. The note said it all. We are still laughing.
+      Our condolences on the VHG {grade} {name}. It was loved. A lot.
+    `),
+    none: lines(`
+      Nothing to roast this month. Suspicious. Open more packs.
+      A quiet month in your binder. We will be watching.
+    `),
+  },
+  fillers: lines(`
+    Ask the expert: "Should I open it or keep it sealed?" Yes.
+    Tip of the month: sleeve before you celebrate.
+    Letter of the month: "I opened one pack and now I have three binders." We understand.
+    Fun fact: a booster pack weighs about as much as six sugar cubes.
+    Reminder: the binder is the friend you make along the way.
+    Poll results: 71% of readers smell the pack first. The rest are lying.
+    Corrections: last month we said bulk was worthless. It is worth a smile.
+  `),
+};

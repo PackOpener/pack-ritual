@@ -6,8 +6,13 @@ import {
   VHG, slabValue, slabBuyPrice, sendToVHG, sellSlab, SLAB_BOX, BADGES, awardBadges,
   CURRENCIES, RATES_FALLBACK, setCurrency, currency, currencyForLocale, rateNote, PRICE_REF_NOTE, EURO_SCALE_CAP,
   SHOP, setShopPercent, rollResealed, buildJunk, addResealed, refundResealed, badgeText, RULEBOOK,
-} from './core.js?v=47';
-import { createStream } from './stream.js?v=47';
+  MARKET, marketDay, marketNews, applyMarket, setMood, setChange, makeRng,
+  MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
+  TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
+  historyEntry, addHistory, historyStats, HISTORY_MAX,
+} from './core.js?v=48';
+import { createStream } from './stream.js?v=48';
+import { L, TICKER, GUIDE } from './chatlines.js?v=48';
 
 {
   // ---------- small helpers ----------
@@ -47,13 +52,14 @@ import { createStream } from './stream.js?v=47';
   const euroK = new Map();
   const cardIndex = new Map();
   let turnDir = 0;
-  const prefs = { packValue: false, binderValue: false, shelf: 'packs' };
+  const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true };
   const setCache = new Map();
   // Alpha and Beta have black borders, so their card corners are drawn black too
   const blackIds = new Set();
   const bk = (c) => (c && blackIds.has(c.id) ? ' bk' : '');
   const setLoads = new Map();
   let forceReseal = false; // tests can force the next pack or deck to be resealed
+  let forceMisprint = null, forceCustoms = null, calm = false; // calm: tests turn off the random surprises // and the next misprint, or customs on the next box
 
   // ---------- card data from Scryfall ----------
   async function fetchSetFromScryfall(code, onProgress) {
@@ -77,7 +83,7 @@ import { createStream } from './stream.js?v=47';
     if (setLoads.has(code)) return setLoads.get(code);
     const finish = (cards, t) => {
       const adj = adjustEuroPrices(cards);
-      const sorted = sortByNumber(adj.cards);
+      const sorted = applyMarket(sortByNumber(adj.cards), code, marketDay());
       euroK.set(code, adj.k);
       priceAt.set(code, t || Date.now());
       for (const c of sorted) cardIndex.set(c.id, c);
@@ -214,7 +220,7 @@ import { createStream } from './stream.js?v=47';
     const style = `--ar:${ph.ar.toFixed(4)};--tear:${(set.tear * 100).toFixed(1)}%;--photo:url('${ph.src}')`;
     return `<div class="pack ${set.theme}${set.drawn ? ' drawn' : ''}${badPhotos.has(ph.src) ? ' nophoto' : ''}" data-set="${set.code}" style="${style}" role="img" aria-label="Sealed ${esc(set.name)} booster pack">
       <div class="seg-top" style="clip-path:${cut.top}"></div>
-      <div class="seg-body" style="clip-path:${cut.body}">${set.drawn ? `<img class="pk-art" src="${esc(artUrl(set, set.art))}" alt="" draggable="false" decoding="async">` : ''}</div>
+      <div class="seg-body" style="clip-path:${cut.body}"></div>
       <div class="no-photo-label">${esc(set.short)}<small>Booster pack</small></div>
       <div class="shine"></div>
       <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -267,7 +273,7 @@ import { createStream } from './stream.js?v=47';
     return { left: ART.fireball, right: ART.golem, lidL: ART.serra, lidR: set.code === '3ed' ? ART.ship : ART.crusade, side: ART.side };
   }
   function displayPrint(set) {
-    if (set.drawn) return { ed: `<small class="bx-ed">${esc(set.name)}</small>`, code: '', lines: '<span>An expansion for Magic</span>' };
+    if (set.drawn) return { ed: `<small class="bx-ed">${esc(set.name)} Expansion Set</small>`, code: set.woc ? `<small class="bx-code">${set.woc}</small>` : '', lines: '<span>New cards to add to your Magic: The Gathering decks</span>', drawn: true };
     const early = set.code === 'lea' || set.code === 'leb';
     return {
       ed: early ? '' : `<small class="bx-ed">${esc(set.edition)}</small>`,
@@ -278,7 +284,7 @@ import { createStream } from './stream.js?v=47';
   function boxHTML(set, extra = '', display = false) {
     const ph = photoFor(set);
     const tint = display && set.drawn ? `--c1:${set.bg[0]};--c2:${set.bg[1]};--bink:${set.ink};` : '';
-    const open = `<div class="sbox ${display ? 'dbox ' : ''}${display && set.drawn ? 'drawn ' : ''}${set.theme}" data-set="${set.code}" style="${tint}${display ? '' : `--front:url('${set.box}');`}--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
+    const open = `<div class="sbox ${display ? 'dbox ' : ''}${display && set.drawn ? 'drawn ' : ''}${display && set.light ? 'light ' : ''}${set.theme}" data-set="${set.code}" style="${tint}${display ? '' : `--front:url('${set.box}');`}--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
     if (!display) {
       return `${open}
       <div class="sbox-3d">
@@ -313,7 +319,7 @@ import { createStream } from './stream.js?v=47';
         </div><div class="cello"></div></div>
         <div class="face front"><div class="bx bx-front">
           <i class="bx-art" style="--art:url('${art.left}')"></i>
-          <div class="bx-mid"><b class="bx-logo">Magic</b><span class="bx-tg">The Gathering</span><em class="bx-bp">Booster Pack</em>${p.ed}${p.code}<div class="bx-lines">${p.lines}</div></div>
+          <div class="bx-mid"><b class="bx-logo">Magic</b><span class="bx-tg">The Gathering</span>${p.drawn ? '' : '<em class="bx-bp">Booster Pack</em>'}${p.ed}${p.code}<div class="bx-lines">${p.lines}</div></div>
           <i class="bx-art" style="--art:url('${art.right}')"></i>
         </div><div class="cello"></div>
           <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -345,7 +351,7 @@ import { createStream } from './stream.js?v=47';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=47` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=48` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -557,6 +563,7 @@ import { createStream } from './stream.js?v=47';
     },
     // the chat poll voted to open another: press the button that does it
     onMore: () => { const b = $('#again') || $('#box-next'); if (b) b.click(); },
+    memory: () => memory(),
   });
   const streamToggle = $('#stream-toggle');
   streamToggle.checked = stream.on;
@@ -589,21 +596,41 @@ import { createStream } from './stream.js?v=47';
     stage.hidden = false;
     stage.setAttribute('aria-label', boxed ? 'Opening a booster box' : starter ? 'Opening a starter deck' : 'Opening a pack');
     document.body.classList.add('locked');
+    stream.visible();
+    stream.opening({ set, kind: r.box ? 'boxpack' : r.kind, cost: costOf(r) });
+    const news = MARKET.on ? marketNews() : null;
+    if (news && !calm && Math.random() < 0.3) setTimeout(() => stream.news(news.head), 2500);
+    prepare(r);
+    if (boxed) {
+      // a booster box comes in the mail first
+      r.fee = customsFee('box', set.boxSealed.usd, Math.random, forceCustoms ?? (calm ? false : null));
+      forceCustoms = null;
+      if (r.fee) { payCustoms(col, r.fee); saveCollection(store, col); updateTally(); }
+      inner.innerHTML = mailHTML({ title: `Your ${set.short} booster box is here`, from: r.fee ? 'A card shop overseas' : 'Your card shop', fee: r.fee });
+      bindMail(inner, { fee: r.fee, onOpen: () => { if (r === run) sealedStage(r); } });
+      $('#stage-close').focus({ preventScroll: true });
+      return;
+    }
+    sealedStage(r);
+  }
+  function sealedStage(r) {
+    const set = r.set, fromBox = r.box;
+    const starter = r.kind === 'starter', boxed = r.kind === 'box';
     const guides = '<div class="tear-guide"></div><div class="tear-zone"></div>';
+    const weigh = boxed ? '' : `<button type="button" class="ghost" id="btn-weigh">Weigh it first</button>
+        <div class="scale" id="scale" hidden><div class="sc-read"><b>0.00</b><span>g</span></div><p class="sc-verdict"></p><div class="mini-chat" id="scale-chat" aria-hidden="true"></div></div>`;
     inner.innerHTML = (starter || boxed)
       ? `${boxHTML(set, guides, boxed)}
         <p class="hint" id="hint">${boxed ? '<b>Swipe across the top</b> to tear the cellophane' : '<b>Pull the gold strip</b> to take off the cellophane'}</p>
-        <button type="button" class="ghost" id="btn-tear">${boxed ? 'Tap to open' : 'Pull the strip'}</button>
-        ${boxed ? '' : '<button type="button" class="ghost" id="btn-unwrap" hidden>Unwrap the deck</button>'}`
+        <div class="row tear-row"><button type="button" class="ghost" id="btn-tear">${boxed ? 'Tap to open' : 'Pull the strip'}</button>${boxed ? '' : '<button type="button" class="ghost" id="btn-unwrap" hidden>Unwrap the deck</button>'}${weigh}</div>`
       : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${set.boxPacks} from your ${esc(set.short)} box</p>` : ''}${packHTML(set, guides)}
         <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
-        <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
+        <div class="row tear-row"><button type="button" class="ghost" id="btn-tear">Tap to open</button>${weigh}</div>`;
     bindTear(r);
+    const wb = $('#btn-weigh');
+    if (wb) wb.addEventListener('click', () => weighPack(r));
     updateValueBar(r);
-    stream.visible();
-    stream.opening({ set, kind: r.box ? 'boxpack' : r.kind, cost: costOf(r) });
     $('#stage-close').focus({ preventScroll: true });
-    prepare(r);
   }
 
   // A basic land shows as a land, and says so when it took an uncommon or rare slot.
@@ -631,7 +658,8 @@ import { createStream } from './stream.js?v=47';
       const cards = await loadSet(r.set.code, (n, t) => { r.loaded = n; r.total = t; updateLoading(r); });
       if (r !== run) return;
       if (r.kind === 'box') {
-        r.packs = buildBox(cards, r.set.code);
+        r.packs = buildBox(cards, r.set.code).map((pk) => misprintPack(pk, r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm ? false : null))));
+        forceMisprint = null;
         r.done = r.packs.map(() => false);
         r.ready = true;
         if (r.opened) startBox(r);
@@ -648,11 +676,13 @@ import { createStream } from './stream.js?v=47';
         r.pack = buildJunk(junk, cards.filter(isBasicLand), n);
         r.seq = r.kind === 'starter' ? [...r.pack.slice(0, 30), RULEBOOK, ...r.pack.slice(30)] : r.pack;
       } else if (r.kind === 'starter') {
-        r.pack = buildStarter(cards, r.set.code);
+        r.pack = misprintPack(buildStarter(cards, r.set.code), r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm ? false : null)));
         r.seq = starterOrder(r.pack);
+        forceMisprint = null;
       } else {
-        r.pack = buildPack(cards, r.set.code);
+        r.pack = misprintPack(buildPack(cards, r.set.code), r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm ? false : null)));
         r.seq = r.pack;
+        forceMisprint = null;
       }
       // A pack waits for all 15 pictures. A deck waits for its first few and fetches the rest as you go.
       const first = r.kind === 'starter' ? cardsOnly(r.seq).slice(0, 8) : r.pack;
@@ -668,7 +698,7 @@ import { createStream } from './stream.js?v=47';
       if (r !== run) return;
       r.error = err;
       if (r.opened) showError(r);
-      else $('#hint').textContent = 'The cards could not be fetched yet. You can still try to open it.';
+      else if ($('#hint')) $('#hint').textContent = 'The cards could not be fetched yet. You can still try to open it.';
     }
   }
 
@@ -739,6 +769,8 @@ import { createStream } from './stream.js?v=47';
     stream.ripped();
     const btn = $('#btn-tear');
     if (btn) btn.hidden = true;
+    const wb = $('#btn-weigh');
+    if (wb) wb.hidden = true;
     $('#hint').textContent = '';
     // a starter box keeps its hint and button rows, so the box doesn't jump as it opens
     const unwrapBtn = $('#btn-unwrap');
@@ -812,7 +844,7 @@ import { createStream } from './stream.js?v=47';
   }
 
   function cardHTML(c, size = 'large') {
-    return `<div class="card r-${c.r}${bk(c)}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false"></div>`;
+    return `<div class="card r-${c.r}${bk(c)}${mpClass(c)}"><img src="${esc(imageUrl(c, size))}" alt="${esc(c.n)}" draggable="false"></div>`;
   }
 
   function startReveal(r) {
@@ -827,6 +859,8 @@ import { createStream } from './stream.js?v=47';
       } else {
         r.fresh = r.kind === 'starter' ? addStarter(col, r.set.code, r.pack) : addPack(col, r.set.code, r.pack);
       }
+      const mp = r.pack.find((c) => c.err);
+      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}) }));
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
       checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
@@ -866,8 +900,8 @@ import { createStream } from './stream.js?v=47';
     $('#count').textContent = c.rulebook ? `Halfway through the deck` : `${n} of ${r.pack.length}`;
     $('#card-info').innerHTML = c.rulebook
       ? `<div class="name">The rulebook</div><div class="chips"><span class="chip">${r.set.rulebook.pages ? `${r.set.rulebook.pages} pages` : 'tucked in the middle'}</span></div>`
-      : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
-    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx], r.seq[r.idx + 1]); }
+      : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${misprintChip(c)}${r.fresh.has(c.id) && !c.err ? '<span class="chip new">New</span>' : ''}</div>`;
+    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx], r.seq[r.idx + 1]); if (c.err && !r.mpSaid) { r.mpSaid = true; announceMisprint(c); } }
     if (r.idx === r.seq.length - 1) $('#btn-skip').textContent = r.kind === 'starter' ? 'See the whole deck' : 'See the whole pack';
     updateValueBar(r);
   }
@@ -955,6 +989,8 @@ import { createStream } from './stream.js?v=47';
     if (!r.summed) {
       r.summed = true;
       stream.done({ cards: cardsOnly(r.pack), unseen: r.seq.slice((r.said ?? -1) + 1), cost: costOf(r) });
+      if (!r.mpSaid) { const mp = r.pack.find((c) => c.err); if (mp) { r.mpSaid = true; announceMisprint(mp); } }
+      maybeShady();
     }
     const starter = r.kind === 'starter';
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
@@ -969,8 +1005,8 @@ import { createStream } from './stream.js?v=47';
       ${resultHTML(r)}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
         <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
-        <button type="button" class="pull${c.junk ? ' junk' : ''}" data-id="${esc(c.id)}"${c.junk ? ' disabled' : ''} style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}">
-          ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
+        <button type="button" class="pull${c.junk ? ' junk' : ''}${c.err ? ' misprint' : ''}" data-id="${esc(c.id)}"${c.err ? ' data-mp="1"' : ''}${c.junk ? ' disabled' : ''} style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}${c.err ? ', misprint' : ''}">
+          ${c.err ? '<span class="badge mpb">Misprint</span>' : r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}${mpClass(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
       ${b ? `<div class="row">
         ${left ? '<button type="button" class="primary" id="box-next">Open the next pack</button>' : '<button type="button" class="primary" id="box-back">See how the box did</button>'}
@@ -982,8 +1018,9 @@ import { createStream } from './stream.js?v=47';
       </div></div>`}`;
     $('.pull-grid', inner).addEventListener('click', (e) => {
       const b = e.target.closest('.pull');
-      const c = b && r.pack.find((x) => x.id === b.dataset.id);
-      if (c && !c.junk) showZoom(c, r.set);
+      const c = b && r.pack.find((x) => x.id === b.dataset.id && !!x.err === !!b.dataset.mp);
+      if (c && c.err) showMisprintZoom(c);
+      else if (c && !c.junk) showZoom(cardIndex.get(c.id) || c, r.set);
     });
     const rb = $('#refund-box', inner);
     if (rb) rb.addEventListener('click', (e) => {
@@ -1030,7 +1067,13 @@ import { createStream } from './stream.js?v=47';
   }
 
   function openRest(b) {
-    stream.bulk(b.packs.filter((_, i) => !b.done[i]), b.set.boxSealed.usd / b.set.boxPacks);
+    const rest = b.packs.filter((_, i) => !b.done[i]);
+    stream.bulk(rest, b.set.boxSealed.usd / b.set.boxPacks);
+    if (rest.length) {
+      const all = rest.flat();
+      const mp = all.find((c) => c.err);
+      addHistory(col, historyEntry(b.set.code, rest.length === 1 ? 'boxpack' : 'rest', all, (b.set.boxSealed.usd / b.set.boxPacks) * rest.length, Date.now(), { ...(rest.length > 1 ? { n: rest.length } : {}), ...(mp ? { e: mp.err } : {}) }));
+    }
     let best = 0;
     b.packs.forEach((pack, i) => {
       if (b.done[i]) return;
@@ -1154,36 +1197,56 @@ import { createStream } from './stream.js?v=47';
           <dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
         </dl>
         ${n ? `<div class="vhg-offer">
-          <button type="button" class="primary" id="zoom-vhg">Send to VHG for ${money(VHG.fee(card), false)}</button>
-          <p class="src">Very Honest Grading takes one copy out of your binder, grades it from 1 to 10 and sends it back in a slab. The fee comes out of your bank.</p>
+          <p class="vhg-h">Send to VHG</p>
+          <div class="tiers">${tierButtons(card, 'zoom-vhg')}</div>
+          <p class="src">Very Honest Grading takes one copy out of your binder, grades it from 1 to 10 and sends it back in a slab. Every tier grades the same way; the dearer ones are faster. The fee comes out of your bank.</p>
         </div>` : ''}
         <button type="button" class="ghost" id="zoom-close">Close</button>
       </div>`;
     zoom.hidden = false;
-    const g = $('#zoom-vhg');
-    if (g) g.addEventListener('click', () => gradeCard(card, set));
+    for (const b of $$('[data-tier]', $('#zoom-card'))) b.addEventListener('click', () => gradeCard(card, set, b.dataset.tier));
     $('#zoom-close').focus({ preventScroll: true });
   }
 
   // ---------- VHG: Very Honest Grading ----------
   let gradeToken = 0;
   const GRADE_STEPS = ['Checking the corners', 'Measuring the centering', 'Looking at the surface under a lamp', 'Arguing about it', 'Sealing it in plastic'];
-  function gradeCard(card, set) {
-    const slab = sendToVHG(col, card, set.code);
+  // the three tier buttons; the Regular one keeps the id given
+  function tierButtons(card, regId) {
+    return TIER_IDS.map((t) => `<button type="button" class="${t === 'regular' ? 'primary' : 'ghost'} tier" data-tier="${t}"${t === 'regular' ? ` id="${regId}"` : ''}>
+      <b>${TIERS[t].name}</b><span>${money(tierFee(card, t), false)}</span><small>${esc(TIERS[t].note)}</small></button>`).join('');
+  }
+  function gradeCard(card, set, tier = 'regular', cracked = 0) {
+    const slab = sendToVHG(col, card, set.code, Math.random, Date.now(), tier);
     if (!slab) { toast('That card is no longer in your binder.'); return; }
+    if (cracked) {
+      slab.was = cracked;
+      if (slab.g > cracked) col.upgrades = (col.upgrades || 0) + 1;
+    }
+    const T = TIERS[slab.t];
     if (!saveCollection(store, col)) toast('This browser would not save the collection.');
     updateTally();
     const token = ++gradeToken;
+    const steps = slab.t === 'value' ? ['Waiting in the Value line', 'Still in the line', ...GRADE_STEPS] : GRADE_STEPS;
     $('#zoom-card').innerHTML = `<div class="vhg-wait" role="status">
       <div class="vhg-mark">VHG</div>
       <p class="vhg-name">Very Honest Grading</p>
       <p>Looking at your ${esc(card.n)}…</p>
       <div class="progress"><i class="vhg-bar"></i></div>
-      <p class="vhg-step" id="vhg-step">${GRADE_STEPS[0]}</p>
+      <p class="vhg-step" id="vhg-step">${steps[0]}</p>
+      <p class="vhg-tier">${esc(T.name)} service${cracked ? ` · cracked from a VHG ${cracked}` : ''}</p>
+      <div class="mini-chat" id="vhg-chat" aria-hidden="true"></div>
       <div class="exfed" id="exfed" hidden></div>
     </div>`;
+    const chat = $('#vhg-chat');
+    if (cracked) {
+      stream.mini(chat, cracked >= 9 ? L.crackGem : L.crack, 6, 2200, { old: cracked }, { caps: true });
+      stream.chat(cracked >= 9 ? L.crackGem : L.crack, 6, 2500, { old: cracked }, { caps: true });
+    } else stream.mini(chat, L.grading, 2, 1200);
+    if (slab.t === 'express') { stream.mini(chat, L.tierExpress, 2, 1500); stream.chat(L.tierExpress, 3, 2000); }
+    if (slab.t === 'value') { stream.mini(chat, L.tierValue, 2, 1500); stream.chat(L.tierValue, 3, 2000); }
     // now and then the courier "loses" the card on the way; it always turns up
-    const lost = forceLost === null ? Math.random() < 1 / LOST_ODDS : forceLost;
+    const lost = forceLost === null ? Math.random() < 1 / T.lost : forceLost;
     const lostAt = 1 + Math.floor(Math.random() * 3);
     const alive = () => token === gradeToken && !zoom.hidden;
     let i = 1;
@@ -1191,16 +1254,17 @@ import { createStream } from './stream.js?v=47';
     const tick = () => {
       if (!alive()) return;
       if (lost && !scared && i === lostAt) { scared = true; exFedLost(card, alive, tick); return; }
-      if (i < GRADE_STEPS.length) { $('#vhg-step').textContent = GRADE_STEPS[i++]; setTimeout(tick, 620); return; }
+      if (i < steps.length) { $('#vhg-step').textContent = steps[i++]; if (Math.random() < 0.6) stream.mini(chat, L.grading, 1.4, T.step); setTimeout(tick, T.step); return; }
       setTimeout(() => {
         if (!alive()) return;
-        showSlabResult(slab, card, set);
-        checkBadges();
+        // the slab comes back by mail
+        const root = $('#zoom-card');
+        root.innerHTML = mailHTML({ title: 'VHG sent your slab back', from: 'Very Honest Grading' });
+        bindMail(root, { onOpen: () => { if (alive()) { showSlabResult(slab, card, set); checkBadges(); } } });
       }, 250);
     };
-    setTimeout(tick, 620);
+    setTimeout(tick, T.step);
   }
-  const LOST_ODDS = 15;
   let forceLost = null;
   function exFedLost(card, alive, resume) {
     const wait = $('.vhg-wait');
@@ -1282,13 +1346,15 @@ import { createStream } from './stream.js?v=47';
     $('#zoom-card').innerHTML = `${slabHTML(sl, card, set, true)}
       <div class="details">
         <h3>VHG ${sl.g} · ${esc(VHG.label[sl.g - 1])}</h3>
+        ${sl.was ? `<p class="crack-res ${sl.g > sl.was ? 'up' : sl.g < sl.was ? 'down' : ''}">Was a ${sl.was}, now a ${sl.g}. ${sl.g > sl.was ? 'The crack paid off.' : sl.g < sl.was ? 'The crack did not pay off.' : 'Same grade, new slab.'}</p>` : ''}
         <p class="vhg-note">“${esc(VHG.note[sl.g - 1])}”</p>
         <dl>
           <dt>Card</dt><dd>${esc(card.n)}, ${esc(set.name)}</dd>
           <dt>Raw card</dt><dd>${raw === null ? 'No price' : priceText(card)}</dd>
           <dt>In this slab</dt><dd>${raw === null ? 'No price' : money(slabValue(card, sl.g))}</dd>
-          <dt>Fee paid</dt><dd>${money(sl.fee, false)}</dd>
+          <dt>Fee paid</dt><dd>${money(sl.fee, false)} (${esc(TIERS[sl.t || 'regular'].name)})</dd>
         </dl>
+        <div class="mini-chat" id="res-chat" aria-hidden="true"></div>
         <div class="row left">
           <button type="button" class="primary" id="zoom-slabs">See your slabs</button>
           <button type="button" class="ghost" id="zoom-close">Close</button>
@@ -1300,6 +1366,12 @@ import { createStream } from './stream.js?v=47';
       slabView.box = Math.floor((col.slabs.indexOf(sl)) / SLAB_BOX);
       if (location.hash === '#slabs') route(); else location.hash = '#slabs';
     });
+    const rc = $('#res-chat');
+    const gv = { grade: sl.g, old: sl.was || '', up: sl.was ? sl.g - sl.was : '', down: sl.was ? sl.was - sl.g : '' };
+    const gp = sl.g >= 8 ? L.gradeHigh : sl.g <= 4 ? L.gradeLow : L.gradeMid;
+    const cp = sl.was ? (sl.g > sl.was ? L.crackUp : sl.g < sl.was ? L.crackDown : L.crackSame) : null;
+    stream.mini(rc, cp || gp, 6, 2400, gv, { caps: sl.g >= 9 || (sl.was && sl.g !== sl.was) });
+    stream.chat(cp || gp, 8, 3000, gv, { caps: true });
     $('#zoom-slabs').focus({ preventScroll: true });
   }
   function showSlabZoom(sl) {
@@ -1318,14 +1390,30 @@ import { createStream } from './stream.js?v=47';
           <dt>Graded</dt><dd>${sl.at ? esc(new Date(sl.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : '—'}</dd>
           <dt>Raw card</dt><dd>${priceText(card) || 'No price'}</dd>
           <dt>In this slab</dt><dd>${typeof card.p === 'number' ? money(slabValue(card, sl.g)) : 'No price'}</dd>
-          <dt>Fee paid</dt><dd>${money(sl.fee, false)}</dd>
+          <dt>Fee paid</dt><dd>${money(sl.fee, false)}${sl.t ? ` (${esc(TIERS[sl.t].name)})` : ''}</dd>
+          ${sl.was ? `<dt>Before</dt><dd>Cracked from a VHG ${sl.was}</dd>` : ''}
         </dl>
+        <div class="vhg-offer crack-offer">
+          <p class="vhg-h">Crack it and resubmit</p>
+          <div class="tiers">${tierButtons(card, 'zoom-crack')}</div>
+          <p class="src">The slab is broken open and the card goes back to VHG for a new grade. It can go up, down or stay the same.</p>
+        </div>
         <div class="row left">
           ${pays > 0 ? `<button type="button" class="ghost" id="zoom-sell-slab">Sell to the shop for ${money(pays)}</button>` : ''}
           <button type="button" class="ghost" id="zoom-close">Close</button>
         </div>
       </div>`;
     zoom.hidden = false;
+    for (const b of $$('[data-tier]', $('#zoom-card'))) b.addEventListener('click', () => {
+      const t = b.dataset.tier;
+      askConfirm(`Crack the VHG ${sl.g} ${card.n} and send it back for ${TIERS[t].name} grading for ${money(tierFee(card, t), false)}? The old slab is gone for good.`, 'Crack it', () => {
+        const old = crackSlab(col, sl);
+        if (!old) return;
+        zoom.hidden = false;
+        gradeCard(card, set, t, old);
+        if (view === 'slabs') renderSlabs();
+      }, true);
+    });
     const sell = $('#zoom-sell-slab');
     if (sell) sell.addEventListener('click', () => askConfirm(`Sell your VHG ${sl.g} ${card.n} to the shop for ${money(pays)}? The slab leaves your collection.`, 'Sell it', () => {
       const paid = sellSlab(col, sl, card);
@@ -1358,12 +1446,14 @@ import { createStream } from './stream.js?v=47';
     if (p.shelf === 'starters' || p.shelf === 'boxes') prefs.shelf = p.shelf;
     if (CURRENCIES.some(([c]) => c === p.currency)) prefs.currency = p.currency;
     if (SHOP.choices.includes(Number(p.shopPct))) setShopPercent(p.shopPct);
+    if (p.market === false) prefs.market = false;
   } catch { /* defaults */ }
   if (!prefs.currency) prefs.currency = currencyForLocale((navigator.languages && navigator.languages[0]) || navigator.language);
   setCurrency(prefs.currency, rates);
+  MARKET.on = prefs.market !== false;
   function savePrefs() {
     try {
-      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent }));
+      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent, market: MARKET.on }));
     } catch { /* ignore */ }
   }
   const wide = window.matchMedia('(min-width: 860px)');
@@ -1653,8 +1743,444 @@ import { createStream } from './stream.js?v=47';
     if (fn) fn();
   });
 
+  // ---------- Market swings and the news ticker ----------
+  const pct = (x) => `${x >= 0 ? '▲' : '▼'} ${Math.abs(x * 100).toFixed(1)}%`;
+  function marketNote(code) {
+    if (!MARKET.on) return '';
+    const m = setMood(code);
+    return ` Today's market has ${esc(setByCode(code).short)} ${m >= 1 ? 'up' : 'down'} ${Math.abs((m - 1) * 100).toFixed(1)}% on the real price.`;
+  }
+  function setMarket(on) {
+    MARKET.on = !!on;
+    prefs.market = MARKET.on;
+    savePrefs();
+    for (const [code, cards] of setCache) applyMarket(cards, code, marketDay());
+    renderTicker();
+  }
+  function renderTicker() {
+    const track = $('#tk-track');
+    if (!track) return;
+    const day = marketDay();
+    const news = MARKET.on ? marketNews(day) : null;
+    const rng = makeRng(day * 7 + 3);
+    const silly = TICKER.slice().sort(() => rng() - 0.5).slice(0, 10);
+    const items = [];
+    if (news) items.push(`<span class="tk-news"><b>Market</b> ${esc(news.head)}</span>`);
+    if (MARKET.on) items.push(`<span class="tk-sets">${SETS.map((s) => { const c = setChange(s.code, day); return `<span class="${c >= 0 ? 'up' : 'down'}">${esc(s.short)} ${pct(c)}</span>`; }).join('')}</span>`);
+    for (const t of silly) items.push(`<span>${esc(t)}</span>`);
+    const run = items.join('<i aria-hidden="true">•</i>');
+    track.innerHTML = `<div class="tk-run">${run}<i aria-hidden="true">•</i></div><div class="tk-run" aria-hidden="true">${run}<i>•</i></div>`;
+    track.style.setProperty('--tk-time', `${Math.max(40, items.length * 9)}s`);
+  }
+
+  // ---------- Mail day ----------
+  // Booster boxes, slabs back from VHG and parcels from strangers come in a box to open.
+  function mailHTML(o) {
+    return `<div class="mail" id="mail">
+      <p class="mail-title">${esc(o.title)}</p>
+      <div class="mbox"><div class="mb-lid"><i></i><i></i></div><div class="mb-body">
+        <span class="mb-label"><small>From</small>${esc(o.from)}<small>To</small>The collector</span>
+        ${o.fee ? `<span class="mb-customs">Customs<b>${money(o.fee, false)}</b><small>paid on delivery</small></span>` : ''}
+        <span class="mb-fragile">Fragile</span></div><div class="mb-peanuts" aria-hidden="true"></div></div>
+      ${o.fee ? `<p class="mail-note">This one was shipped from abroad, so customs added a ${money(o.fee, false)} fee. It came out of your bank.</p>` : ''}
+      <button type="button" class="primary" id="mail-open">Open the box</button>
+      <div class="mini-chat" id="mail-chat" aria-hidden="true"></div>
+    </div>`;
+  }
+  function bindMail(root, o) {
+    const btn = $('#mail-open', root);
+    const box = $('.mbox', root);
+    const chat = $('#mail-chat', root);
+    stream.mini(chat, L.mail, 3, 1600);
+    stream.mail();
+    if (o.fee) { stream.mini(chat, L.customs, 3, 2000, { fee: money(o.fee) }); stream.customs(o.fee); }
+    btn.focus({ preventScroll: true });
+    let done = false;
+    const open = () => {
+      if (done) return;
+      done = true;
+      btn.disabled = true;
+      box.classList.add('open');
+      const pn = $('.mb-peanuts', root);
+      for (let i = 0; i < 46; i++) {
+        const p = document.createElement('i');
+        p.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 340)}px`);
+        p.style.setProperty('--dy', `${Math.round(-60 - Math.random() * 170)}px`);
+        p.style.setProperty('--r', `${Math.round((Math.random() - 0.5) * 900)}deg`);
+        p.style.animationDelay = `${Math.round(Math.random() * 250)}ms`;
+        pn.appendChild(p);
+      }
+      stream.mini(chat, L.mail, 2, 800, {}, { caps: true });
+      setTimeout(() => o.onOpen(), 1000);
+    };
+    btn.addEventListener('click', open);
+    box.addEventListener('click', open);
+  }
+
+  // ---------- Pack weighing ----------
+  function weighPack(r) {
+    if (r.torn || r.weighing) return;
+    const btn = $('#btn-weigh');
+    if (!r.pack) {
+      r.weighing = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Warming up the scale…'; }
+      const wait = setInterval(() => {
+        if (r !== run || r.torn) { clearInterval(wait); return; }
+        if (r.pack) { clearInterval(wait); r.weighing = false; weighPack(r); }
+        else if (r.error) { clearInterval(wait); if (btn) btn.textContent = 'The scale needs the cards first'; }
+      }, 150);
+      return;
+    }
+    r.weighing = true;
+    r.weight = r.weight || packWeight(r.pack, r.kind);
+    const w = r.weight;
+    if (btn) btn.hidden = true;
+    const sc = $('#scale');
+    sc.hidden = false;
+    const read = $('.sc-read b', sc);
+    const t0 = performance.now();
+    const step = (t) => {
+      if (r !== run) return;
+      const k = Math.min(1, (t - t0) / 1100);
+      read.textContent = (w.grams * (1 - Math.pow(1 - k, 3)) + (k < 1 ? (Math.random() - 0.5) * 0.4 : 0)).toFixed(2);
+      if (k < 1) { requestAnimationFrame(step); return; }
+      read.textContent = w.grams.toFixed(2);
+      const say = { way: 'Way too heavy. Something is off.', heavy: 'A little heavy. Interesting…', light: 'A little light. Hmm.', normal: 'Right on average. The scale won\'t say.' }[w.verdict];
+      $('.sc-verdict', sc).textContent = `${say} A sealed ${r.kind === 'starter' ? 'deck' : 'pack'} weighs about ${w.base.toFixed(1)} g.`;
+      sc.classList.add(`sc-${w.verdict}`);
+      r.weighing = false;
+    };
+    requestAnimationFrame(step);
+    stream.weigh(w);
+    const pool = { way: L.weighWay, heavy: L.weighHeavy, light: L.weighLight, normal: L.weighNormal }[w.verdict];
+    const chat = $('#scale-chat');
+    stream.mini(chat, L.weigh, 3, 1100, { grams: w.grams.toFixed(2) });
+    setTimeout(() => stream.mini(chat, pool, 4, 1800, { grams: w.grams.toFixed(2) }), 1200);
+  }
+
+  // ---------- Misprints ----------
+  const mpClass = (c) => (c && c.err ? ` mp mp-${c.err}` : '');
+  function misprintChip(c) {
+    const k = c && c.err && misprintKind(c.err);
+    return k ? `<span class="chip mpchip">Misprint: ${esc(k.name.toLowerCase())}</span>` : '';
+  }
+  function announceMisprint(c) {
+    const k = misprintKind(c.err);
+    if (!k) return;
+    stream.misprint(c, k);
+    toast(`Misprint! A ${k.name.toLowerCase()} ${c.n}. It goes to your collection room.`);
+  }
+  function showMisprintZoom(c) {
+    const k = misprintKind(c.err);
+    const set = setByCode(c.es);
+    zoomReturn = document.activeElement;
+    $('#zoom-card').innerHTML = `${cardHTML(c, 'large')}
+      <div class="details">
+        <h3>${esc(c.n)}</h3>
+        <div class="chips" style="justify-content:flex-start">${misprintChip(c)}</div>
+        <p class="vhg-note">${esc(k.note)}</p>
+        <dl>
+          <dt>Set</dt><dd>${esc(set.name)}</dd>
+          <dt>Normal copy</dt><dd>${typeof c.b === 'number' || typeof (cardIndex.get(c.id) || {}).p === 'number' ? money((cardIndex.get(c.id) || {}).p || 0) : 'No price'}</dd>
+          <dt>This misprint</dt><dd>${priceText(c) || 'No price'}</dd>
+        </dl>
+        <p class="src">Misprints are kept apart from your binder copies, on the misprint shelf in your collection room.</p>
+        <button type="button" class="ghost" id="zoom-close">Close</button>
+      </div>`;
+    zoom.hidden = false;
+    $('#zoom-close').focus({ preventScroll: true });
+  }
+
+  // ---------- Shady sellers ----------
+  let shadyWait = SHADY.gap;
+  let forceShady = null;
+  const POWER_SET = new Set(['Black Lotus', 'Ancestral Recall', 'Time Walk', 'Timetwister', 'Mox Pearl', 'Mox Sapphire', 'Mox Jet', 'Mox Ruby', 'Mox Emerald']);
+  function shadyCard() {
+    const lotus = [], power = [], big = [];
+    for (const [code, cards] of setCache) {
+      for (const c of cards) {
+        if (typeof c.p !== 'number') continue;
+        if (c.n === 'Black Lotus') lotus.push([c, code]);
+        else if (POWER_SET.has(c.n)) power.push([c, code]);
+        else if (c.r === 'rare' && c.p >= 800) big.push([c, code]);
+      }
+    }
+    const pool = lotus.length && Math.random() < 0.6 ? lotus : power.length ? power : lotus.length ? lotus : big;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+  function maybeShady() {
+    if (forceShady === null) {
+      if (calm) return;
+      if (--shadyWait > 0 || Math.random() >= 1 / SHADY.odds) return;
+    }
+    const pickd = shadyCard();
+    if (!pickd) return;
+    shadyWait = SHADY.gap;
+    const offer = shadyOffer(pickd[0], pickd[1]);
+    const force = forceShady;
+    forceShady = null;
+    setTimeout(() => showShady(offer, force), 1600);
+  }
+  const SHADY_MSG = [
+    'hey, saw your opening. got a {name} from my grandpa\'s attic. need it gone today, {price}. no refunds lol',
+    'yo! {name} for {price}?? estate sale find, 100% real, trust me. friends and family payment only',
+    'psst. {name}. {price}. don\'t ask where it came from. first come first served',
+    'hi friend!! selling my {name}, moving house, only {price}. pictures later, very busy',
+    'got a {name} you might like. {price}, final offer, my cousin says it\'s real',
+  ];
+  function showShady(offer, force) {
+    const dm = $('#dm');
+    if (!dm || !dm.hidden) return;
+    const msg = SHADY_MSG[Math.floor(Math.random() * SHADY_MSG.length)].replace('{name}', offer.n).replace('{price}', money(offer.price, false));
+    dm.innerHTML = `<div class="dm-card" role="dialog" aria-modal="false" aria-labelledby="dm-who">
+      <div class="dm-head"><span class="dm-av" aria-hidden="true">?</span><div><b id="dm-who">${esc(offer.seller)}</b><small>New message · 0 reviews · joined today</small></div>
+        <button type="button" class="dm-x" id="dm-no-x" aria-label="Close">×</button></div>
+      <p class="dm-msg">${esc(msg)}</p>
+      <p class="dm-market">A real ${esc(offer.n)} goes for about ${money(cardIndex.get(offer.c) ? cardIndex.get(offer.c).p : offer.price * 8, false)}.</p>
+      <div class="mini-chat" id="dm-chat" aria-hidden="true"></div>
+      <div class="row left"><button type="button" class="primary" id="dm-buy">Buy it for ${money(offer.price, false)}</button><button type="button" class="ghost" id="dm-no">No thanks</button></div>
+    </div>`;
+    dm.hidden = false;
+    stream.chat(L.shady, 5, 3000, {}, { caps: true });
+    stream.mini($('#dm-chat'), L.shady, 4, 2500);
+    const close = () => { dm.hidden = true; dm.innerHTML = ''; };
+    const no = () => { stream.chat(L.shadyNo, 4, 2000); close(); };
+    $('#dm-no').addEventListener('click', no);
+    $('#dm-no-x').addEventListener('click', no);
+    $('#dm-buy').addEventListener('click', () => {
+      close();
+      const o = buyShady(col, offer, Math.random, Date.now(), force && force.outcome);
+      const fee = customsFee('parcel', offer.price, Math.random, force ? !!force.customs : calm ? false : null);
+      if (fee) payCustoms(col, fee);
+      saveCollection(store, col);
+      updateTally();
+      stream.chat(L.shadyBuy, 6, 2500, {}, { caps: true });
+      zoomReturn = document.activeElement;
+      const root = $('#zoom-card');
+      root.innerHTML = mailHTML({ title: `A parcel from ${offer.seller}`, from: offer.seller, fee });
+      zoom.hidden = false;
+      bindMail(root, { fee, onOpen: () => shadyReveal(offer, o) });
+    });
+  }
+  function shadyReveal(offer, o) {
+    const card = cardIndex.get(offer.c) || { id: offer.c, n: offer.n, r: 'rare', img: '' };
+    const word = { fake: 'Fake', proxy: 'Proxy', real: 'Real!' }[o];
+    const what = {
+      fake: `It's a fake. The back is the wrong blue and the name is spelled wrong. It goes in the cabinet of shame in your collection room.`,
+      proxy: `It's a proxy: a printed stand-in, with PROXY in small letters on the back. Fine for the kitchen table. It goes in the cabinet of shame.`,
+      real: `It's real! The stranger had no idea what it was worth. It's in your binder now.`,
+    }[o];
+    $('#zoom-card').innerHTML = `<div class="shady-card sh-${o}">${cardHTML(card, 'large')}<span class="sh-stamp">${word}</span></div>
+      <div class="details">
+        <h3>${esc(offer.n)}: ${word}</h3>
+        <p class="vhg-note">${esc(what)}</p>
+        <dl><dt>Paid</dt><dd>${money(offer.price, false)}</dd><dt>From</dt><dd>${esc(offer.seller)}</dd></dl>
+        <div class="mini-chat" id="sh-chat" aria-hidden="true"></div>
+        <div class="row left"><a class="primary" href="#room" id="sh-room">See the collection room</a><button type="button" class="ghost" id="zoom-close">Close</button></div>
+      </div>`;
+    const pool = { fake: L.shadyFake, proxy: L.shadyProxy, real: L.shadyReal }[o];
+    stream.mini($('#sh-chat'), pool, 6, 2600, {}, { caps: true });
+    stream.chat(pool, 9, 3000, {}, { caps: true, stretch: o === 'real' });
+    $('#sh-room').addEventListener('click', () => { closeZoom(); if (!stage.hidden) closeStage(); roomView.tab = 'shelves'; });
+    $('#zoom-close').focus({ preventScroll: true });
+    checkBadges();
+  }
+
+  // ---------- Regulars' memories ----------
+  function memory() {
+    const h = col.history || [];
+    const out = {};
+    const goods = h.filter((e) => e.best && e.best.p >= 20).sort((a, b) => b.best.p - a.best.p).slice(0, 6);
+    if (goods.length) {
+      const e = goods[Math.floor(Math.random() * goods.length)];
+      out.good = { name: e.best.n, set: setByCode(e.s).short, price: money(e.best.p), when: agoText(e.at) };
+    }
+    const bads = h.filter((e) => e.cost - e.value > 20).sort((a, b) => (b.cost - b.value) - (a.cost - a.value)).slice(0, 5);
+    if (bads.length) {
+      const e = bads[Math.floor(Math.random() * bads.length)];
+      out.bad = { set: setByCode(e.s).short, loss: money(e.cost - e.value), when: agoText(e.at) };
+    }
+    const slabs = col.slabs.filter((s) => cardIndex.has(s.c));
+    if (slabs.length) { const s = slabs[Math.floor(Math.random() * slabs.length)]; out.slab = { name: cardIndex.get(s.c).n, grade: s.g }; }
+    return Object.keys(out).length ? out : null;
+  }
+
+  // ---------- The collection room ----------
+  const roomView = { tab: 'shelves' };
+  const ROOM_TABS = [['shelves', 'Shelves'], ['museum', 'Museum'], ['history', 'Pull history'], ['guide', 'Price guide']];
+  const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  function renderRoom() {
+    const body = $('#room-body');
+    if (!body) return;
+    loadOwnedSets(() => { if (view === 'room') renderRoom(); });
+    const tab = ROOM_TABS.some(([k]) => k === roomView.tab) ? roomView.tab : 'shelves';
+    body.innerHTML = `<div class="seg room-tabs" role="tablist" aria-label="Collection room">${ROOM_TABS.map(([k, label]) =>
+      `<button type="button" role="tab" data-room="${k}" aria-selected="${k === tab}">${label}</button>`).join('')}</div>
+      <div class="room-pane">${tab === 'museum' ? museumHTML() : tab === 'history' ? historyHTML() : tab === 'guide' ? guideHTML() : shelvesHTML()}</div>`;
+  }
+  const SPINE = { lea: '#20232a', leb: '#2a2620', '2ed': '#e9e1cf', '3ed': '#d8cfb8', arn: '#8a4a1f', atq: '#6b5a3a', leg: '#5a2a4a', drk: '#2b2b38', fem: '#3a4a5a', hml: '#4a5a3a' };
+  function shelvesHTML() {
+    const owned = SETS.filter((s) => setCache.get(s.code) && setProgress(col, setCache.get(s.code)).owned);
+    const spines = owned.map((s) => {
+      const p = setProgress(col, setCache.get(s.code));
+      const w = 26 + Math.min(40, Math.round(p.owned / 8));
+      const pc = Math.round((p.owned / p.total) * 100);
+      return `<a class="spine" href="#binder" data-binder="${s.code}" style="--sp:${SPINE[s.code] || '#333'};--w:${w}px" title="${esc(s.name)}: ${p.owned} of ${p.total}">
+        <span class="sp-name">${esc(s.short)}</span><span class="sp-pc">${pc}%</span><i style="height:${pc}%"></i></a>`;
+    }).join('');
+    const boxes = SETS.filter((s) => (col.boxes || {})[s.code]).map((s) => `<span class="rm-box" title="${esc(s.name)} booster box"><b>${esc(s.short)}</b><small>× ${col.boxes[s.code]}</small></span>`).join('');
+    const slabBoxes = Math.ceil(col.slabs.length / SLAB_BOX);
+    const wrappers = col.opened + deckCount();
+    const pile = Math.min(60, Math.round(Math.sqrt(wrappers) * 3));
+    const mps = (col.errors || []).map((e, i) => {
+      const c = cardIndex.get(e.c);
+      if (!c) return '';
+      const k = misprintKind(e.e);
+      const val = misprintValue(c, e.e);
+      return `<li class="mp-item"><div class="card r-${c.r}${bk(c)}${mpClass({ err: e.e })}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" loading="lazy"></div>
+        <b>${esc(c.n)}</b><span>${esc(k.name)} · ${money(val)}</span>
+        <button type="button" class="ghost" data-sell-mp="${i}">Sell for ${money(Math.max(0.01, Math.round(val * SHOP.percent) / 100))}</button></li>`;
+    }).join('');
+    const shame = (col.shady || []).filter((x) => x.o !== 'real').slice(-24).reverse().map((x) => {
+      const c = cardIndex.get(x.c);
+      return `<li class="shame-item sh-${x.o}"><div class="shady-card sh-${x.o}">${c ? cardHTML(c, 'normal') : '<div class="card"></div>'}<span class="sh-stamp">${x.o === 'fake' ? 'Fake' : 'Proxy'}</span></div>
+        <span>${esc(c ? c.n : 'A Power card')}<small>Paid ${money(x.price, false)}, ${esc(shortDate(x.at))}</small></span></li>`;
+    }).join('');
+    return `<div class="room-shelves">
+      <section class="shelf-row"><h3>Binders</h3><div class="spines">${spines || '<p class="src">Your binders go here once you open some packs.</p>'}</div></section>
+      <section class="shelf-row"><h3>Display boxes, slab boxes and wrappers</h3><div class="rm-things">
+        ${boxes || ''}
+        ${slabBoxes ? Array.from({ length: Math.min(slabBoxes, 12) }, (_, i) => `<span class="rm-slabbox"><b>VHG</b><small>Box ${i + 1}</small></span>`).join('') : ''}
+        <span class="rm-wrappers" title="${wrappers} torn wrappers">${Array.from({ length: pile }, (_, i) => `<i style="--a:${(i * 47) % 360}deg;--x:${(i * 37) % 100}%;--y:${Math.floor(i / 6) * 4}px"></i>`).join('')}<small>${wrappers} torn ${wrappers === 1 ? 'wrapper' : 'wrappers'}</small></span>
+        ${!boxes && !slabBoxes && !wrappers ? '<p class="src">Empty for now.</p>' : ''}
+      </div></section>
+      <section class="shelf-row"><h3>Misprints <span>${(col.errors || []).length}</span></h3>
+        ${mps ? `<ul class="mp-grid">${mps}</ul>` : `<p class="src">About one pack in ${MISPRINTS.odds} has a card with a printing error: a miscut, a crimp, an off-center print, an ink smear, or rarest of all, an upside-down back. They go here.</p>`}</section>
+      <section class="shelf-row"><h3>The cabinet of shame <span>${(col.shady || []).filter((x) => x.o !== 'real').length}</span></h3>
+        ${shame ? `<ul class="shame-grid">${shame}</ul>` : '<p class="src">Fakes and proxies bought from strangers end up here. Empty, for now.</p>'}</section>
+    </div>`;
+  }
+  function museumHTML() {
+    const ex = col.slabs.filter((s) => cardIndex.has(s.c)).map((s) => ({ s, c: cardIndex.get(s.c), v: slabValue(cardIndex.get(s.c), s.g) }))
+      .sort((a, b) => b.v - a.v || b.s.g - a.s.g).slice(0, 6);
+    if (!ex.length) return `<div class="empty"><p>The museum opens with your first slab. Send a card to VHG from a pack or your binder.</p></div>`;
+    const day = marketDay();
+    let all = 0, today = 0;
+    for (const e of ex) {
+      const days = Math.max(1, Math.floor((Date.now() - (e.s.at || Date.now())) / 86400000) + 1);
+      const draw = 2 + Math.log10(e.v + 10) * 3 + e.s.g;
+      all += Math.round(days * draw);
+      today += Math.round(draw * (0.6 + makeRng(day * 31 + Number(e.s.id) % 997)() * 0.8));
+    }
+    return `<div class="museum">
+      <div class="mu-head"><b>The ${esc(TITLE_NAME)} Collection</b><span>Visitors today <b>${today.toLocaleString('en-US')}</b></span><span>All time <b>${(all + today).toLocaleString('en-US')}</b></span></div>
+      <div class="mu-hall">${ex.map((e, i) => `<figure class="exhibit${i === 0 ? ' star' : ''}">
+        <button type="button" class="slab-btn" data-slab="${esc(e.s.id)}" aria-label="VHG ${e.s.g} ${esc(e.c.n)}">${slabHTML(e.s, e.c, setByCode(e.s.s))}</button>
+        <figcaption class="plaque"><b>${esc(e.c.n)}</b><span>${esc(setByCode(e.s.s).name)}, ${setByCode(e.s.s).year}</span><span>VHG ${e.s.g}, ${esc(VHG.label[e.s.g - 1])}</span><span>Appraised at ${money(e.v)}</span><small>On display since ${esc(shortDate(e.s.at || Date.now()))}</small></figcaption>
+      </figure>`).join('')}</div>
+      <p class="src">Your six most valuable slabs are on display. Visitor numbers are made up, like the rest of the fame.</p>
+    </div>`;
+  }
+  const TITLE_NAME = 'Pack Ritual';
+  const KIND_WORD = { pack: 'pack', starter: 'starter deck', boxpack: 'pack from a box', rest: 'rest of a box' };
+  function historyHTML() {
+    const h = col.history || [];
+    const st = historyStats(col);
+    if (!h.length) return `<div class="empty"><p>Every pack, deck and box you open from now on is written down here, with what it cost and the best card in it.</p><a class="primary" href="#packs">Open a pack</a></div>`;
+    const line = (e) => `${esc(setByCode(e.s).short)} ${KIND_WORD[e.k]}${e.n ? ` (${e.n} packs)` : ''}, ${esc(shortDate(e.at))}`;
+    const older = col.opened + deckCount() > h.length && h.length < HISTORY_MAX;
+    return `<div class="hist">
+      <div class="binder-stats"><span class="big">${st.count} ${st.count === 1 ? 'opening' : 'openings'}</span>
+        <span>Paid at sealed prices <b>${money(st.spent, false)}</b></span><span>Cards pulled, at market <b>${money(st.value, false)}</b></span></div>
+      <div class="hist-tops">
+        ${st.best && st.best.best ? `<div class="ht"><small>Best hit</small><b>${esc(st.best.best.n)}</b><span>${money(st.best.best.p)} · ${line(st.best)}</span></div>` : ''}
+        ${st.luckiest ? `<div class="ht up"><small>Luckiest opening</small><b>${money(st.luckiest.value)} from ${money(st.luckiest.cost)}</b><span>${line(st.luckiest)}</span></div>` : ''}
+        ${st.worst ? `<div class="ht down"><small>Roughest opening</small><b>${money(st.worst.value)} from ${money(st.worst.cost)}</b><span>${line(st.worst)}</span></div>` : ''}
+      </div>
+      <p class="src">Sealed old product almost always costs more than the cards inside. Nobody opens these to make money back.${older ? ' The history starts from the day it was added, so earlier openings are not listed.' : ''}</p>
+      <ol class="hist-list">${h.slice().reverse().slice(0, 150).map((e) => `<li class="${e.r ? 'rs' : ''}">
+        <span class="hl-when">${esc(shortDate(e.at))}</span>
+        <span class="hl-what">${esc(setByCode(e.s).short)} ${KIND_WORD[e.k]}${e.n ? ` (${e.n} packs)` : ''}${e.r ? ' · <em>resealed</em>' : ''}${e.e ? ' · <em>misprint</em>' : ''}</span>
+        <span class="hl-best">${e.best ? `${esc(e.best.n)} <small>${money(e.best.p)}</small>` : '—'}</span>
+        <span class="hl-val">${money(e.value)} <small>from ${money(e.cost)}</small></span></li>`).join('')}</ol>
+    </div>`;
+  }
+  function guideHTML() {
+    const now = new Date();
+    const day = marketDay();
+    const issue = (now.getFullYear() - 1994) * 12 + now.getMonth() + 1;
+    const rng = makeRng(issue * 13 + 5);
+    const pickR = (a) => a[Math.floor(rng() * a.length)];
+    const fillR = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ''));
+    // the month's movers, from each card's market price now and thirty days ago
+    const rows = [];
+    for (const [code, cards] of setCache) {
+      for (const c of cards) {
+        if (typeof c.b !== 'number' || c.b < 20 || c.r !== 'rare') continue;
+        const at = (d) => { const n = marketNews(d); return setMood(code, d) * (n && n.test(c, code) ? n.mult : 1); };
+        rows.push({ c, code, ch: at(day) / at(day - 30) - 1 });
+      }
+    }
+    rows.sort((a, b) => b.ch - a.ch);
+    const seen = new Set();
+    const uniq = rows.filter((r) => !seen.has(r.c.n) && seen.add(r.c.n));
+    const hot = uniq.slice(0, 5), cold = uniq.slice(-5).reverse();
+    const mover = (r) => `<li><b>${esc(r.c.n)}</b><span>${esc(setByCode(r.code).short)}</span><span class="${r.ch >= 0 ? 'up' : 'down'}">${pct(r.ch)}</span><span>${money(r.c.p)}</span></li>`;
+    // letters and roasts, built from the collection
+    const h = col.history || [];
+    const st = historyStats(col);
+    const roasts = [];
+    const R = GUIDE.roasts;
+    if (st.worst && st.worst.cost - st.worst.value > 5) roasts.push(fillR(pickR(R.worst), { cost: money(st.worst.cost), value: money(st.worst.value), set: setByCode(st.worst.s).short }));
+    if (st.best && st.best.best && st.best.best.p >= 50) roasts.push(fillR(pickR(R.best), { name: st.best.best.n, price: money(st.best.best.p), set: setByCode(st.best.s).short }));
+    const bad = (col.shady || []).filter((x) => x.o !== 'real');
+    if (bad.length) { const x = bad[bad.length - 1]; roasts.push(fillR(pickR(R.shady), { name: (cardIndex.get(x.c) || { n: 'Black Lotus' }).n, price: money(x.price, false) })); }
+    if ((col.fees || 0) >= 100) roasts.push(fillR(pickR(R.fees), { fees: money(col.fees, false) }));
+    if (col.cracked) roasts.push(fillR(pickR(R.cracked), { cracked: col.cracked }));
+    if ((col.reseals || []).length) roasts.push(fillR(pickR(R.reseal), { reseals: col.reseals.length }));
+    if (col.mp) roasts.push(pickR(R.misprint));
+    const low = col.slabs.filter((s) => s.g <= 3 && cardIndex.has(s.c));
+    if (low.length) roasts.push(fillR(pickR(R.low), { grade: low[0].g, name: cardIndex.get(low[0].c).n }));
+    if (!roasts.length) roasts.push(pickR(R.none));
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const month = h.filter((e) => e.at >= monthStart);
+    const bestMonth = month.filter((e) => e.best).sort((a, b) => b.best.p - a.best.p)[0];
+    return `<article class="guide">
+      <header class="gd-mast"><b>The Binder Report</b><span>Issue ${issue} · ${esc(now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}</span><small>The monthly price guide for old cardboard</small></header>
+      <h3 class="gd-cover">${esc(pickR(GUIDE.covers))}</h3>
+      ${uniq.length ? `<div class="gd-cols"><section><h4>Hot this month</h4><ol class="gd-list">${hot.map(mover).join('')}</ol></section>
+        <section><h4>Cooling off</h4><ol class="gd-list">${cold.map(mover).join('')}</ol></section></div>` : '<p class="src">The price lists fill in once your sets are loaded.</p>'}
+      ${MARKET.on ? '' : '<p class="src">Daily price swings are turned off in the shop, so these are this month\'s pretend moves only.</p>'}
+      <section class="gd-you"><h4>Your month</h4><p>${month.length ? `${month.length} ${month.length === 1 ? 'opening' : 'openings'} so far this month.${bestMonth ? ` Best pull: ${esc(bestMonth.best.n)} at ${money(bestMonth.best.p)}.` : ''}` : 'Nothing opened yet this month. The binder misses you.'}</p></section>
+      <section class="gd-roast"><h4>Letters and roasts</h4>${roasts.slice(0, 4).map((t) => `<blockquote>${esc(t)}</blockquote>`).join('')}</section>
+      <footer class="gd-fill">${[pickR(GUIDE.fillers), pickR(GUIDE.fillers)].filter((v, i, a) => a.indexOf(v) === i).map((t) => `<p>${esc(t)}</p>`).join('')}</footer>
+    </article>`;
+  }
+  $('#room-body').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-room]');
+    if (t) { roomView.tab = t.dataset.room; renderRoom(); return; }
+    const sp = e.target.closest('[data-binder]');
+    if (sp) { binder.set = sp.dataset.binder; binder.page = -1; savePrefs(); return; }
+    const sl = e.target.closest('[data-slab]');
+    if (sl) { const x = col.slabs.find((s) => s.id === sl.dataset.slab); if (x) showSlabZoom(x); return; }
+    const mp = e.target.closest('[data-sell-mp]');
+    if (mp) {
+      const entry = col.errors[Number(mp.dataset.sellMp)];
+      const c = entry && cardIndex.get(entry.c);
+      if (!c) return;
+      askConfirm(`Sell your ${misprintKind(entry.e).name.toLowerCase()} ${c.n} to the shop? It leaves your collection room.`, 'Sell it', () => {
+        const paid = sellMisprint(col, entry, c);
+        saveCollection(store, col);
+        updateTally();
+        toast(`Sold the misprint for ${money(paid)}.`);
+        renderRoom();
+      });
+    }
+  });
+
+
   // ---------- routing and keys ----------
-  const VIEWS = ['packs', 'binder', 'slabs', 'shop', 'badges'];
+  const VIEWS = ['packs', 'binder', 'slabs', 'room', 'shop', 'badges'];
   let view = 'packs';
   function route() {
     const h = location.hash.slice(1);
@@ -1669,6 +2195,7 @@ import { createStream } from './stream.js?v=47';
     else if (view === 'slabs') renderSlabs();
     else if (view === 'shop') renderShop();
     else if (view === 'badges') renderBadges();
+    else if (view === 'room') renderRoom();
     else updateShelfMeta();
   }
   window.addEventListener('hashchange', route);
@@ -1677,11 +2204,12 @@ import { createStream } from './stream.js?v=47';
     updateShelfMeta();
     // drawn packs on the shelf take their painting from the loaded card list
     const ds = setByCode(code);
-    if (ds.drawn) for (const img of $$(`.pack[data-set="${code}"] .pk-art`)) img.src = artUrl(ds, ds.art);
+
     if (view === 'binder') renderBinder();
     else if (view === 'slabs') renderSlabs();
     else if (view === 'shop') renderShop();
     else if (view === 'badges') renderBadges();
+    else if (view === 'room') renderRoom();
     checkBadges(0, true);
   }
 
@@ -1772,7 +2300,13 @@ import { createStream } from './stream.js?v=47';
           <span>Sold to the shop <b>${money(col.sold || 0, false)}</b></span>
           <span>Grading fees <b>${money(col.fees || 0, false)}</b></span>
           ${col.refunds ? `<span>Refunds for resealed packs <b>${money(col.refunds, false)}</b></span>` : ''}
+          ${col.shadySpent ? `<span>Paid to strangers <b>${money(col.shadySpent, false)}</b></span>` : ''}
+          ${col.customs ? `<span>Customs fees <b>${money(col.customs, false)}</b></span>` : ''}
         </div>
+      </div>
+      <div class="market-box">
+        <label class="switch"><input type="checkbox" id="market-on"${MARKET.on ? ' checked' : ''}><span class="knob" aria-hidden="true"></span>Daily price swings</label>
+        <p class="src">${MARKET.on ? `Prices drift a little from day to day around the real market price, up to about 20% either way, and some days a headline moves a group of cards.${marketNews() ? ` Today: ${esc(marketNews().head)}.` : ' No big news today.'}` : 'Off: every price is the real market price.'}</p>
       </div>
       <div class="shop-rate">
         <label for="shop-pct">The shop pays</label>
@@ -1806,7 +2340,7 @@ import { createStream } from './stream.js?v=47';
   }
   function priceSourceNote() {
     const rn = rateNote();
-    return `Market prices from Scryfall (TCGplayer market price).${rn ? ` ${rn}` : ''}`;
+    return `Market prices from Scryfall (TCGplayer market price)${MARKET.on ? ', moved by the day\'s pretend market swing' : ''}.${rn ? ` ${rn}` : ''}`;
   }
   // Resealed packs and decks that haven't been refunded yet.
   function resealHTML() {
@@ -1819,6 +2353,7 @@ import { createStream } from './stream.js?v=47';
     }).join('')}</ul></div>`;
   }
   $('#shop-body').addEventListener('change', (e) => {
+    if (e.target.id === 'market-on') { setMarket(e.target.checked); renderShop(); return; }
     if (e.target.id !== 'shop-pct') return;
     setShopPercent(e.target.value);
     savePrefs();
@@ -1870,6 +2405,9 @@ import { createStream } from './stream.js?v=47';
       gem: col.slabs.filter((x) => x.g === 10).length, ones: col.slabs.filter((x) => x.g === 1).length,
       best, complete, hml: (col.packs.hml || 0) + ((col.boxes || {}).hml || 0),
       reseals: (col.reseals || []).length, refunded: (col.reseals || []).filter((x) => x.back).length,
+      misprints: col.mp || 0, cracked: col.cracked || 0, upgrades: col.upgrades || 0, express: col.slabs.filter((x) => x.t === 'express').length,
+      fakes: (col.shady || []).filter((x) => x.o === 'fake').length, proxies: (col.shady || []).filter((x) => x.o === 'proxy').length,
+      realShady: (col.shady || []).filter((x) => x.o === 'real').length, history: (col.history || []).length,
     };
   }
   function checkBadges(best = 0, quiet = false) {
@@ -1936,6 +2474,7 @@ import { createStream } from './stream.js?v=47';
   curPick.addEventListener('change', () => applyCurrency(curPick.value));
 
   // ---------- start ----------
+  renderTicker();
   renderShelf();
   checkPhotos();
   updateTally();
@@ -1951,5 +2490,7 @@ import { createStream } from './stream.js?v=47';
   })();
 
   // Expose a tiny hook for automated tests.
-  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency };
+  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
+    misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
+    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom };
 }

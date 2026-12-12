@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=47';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=48';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -41,7 +41,7 @@ const BIG = (cost) => Math.max(100, Math.min(cost * 0.15, 300));
 const GOOD = (cost) => Math.max(15, Math.min(cost * 0.03, 60));
 const BAD = (cost) => Math.max(3, Math.min(cost * 0.01, 150));
 
-export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore }) {
+export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore, memory = () => null }) {
   const saved = (() => { try { return JSON.parse(store.getItem(KEY)) || {}; } catch { return {}; } })();
   const st = {
     on: saved.on === true,
@@ -53,9 +53,11 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     goalHave: Number(saved.goalHave) || 0,
     grail: saved.grail && typeof saved.grail.name === 'string' ? { name: saved.grail.name, since: Number(saved.grail.since) || 0 } : { name: 'Black Lotus', since: 0 },
     size: Object.prototype.hasOwnProperty.call(SIZES, saved.size) ? saved.size : 'large',
+    subs: Math.max(0, Math.floor(Number(saved.subs) || 0)),
+    table: Object.prototype.hasOwnProperty.call(TABLES, saved.table) ? saved.table : 'felt',
   };
   const S = () => SIZES[st.size];
-  const save = () => { try { store.setItem(KEY, JSON.stringify({ on: st.on, sound: st.sound, pnl: st.pnl, low: st.low, hist: st.hist, goalIdx: st.goalIdx, goalHave: st.goalHave, grail: st.grail, size: st.size })); } catch { /* ignore */ } };
+  const save = () => { try { store.setItem(KEY, JSON.stringify({ on: st.on, sound: st.sound, pnl: st.pnl, low: st.low, hist: st.hist, goalIdx: st.goalIdx, goalHave: st.goalHave, grail: st.grail, size: st.size, subs: st.subs, table: st.table })); } catch { /* ignore */ } };
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let viewers = Math.round(rnd(...SIZES[st.size].views));
   let train = { level: 0, until: 0 };
@@ -82,6 +84,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       <div class="st-item st-train"><span class="st-k">Hype train</span><b></b><span class="st-bar"><i></i></span></div>
       <div class="st-item st-goal"><span class="st-k"></span><b></b><span class="st-bar"><i></i></span></div>
       <div class="st-item st-grail"><span class="st-k">Grail hunt</span><b></b><em></em><button type="button" class="st-mini st-change">Change</button></div>
+      <div class="st-item st-subs"><span class="st-k">Subs</span><b></b><span class="st-bar"><i></i></span><em></em>
+        <label class="st-table" hidden><span>Table</span><select aria-label="Table look"></select></label></div>
     </div>
     <div class="st-poll" hidden></div>
     <div class="st-log" aria-hidden="true"></div>`;
@@ -137,10 +141,24 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     el.className = `st-msg ${cls}`;
     const color = COLORS[hash(user) % COLORS.length];
     if (!cls && user !== HOMIE.name) { recentUsers.push(user); if (recentUsers.length > 40) recentUsers.shift(); }
-    el.innerHTML = cls.includes('sys') ? `<span>${esc(text)}</span>` : `<b style="color:${color}">${esc(user)}</b> <span>${esc(text)}</span>`;
+    el.innerHTML = cls.includes('sys') ? `<span>${esc(text)}</span>` : `${tag(user)}<b style="color:${color}">${esc(user)}</b> <span>${rich(text)}</span>`;
     log.appendChild(el);
     while (log.children.length > 140) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
+  }
+  // emote words like :RipHype: show as small badges once emotes are unlocked
+  const has = (id) => UNLOCKS.some((u) => u.id === id && st.subs >= u.at);
+  const EMO = Object.keys(EMOTES);
+  function rich(text) {
+    const t = esc(text);
+    if (!has('emotes')) return t;
+    return t.replace(/:([A-Za-z]+):/g, (m, k) => (EMOTES[k] ? `<i class="emo" style="--ec:${EMOTES[k].c}" title="${k}">${EMOTES[k].g}<span>${k}</span></i>` : m));
+  }
+  // the regulars wear a star; with titles unlocked, some viewers wear a title
+  function tag(user) {
+    if (FRIENDS.includes(user)) return '<em class="st-reg" title="Regular">★</em>';
+    if (has('titles') && hash(user) % 4 === 0) return `<em class="st-title">${esc(TITLES[hash(user + 't') % TITLES.length])}</em>`;
+    return '';
   }
   // one chat message from a pool: blanks filled, sometimes dressed up, never a repeat of the last few
   function say(pool, vars = {}, opts = {}) {
@@ -159,6 +177,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     if (opts.caps && chance(0.35)) text = text.toUpperCase();
     if (opts.stretch && chance(0.3)) text = text.replace(/([AOE])\b/, '$1$1$1$1');
     if (text.length < 14 && chance(0.06)) text = `${text} ${text} ${text}`;
+    if (has('emotes') && chance(0.2)) text += ` :${pick(EMO)}:`;
     recentText.push(text.toLowerCase()); if (recentText.length > 60) recentText.shift();
     line(text, { user: speaker });
   }
@@ -186,13 +205,57 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     if (!st.on || stage.hidden) return;
     idleTimer = setTimeout(() => {
       if (!st.on || stage.hidden) return;
-      say(chance(0.45) ? () => genIdle(pick, chance) : L.idle);
+      if (chance(0.035)) remember(); else say(chance(0.45) ? () => genIdle(pick, chance) : L.idle);
       viewers = Math.max(Math.round(S().views[0] * 0.6), Math.round(viewers * rnd(0.9985, 1.002)));
       if (chance(S().idleTip)) tip(pick(TIPS.idle), Math.round(rnd(1, 10)));
       if (st.size === 'chaos' && chance(0.0015)) raid();
       idle();
     }, rnd(...S().idle) / speed());
   }
+  // a regular brings up a pull from the history: a big hit, a painful loss or a slab
+  function remember(delay = 0) {
+    setTimeout(() => {
+      if (!st.on || stage.hidden) return;
+      const m = memory();
+      const user = pick(FRIENDS);
+      if (!m) { say(L.idle, {}, { user }); return; }
+      const kinds = [];
+      if (m.good) kinds.push(() => say(L.remember, m.good, { user }));
+      if (m.bad) kinds.push(() => say(L.remBad, m.bad, { user }));
+      if (m.slab) kinds.push(() => say(L.remSlab, m.slab, { user }));
+      if (!kinds.length) { say(L.idle, {}, { user }); return; }
+      pick(kinds)();
+      if (chance(0.5)) setTimeout(() => burst(L.good.filter((t) => !/\{/.test(t)), 0.2, 2000), 1500);
+    }, delay);
+  }
+  // pretend subscribers: they come in as packs are opened, and each milestone unlocks something
+  function addSubs(n) {
+    n = Math.max(0, Math.round(n));
+    if (!n) return;
+    const before = st.subs;
+    st.subs += n;
+    if (st.on && !stage.hidden) {
+      if (n <= 2) for (let i = 0; i < n; i++) setTimeout(() => line(`${who()} subscribed`, { cls: 'sys sub' }), i * 700);
+      else line(`${n} new subs`, { cls: 'sys sub' });
+      if (chance(0.5)) burst(L.subs, 0.6, 1500);
+    }
+    for (const u of UNLOCKS) {
+      if (before < u.at && st.subs >= u.at) {
+        if (u.table) st.table = u.table;
+        setTimeout(() => {
+          applyTable();
+          if (!st.on || stage.hidden) return;
+          banner('Unlocked!', u.name, `${u.at} subs`, 'win');
+          line(`Unlocked at ${u.at} subs: ${u.note}`, { cls: 'sys tip' });
+          burst(L.unlock, 3, 2500, { unlock: u.name }, { caps: true });
+          confetti(70);
+          play('tip');
+        }, 1200);
+      }
+    }
+    save(); hud();
+  }
+  function applyTable() { stage.dataset.table = st.table; }
   // chaos only: another pretend channel sends its whole audience over
   function raid() {
     const from = makeName(pick, chance);
@@ -304,6 +367,18 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     gl.querySelector('.st-k').textContent = `Goal: ${g.name}`;
     gl.querySelector('b').textContent = `${money(Math.floor(st.goalHave), false)} of ${money(g.need, false)}`;
     gl.querySelector('i').style.width = `${Math.min(100, (st.goalHave / g.need) * 100)}%`;
+    const sb = q('.st-subs');
+    const next = UNLOCKS.find((u) => st.subs < u.at);
+    const prev = [...UNLOCKS].reverse().find((u) => st.subs >= u.at);
+    sb.querySelector('b').textContent = st.subs.toLocaleString('en-US');
+    sb.querySelector('em').textContent = next ? `next: ${next.name} at ${next.at}` : 'everything unlocked';
+    sb.querySelector('i').style.width = next ? `${Math.min(100, ((st.subs - (prev ? prev.at : 0)) / (next.at - (prev ? prev.at : 0))) * 100)}%` : '100%';
+    const tables = ['felt', ...UNLOCKS.filter((u) => u.table && st.subs >= u.at).map((u) => u.table)];
+    const tl = sb.querySelector('.st-table');
+    tl.hidden = tables.length < 2;
+    const sel = tl.querySelector('select');
+    if (sel.options.length !== tables.length) sel.innerHTML = tables.map((t) => `<option value="${t}">${esc(TABLES[t])}</option>`).join('');
+    if (document.activeElement !== sel) sel.value = st.table;
     const gr = q('.st-grail');
     if (!gr.querySelector('select')) {
       gr.querySelector('b').textContent = st.grail.name;
@@ -365,6 +440,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     banner(isGrail ? 'Grail pulled!' : 'Huge pull!', c.n, price ? money(price) : '', isGrail ? 'grail' : '');
     play(isGrail ? 'grail' : 'hit');
     viewers = Math.round(viewers * rnd(1.3, 1.6));
+    addSubs((isGrail ? 8 : 3) * Math.sqrt(S().vol) * rnd(0.7, 1.3));
     burst(L.big, isGrail ? 22 : 15, 3500, { name: c.n.toUpperCase(), price: price ? money(price) : '' }, { caps: true, stretch: true });
     if (isGrail) burst(L.grail, 10, 3000, { name: c.n.toUpperCase(), since: st.grail.since }, { caps: true });
     tips(TIPS.big, isGrail ? 4 : 2, 10, isGrail ? 200 : 100, 1100);
@@ -479,6 +555,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   q('.st-sound').addEventListener('click', () => { st.sound = !st.sound; save(); hud(); });
   q('.st-reset').addEventListener('click', () => { st.pnl = 0; st.low = 0; st.hist = [0]; q('.st-delta').textContent = ''; save(); hud(); line('P&L reset. Fresh start, chat', { cls: 'sys' }); });
   q('.st-change').addEventListener('click', pickGrail);
+  q('.st-table select').addEventListener('change', (e) => { if (TABLES[e.target.value]) { st.table = e.target.value; applyTable(); save(); line(`Table: ${TABLES[st.table]}`, { cls: 'sys' }); } });
   panel.querySelectorAll('.st-size button').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.size;
     if (k === st.size) return;
@@ -493,6 +570,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   }));
 
   function apply() {
+    applyTable();
     stage.classList.toggle('streaming', st.on);
     if (st.on) { hud(); startTicking(); idle(); } else { clearInterval(tick); clearTimeout(idleTimer); endPoll(); fx.innerHTML = ''; }
   }
@@ -516,6 +594,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (set.code === 'hml' || set.code === 'fem') homieJoy(set);
       if (chance(0.35)) homie(HOMIE.idle, rnd(1500, 4000));
       if (chance(0.3)) homieTip(rnd(5000, 9000));
+      addSubs(some(rnd(0.2, 1.2) * Math.sqrt(S().vol)));
+      if (chance(0.18)) remember(rnd(3500, 7000));
       if (kind === 'box') { burst(L.openBox, 6, 2500, { set: set.short }, { caps: true }); return; }
       board();
       setMood(2.2);
@@ -622,6 +702,63 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       burst(L.found, 8, 2500, { card: name }, { caps: true });
       confetti(30);
     },
+    // the pack went on the scale before the rip
+    weigh(w) {
+      if (!st.on || stage.hidden) return;
+      setMood(2.4, 8000);
+      burst(L.weigh, 4, 1800, { grams: w.grams.toFixed(2) });
+      const pool = { way: L.weighWay, heavy: L.weighHeavy, light: L.weighLight, normal: L.weighNormal }[w.verdict];
+      setTimeout(() => { if (st.on && !stage.hidden) burst(pool, w.verdict === 'normal' ? 3 : 6, 2200, { grams: w.grams.toFixed(2) }, { caps: w.verdict !== 'normal' }); }, 1300);
+    },
+    // a factory error came out of the pack
+    misprint(card, kind) {
+      if (!st.on || stage.hidden) return;
+      setMood(3.2, 12000);
+      flash('gold');
+      shake(false);
+      banner('Misprint!', kind.name, card.n, 'grail');
+      confetti(90);
+      play('hit');
+      addSubs(2 * Math.sqrt(S().vol));
+      burst(L.misprint, 12, 3500, { kind: kind.name.toLowerCase(), name: card.n }, { caps: true, stretch: true });
+    },
+    // the day's market headline, when a pack is opened on a news day
+    news(head) {
+      if (!st.on || stage.hidden || !head) return;
+      line(`Market news: ${head}`, { cls: 'sys' });
+      burst(L.market, 2, 2500, { head });
+    },
+    // a delivery box arrived; customs may want a fee
+    mail() { if (st.on && !stage.hidden) burst(L.mail, 5, 2500, {}, { caps: true }); },
+    customs(fee) { if (st.on && !stage.hidden) { burst(L.customs, 6, 2500, { fee: money(fee) }, { caps: true }); play('boo'); } },
+    // a small chat that lives inside a box on screen (grading, cracking, the seller's message):
+    // it runs whether or not the stream is on
+    mini(box, pool, n, ms, vars = {}, opts = {}) {
+      if (!box || !pool || !pool.length) return;
+      const count = Math.max(1, Math.round(n * rnd(0.8, 1.3)));
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          if (!box.isConnected) return;
+          let raw = '';
+          for (let k = 0; k < 6; k++) { raw = pick(pool); if (!(raw.match(/\{(\w+)\}/g) || []).some((b) => vars[b.slice(1, -1)] == null && b !== '{user}')) break; raw = ''; }
+          if (!raw) return;
+          let text = fill(raw, { user: pick(crowd), ...vars });
+          if (opts.caps && chance(0.3)) text = text.toUpperCase();
+          if (chance(0.15)) text += pick(SUFFIX);
+          const user = pick(crowd);
+          const el = document.createElement('div');
+          el.className = 'mc-msg';
+          el.innerHTML = `<b style="color:${COLORS[hash(user) % COLORS.length]}">${esc(user)}</b> <span>${rich(text)}</span>`;
+          box.appendChild(el);
+          while (box.children.length > 40) box.firstChild.remove();
+          box.scrollTop = box.scrollHeight;
+        }, i === 0 ? rnd(0, 300) : rnd(0, ms));
+      }
+    },
+    // any pool, when the stream is on screen
+    chat(pool, n, ms, vars = {}, opts = {}) { if (st.on && !stage.hidden && pool) burst(pool, n, ms, vars, opts); },
+    get subs() { return st.subs; },
+    addSubs,
     // a box's last packs opened all at once
     bulk(packs, costEach) {
       if (!packs.length) return;

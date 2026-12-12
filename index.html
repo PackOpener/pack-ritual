@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=48">
 </head>
 <body>
   <header class="top">
@@ -24,12 +24,14 @@
       <a href="#packs" data-view="packs">Packs</a>
       <a href="#binder" data-view="binder">Binder</a>
       <a href="#slabs" data-view="slabs">Slabs</a>
+      <a href="#room" data-view="room">Room</a>
       <a href="#shop" data-view="shop">Shop</a>
       <a href="#badges" data-view="badges">Badges</a>
     </nav>
     <div class="tally" id="tally" aria-live="polite"></div>
     <label class="cur-pick" title="Show prices in this currency"><span>Currency</span><select id="currency" aria-label="Currency"></select></label>
   </header>
+  <div class="ticker" aria-hidden="true"><div class="tk-track" id="tk-track"></div></div>
 
   <main>
     <section id="view-packs" class="view" aria-labelledby="packs-title">
@@ -91,6 +93,11 @@
       <div id="slabs-body"></div>
     </section>
 
+    <section id="view-room" class="view" hidden aria-labelledby="room-title">
+      <div class="binder-head"><h1 id="room-title">Your collection room</h1></div>
+      <div id="room-body"></div>
+    </section>
+
     <section id="view-shop" class="view" hidden aria-labelledby="shop-title">
       <div class="binder-head"><h1 id="shop-title">The card shop</h1></div>
       <p class="lede">Sell your duplicates across the counter to pay for more packs.</p>
@@ -104,8 +111,10 @@
   </main>
 
   <footer class="foot">
-    <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Expansion packs are drawn here, with a painting from the set in the window. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Card prices are Scryfall's TCGplayer market prices, fetched again each day; sealed product prices are dated snapshots. VHG is made up for this site. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
+    <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Expansion packs are drawn here, with a painting from the set in the window. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Card prices are Scryfall's TCGplayer market prices, fetched again each day; sealed product prices are dated snapshots. VHG, ExFed, the news ticker, the daily price swings, the shady sellers and The Binder Report are made up for this site. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
   </footer>
+
+  <div class="dm" id="dm" hidden></div>
 
   <!-- Opening stage -->
   <div class="stage" id="stage" hidden role="dialog" aria-modal="true" aria-label="Opening a pack">
@@ -147,6 +156,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=47"></script>
+  <script type="module" src="js/app.js?v=48"></script>
 </body>
 </html>
