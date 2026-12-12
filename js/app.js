@@ -4,8 +4,8 @@ import {
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   buildBox, openBox, addBoxPack, packSize, adjustEuroPrices, bankBalance, buylistPrice, sellCopies,
   VHG, slabValue, slabBuyPrice, sendToVHG, sellSlab, SLAB_BOX, BADGES, awardBadges,
-} from './core.js?v=42';
-import { createStream } from './stream.js?v=42';
+} from './core.js?v=43';
+import { createStream } from './stream.js?v=43';
 
 {
   // ---------- small helpers ----------
@@ -270,7 +270,7 @@ import { createStream } from './stream.js?v=42';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=42` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=43` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
