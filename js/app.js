@@ -3,8 +3,8 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=34';
-import { createStream } from './stream.js?v=34';
+} from './core.js?v=35';
+import { createStream } from './stream.js?v=35';
 
 {
   // ---------- small helpers ----------

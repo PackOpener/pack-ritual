@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=34';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=35';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // chat runs ten times busier than a quiet stream: every reaction is this many messages
@@ -123,7 +123,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     const el = document.createElement('div');
     el.className = `st-msg ${cls}`;
     const color = COLORS[hash(user) % COLORS.length];
-    if (!cls) { recentUsers.push(user); if (recentUsers.length > 40) recentUsers.shift(); }
+    if (!cls && user !== HOMIE.name) { recentUsers.push(user); if (recentUsers.length > 40) recentUsers.shift(); }
     el.innerHTML = cls.includes('sys') ? `<span>${esc(text)}</span>` : `<b style="color:${color}">${esc(user)}</b> <span>${esc(text)}</span>`;
     log.appendChild(el);
     while (log.children.length > 140) log.firstChild.remove();
