@@ -6,8 +6,8 @@ import {
   VHG, slabValue, slabBuyPrice, sendToVHG, sellSlab, SLAB_BOX, BADGES, awardBadges,
   CURRENCIES, RATES_FALLBACK, setCurrency, currency, currencyForLocale, rateNote, PRICE_REF_NOTE, EURO_SCALE_CAP,
   SHOP, setShopPercent, rollResealed, buildJunk, addResealed, refundResealed, badgeText, RULEBOOK,
-} from './core.js?v=45';
-import { createStream } from './stream.js?v=45';
+} from './core.js?v=46';
+import { createStream } from './stream.js?v=46';
 
 {
   // ---------- small helpers ----------
@@ -345,7 +345,7 @@ import { createStream } from './stream.js?v=45';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=45` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=46` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -1180,20 +1180,99 @@ import { createStream } from './stream.js?v=45';
       <p>Looking at your ${esc(card.n)}…</p>
       <div class="progress"><i class="vhg-bar"></i></div>
       <p class="vhg-step" id="vhg-step">${GRADE_STEPS[0]}</p>
+      <div class="exfed" id="exfed" hidden></div>
     </div>`;
-    GRADE_STEPS.forEach((t, i) => setTimeout(() => { const el = token === gradeToken && $('#vhg-step'); if (el) el.textContent = t; }, i * 620));
-    setTimeout(() => {
-      if (token !== gradeToken || zoom.hidden) return;
-      showSlabResult(slab, card, set);
-      checkBadges();
-    }, GRADE_STEPS.length * 620 + 250);
+    // now and then the courier "loses" the card on the way; it always turns up
+    const lost = forceLost === null ? Math.random() < 1 / LOST_ODDS : forceLost;
+    const lostAt = 1 + Math.floor(Math.random() * 3);
+    const alive = () => token === gradeToken && !zoom.hidden;
+    let i = 1;
+    let scared = false;
+    const tick = () => {
+      if (!alive()) return;
+      if (lost && !scared && i === lostAt) { scared = true; exFedLost(card, alive, tick); return; }
+      if (i < GRADE_STEPS.length) { $('#vhg-step').textContent = GRADE_STEPS[i++]; setTimeout(tick, 620); return; }
+      setTimeout(() => {
+        if (!alive()) return;
+        showSlabResult(slab, card, set);
+        checkBadges();
+      }, 250);
+    };
+    setTimeout(tick, 620);
+  }
+  const LOST_ODDS = 15;
+  let forceLost = null;
+  function exFedLost(card, alive, resume) {
+    const wait = $('.vhg-wait');
+    const box = $('#exfed');
+    if (!wait || !box) { resume(); return; }
+    wait.classList.add('paused');
+    $('#vhg-step').textContent = 'Out for delivery to the grading room';
+    box.innerHTML = `<div class="exfed-card" role="alertdialog" aria-modal="false" aria-labelledby="exfed-h" aria-describedby="exfed-p">
+      <div class="exfed-logo" aria-hidden="true"><b>Ex</b><i>Fed</i></div>
+      <h3 id="exfed-h">Sorry, ExFed lost it!</h3>
+      <p id="exfed-p">Your ${esc(card.n)} fell off the truck somewhere between here and the grading room. We are very sorry for your loss.</p>
+      <button type="button" class="primary" id="exfed-ok">OK</button>
+    </div>`;
+    box.hidden = false;
+    stream.lost(card.n);
+    const ok = $('#exfed-ok');
+    ok.focus({ preventScroll: true });
+    ok.addEventListener('click', () => {
+      if (!alive()) return;
+      box.innerHTML = `<div class="exfed-card found" role="status">
+        <div class="exfed-logo" aria-hidden="true"><b>Ex</b><i>Fed</i></div>
+        <h3>Just kidding!</h3>
+        <p>It was under the driver's seat the whole time. Your ${esc(card.n)} is back on its way to be graded.</p>
+      </div>`;
+      stream.found(card.n);
+      setTimeout(() => {
+        if (!alive()) return;
+        box.hidden = true;
+        box.innerHTML = '';
+        wait.classList.remove('paused');
+        resume();
+      }, 1800);
+    }, { once: true });
   }
   function gradeClass(g) { return g === 10 ? 'gem' : g >= 8 ? 'high' : g <= 3 ? 'low' : 'mid'; }
+  // the short grade words printed on a slab label
+  const GRADE_WORD = ['POOR', 'GOOD', 'VG', 'VG-EX', 'EX', 'EX-MT', 'NM', 'NM-MT', 'MINT', 'GEM MT'];
+  // a made-up barcode that is always the same for the same certificate number
+  function barcodeSVG(id) {
+    let h = 2166136261;
+    for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    let x = 0; let bars = '';
+    for (let k = 0; k < 34; k++) {
+      h = Math.imul(h ^ (h >>> 13), 1103515245) + 12345 >>> 0;
+      const w = 1 + (h % 3); const gap = 1 + ((h >>> 5) % 2);
+      bars += `<rect x="${x}" y="0" width="${w}" height="10"/>`;
+      x += w + gap;
+    }
+    return `<svg class="lb-bar" viewBox="0 0 ${x} 10" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+  }
   function slabHTML(sl, card, set, big = false) {
     return `<div class="slab ${gradeClass(sl.g)}${big ? ' big' : ''}">
-      <div class="slab-label">
-        <div class="sl-l"><b>VHG</b><span class="sl-n">${esc(card.n)}</span><small>${esc(set.short)} ${set.year} · #${esc(sl.id)}</small></div>
-        <div class="sl-g"><b>${sl.g}</b><span>${esc(VHG.label[sl.g - 1])}</span></div>
+      <div class="slab-head">
+        <div class="slab-label">
+          <div class="lb-main">
+            <div class="lb-l">
+              <span class="lb-set">${set.year} Magic ${esc(set.short)}</span>
+              <span class="sl-n">${esc(card.n)}</span>
+              <span class="lb-var">${esc(card.r)}${card.a ? ` · ${esc(card.a)}` : ''}</span>
+            </div>
+            <div class="lb-r">
+              <span class="lb-num">#${esc(card.cn)}</span>
+              <span class="lb-word">${GRADE_WORD[sl.g - 1]}</span>
+              <span class="sl-g"><b>${sl.g}</b></span>
+            </div>
+          </div>
+          <div class="lb-foot">
+            ${barcodeSVG(sl.id)}
+            <span class="lb-cert">${esc(sl.id)}</span>
+            <span class="lb-logo">VHG<small>Very Honest Grading</small></span>
+          </div>
+        </div>
       </div>
       <div class="slab-well"><div class="card r-${card.r}${bk(card)}"><img src="${esc(imageUrl(card, big ? 'large' : 'normal'))}" alt="${esc(card.n)}" draggable="false" loading="lazy" decoding="async"></div></div>
     </div>`;
@@ -1872,5 +1951,5 @@ import { createStream } from './stream.js?v=45';
   })();
 
   // Expose a tiny hook for automated tests.
-  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, applyCurrency };
+  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency };
 }

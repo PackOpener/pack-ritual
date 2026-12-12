@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=45';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=46';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -608,6 +608,19 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       burst(L.refund, 5, 2500, { amount: money(amount) }, { caps: true });
       banner('Refund', `+${money(amount)}`, 'from the shop', 'win');
       confetti(40);
+    },
+    // a card on its way to grading goes "missing" (it is a joke), then turns up
+    lost(name) {
+      if (!st.on || stage.hidden) return;
+      setMood(3, 9000);
+      shake(true);
+      play('boo');
+      burst(L.lost, 12, 3500, { card: name }, { caps: true, stretch: true });
+    },
+    found(name) {
+      if (!st.on || stage.hidden) return;
+      burst(L.found, 8, 2500, { card: name }, { caps: true });
+      confetti(30);
     },
     // a box's last packs opened all at once
     bulk(packs, costEach) {

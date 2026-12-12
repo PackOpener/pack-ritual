@@ -1671,6 +1671,52 @@ L.refund = lines(`
   that shop is legit
   back to ripping
 `);
+L.lost = lines(`
+  NOOOO
+  EXFED LOST IT??
+  not the card
+  the truck ate it
+  somebody check the depot
+  that card was in the slab line
+  call ExFed right now
+  i am filing a claim on your behalf
+  the card is gone. the card is GONE
+  shipping insurance?? tell me there was insurance
+  checking the tracking page… it says "vibes"
+  F in the chat
+  F
+  F F F
+  we will never financially recover
+  RIP {card}
+  {card} is on a beach somewhere now
+  this is the worst stream ever (i am staying)
+  ExFed strikes again
+  i have seen this before. it ends in tears
+  the delivery driver is a {card} collector now
+  wait wait wait
+  please be a joke
+  how do you lose a card
+  my heart cannot take this
+  it was in the box!! i saw the box!!
+`);
+L.found = lines(`
+  JUST KIDDING??
+  i aged ten years
+  ExFed you menace
+  that was cruel and i loved it
+  {card} is safe!!
+  i was already writing the eulogy
+  never scare me like that again
+  ok i am breathing now
+  the prank got me
+  LMAO they got us
+  it was under the seat the whole time
+  W ExFed (barely)
+  my F was premature
+  taking back my F
+  phew
+  back to grading
+`);
 L.grailPick = ['good luck', 'it is in the next pack', 'manifesting', 'the hunt begins', 'great choice', 'bold pick', 'ambitious', 'we believe', 'that is a dream card', 'that is the one', 'locking it in', 'the hunt is on'];
 
 export const TIPS = {
