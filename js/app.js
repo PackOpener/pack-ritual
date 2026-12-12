@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=49';
-import { createStream } from './stream.js?v=49';
-import { L, TICKER, GUIDE } from './chatlines.js?v=49';
+} from './core.js?v=50';
+import { createStream } from './stream.js?v=50';
+import { L, TICKER, GUIDE } from './chatlines.js?v=50';
 
 {
   // ---------- small helpers ----------
@@ -351,7 +351,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=49';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=49` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=50` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -2028,7 +2028,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=49';
       return `<a class="spine" href="#binder" data-binder="${s.code}" style="--sp:${SPINE[s.code] || '#333'};--w:${w}px" title="${esc(s.name)}: ${p.owned} of ${p.total}">
         <span class="sp-name">${esc(s.short)}</span><span class="sp-pc">${pc}%</span><i style="height:${pc}%"></i></a>`;
     }).join('');
-    const boxes = SETS.filter((s) => (col.boxes || {})[s.code]).map((s) => `<span class="rm-box" title="${esc(s.name)} booster box"><b>${esc(s.short)}</b><small>× ${col.boxes[s.code]}</small></span>`).join('');
+    const boxes = SETS.filter((s) => (col.boxes || {})[s.code]).map((s) => `<span class="rm-box${s.light ? ' light' : ''}" style="${rmBoxTint(s)}" title="${esc(s.name)} booster box"><b>${esc(s.short)}</b><small>× ${col.boxes[s.code]}</small></span>`).join('');
     const slabBoxes = Math.ceil(col.slabs.length / SLAB_BOX);
     const wrappers = col.opened + deckCount();
     const pile = Math.min(60, Math.round(Math.sqrt(wrappers) * 3));
@@ -2118,13 +2118,19 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=49';
       for (const c of cards) {
         if (typeof c.b !== 'number' || c.b < 20 || c.r !== 'rare') continue;
         const at = (d) => { const n = marketNews(d); return setMood(code, d) * (n && n.test(c, code) ? n.mult : 1); };
-        rows.push({ c, code, ch: at(day) / at(day - 30) - 1 });
+        // each card drifts a little on its own, so a set's cards don't all move by the same amount
+        let hsh = issue;
+        for (let i = 0; i < c.n.length; i++) hsh = (hsh * 31 + c.n.charCodeAt(i)) >>> 0;
+        const own = (makeRng(hsh)() - 0.5) * 0.14;
+        rows.push({ c, code, ch: (at(day) / at(day - 30)) * (1 + own) - 1 });
       }
     }
     rows.sort((a, b) => b.ch - a.ch);
     const seen = new Set();
     const uniq = rows.filter((r) => !seen.has(r.c.n) && seen.add(r.c.n));
-    const hot = uniq.slice(0, 5), cold = uniq.slice(-5).reverse();
+    // at most two cards from one set in each list
+    const spread = (list) => { const per = {}; return list.filter((r) => (per[r.code] = (per[r.code] || 0) + 1) <= 2).slice(0, 5); };
+    const hot = spread(uniq.filter((r) => r.ch > 0)), cold = spread(uniq.filter((r) => r.ch < 0).reverse());
     const mover = (r) => `<li><b>${esc(r.c.n)}</b><span>${esc(setByCode(r.code).short)}</span><span class="${r.ch >= 0 ? 'up' : 'down'}">${pct(r.ch)}</span><span>${money(r.c.p)}</span></li>`;
     // letters and roasts, built from the collection
     const h = col.history || [];
@@ -2494,3 +2500,8 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=49';
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
     shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom };
 }
+function rmBoxTint(s) {
+  const bg = s.bg || (s.code === 'rev' || s.code === '3ed' ? ['#c99a3e', '#8a6420'] : ['#8a4f2e', '#5a2f18']);
+  return `background:linear-gradient(160deg,${bg[0]},${bg[1]});color:${s.ink || '#f6ead0'}`;
+}
+
