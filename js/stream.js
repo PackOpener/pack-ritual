@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=51';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=52';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
