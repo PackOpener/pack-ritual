@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=40';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=41';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -145,6 +145,9 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   // one chat message from a pool: blanks filled, sometimes dressed up, never a repeat of the last few
   function say(pool, vars = {}, opts = {}) {
     let text = '';
+    const speaker = opts.user || who();
+    const others = (recentUsers.length ? recentUsers : crowd).filter((u) => u !== speaker);
+    vars = { user: pick(others.length ? others : crowd), ...vars };
     for (let tries = 0; tries < 4; tries++) {
       const raw = typeof pool === 'function' ? pool() : pick(pool);
       text = fill(raw, ctx(vars));
@@ -157,7 +160,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     if (opts.stretch && chance(0.3)) text = text.replace(/([AOE])\b/, '$1$1$1$1');
     if (text.length < 14 && chance(0.06)) text = `${text} ${text} ${text}`;
     recentText.push(text.toLowerCase()); if (recentText.length > 60) recentText.shift();
-    line(text, opts.user ? { user: opts.user } : {});
+    line(text, { user: speaker });
   }
   // a run of messages spread over a few seconds, like a chat catching up
   function burst(pool, n, ms, vars = {}, opts = {}) {

@@ -49,7 +49,7 @@ export const L = {
     clocked out early for this
   `),
   idle: lines(`
-    rip it already
+    chat is lively today
     chat is this real
     hydrate
     the smell of 1993 cardboard
