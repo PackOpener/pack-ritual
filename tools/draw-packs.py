@@ -77,7 +77,7 @@ def draw(code, c):
     if c.get('homelands'):
         parts.append(f'<rect width="{W}" height="{H}" fill="#9fd07a" filter="url(#leaf)" clip-path="url(#oc)" opacity=".75"/>')
     # the Magic name
-    parts.append(text(320, 330, 'MAGIC', 104, c['logo'], c['logo_s'], 6, '900', ls=2))
+    parts.append(text(320, 328, 'MAGIC', 90, c['logo'], c['logo_s'], 6, '900', ls=2))
     parts.append(text(372, 372, 'The Gathering', 30, c['logo'], c['logo_s'], 3, '700', italic=True))
     if c.get('homelands'):
         parts.append(text(320, 560, c['name'], 70, c['name_c'], '#1b3318', 5, '900', ls=1))
