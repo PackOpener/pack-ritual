@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <header class="top">
@@ -88,7 +88,10 @@
   <!-- Opening stage -->
   <div class="stage" id="stage" hidden role="dialog" aria-modal="true" aria-label="Opening a pack">
     <button class="stage-close" type="button" id="stage-close" aria-label="Close">×</button>
-    <label class="switch stage-switch"><input type="checkbox" id="value-toggle"><span class="knob" aria-hidden="true"></span>Track value</label>
+    <div class="stage-tools">
+      <label class="switch stage-switch"><input type="checkbox" id="value-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Track value</span><span class="lbl-s">Value</span></label>
+      <label class="switch stage-switch"><input type="checkbox" id="stream-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Streamer mode</span><span class="lbl-s">Stream</span></label>
+    </div>
     <div class="value-bar" id="value-bar" hidden aria-live="polite"></div>
     <div class="stage-inner" id="stage-inner"></div>
   </div>
@@ -122,6 +125,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=28"></script>
+  <script type="module" src="js/app.js?v=29"></script>
 </body>
 </html>

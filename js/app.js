@@ -3,7 +3,8 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=28';
+} from './core.js?v=29';
+import { createStream } from './stream.js?v=29';
 
 {
   // ---------- small helpers ----------
@@ -411,6 +412,26 @@ import {
     const d = new Date(iso + 'T12:00:00Z');
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   }
+  // ---------- Streamer mode ----------
+  const costOf = (r) => (r.box ? r.set.boxSealed.usd / BOX_PACKS : product(r).usd);
+  const stream = createStream({
+    stage, inner, store, money, esc, isBasicLand,
+    valueOf: (c) => (typeof c.p === 'number' ? c.p : 0),
+    // the rares of the set on screen, dearest first, to pick a grail from
+    rares: async () => {
+      if (!run) return [];
+      const cards = await loadSet(run.set.code);
+      const seen = new Set();
+      return cards.filter((c) => c.r === 'rare' && !isBasicLand(c)).sort((a, b) => (b.p || 0) - (a.p || 0))
+        .map((c) => c.n).filter((n) => !seen.has(n) && seen.add(n));
+    },
+    // the chat poll voted to open another: press the button that does it
+    onMore: () => { const b = $('#again') || $('#box-next'); if (b) b.click(); },
+  });
+  const streamToggle = $('#stream-toggle');
+  streamToggle.checked = stream.on;
+  streamToggle.addEventListener('change', () => stream.setOn(streamToggle.checked));
+
   valueToggle.addEventListener('change', () => {
     prefs.packValue = valueToggle.checked;
     savePrefs();
@@ -449,6 +470,8 @@ import {
         <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
     bindTear(r);
     updateValueBar(r);
+    stream.visible();
+    stream.opening({ set, kind: r.box ? 'boxpack' : r.kind, cost: costOf(r) });
     $('#stage-close').focus({ preventScroll: true });
     prepare(r);
   }
@@ -464,6 +487,7 @@ import {
     else if (run && run.kind === 'box') finishBox(run);
     run = null;
     updateValueBar(null);
+    stream.close();
     stage.hidden = true;
     inner.innerHTML = '';
     document.body.classList.remove('locked');
@@ -574,6 +598,7 @@ import {
     if (label) label.classList.add('fade');
     untilt(packEl);
     packEl.classList.add('torn');
+    stream.ripped();
     const btn = $('#btn-tear');
     if (btn) btn.hidden = true;
     $('#hint').textContent = '';
@@ -697,6 +722,7 @@ import {
     $('#card-info').innerHTML = c.rulebook
       ? `<div class="name">The rulebook</div><div class="chips"><span class="chip">${r.set.rulebook.pages ? `${r.set.rulebook.pages} pages` : 'tucked in the middle'}</span></div>`
       : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
+    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx]); }
     if (r.idx === r.seq.length - 1) $('#btn-skip').textContent = r.kind === 'starter' ? 'See the whole deck' : 'See the whole pack';
     updateValueBar(r);
   }
@@ -771,6 +797,10 @@ import {
     r.els = null;
     r.phase = 'summary';
     updateValueBar(r);
+    if (!r.summed) {
+      r.summed = true;
+      stream.done({ cards: cardsOnly(r.pack), unseen: r.seq.slice((r.said ?? -1) + 1), cost: costOf(r) });
+    }
     const starter = r.kind === 'starter';
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
     const p = progressFor(r.set.code);
@@ -831,6 +861,7 @@ import {
   }
 
   function openRest(b) {
+    stream.bulk(b.packs.filter((_, i) => !b.done[i]), b.set.boxSealed.usd / BOX_PACKS);
     b.packs.forEach((pack, i) => {
       if (b.done[i]) return;
       for (const id of addBoxPack(col, pack)) b.fresh.add(id);
