@@ -1462,7 +1462,9 @@ import { createStream } from './stream.js?v=42';
   let view = 'packs';
   function route() {
     const h = location.hash.slice(1);
+    const was = view;
     view = VIEWS.includes(h) ? h : 'packs';
+    if (was !== view && document.documentElement.scrollTop > 0) document.documentElement.scrollTop = 0;
     for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
     $$('.tabs a').forEach((a) => {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1478,7 +1480,8 @@ import { createStream } from './stream.js?v=42';
   function onSetLoaded(code) {
     updateShelfMeta();
     // drawn packs on the shelf take their painting from the loaded card list
-    if (setByCode(code).drawn && view === 'packs') renderShelf();
+    const ds = setByCode(code);
+    if (ds.drawn) for (const img of $$(`.pack[data-set="${code}"] .pk-art`)) img.src = artUrl(ds, ds.art);
     if (view === 'binder') renderBinder();
     else if (view === 'slabs') renderSlabs();
     else if (view === 'shop') renderShop();

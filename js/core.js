@@ -607,7 +607,7 @@ export function slabValue(card, grade) {
   return Math.round(card.p * VHG.mult[grade - 1] * 100) / 100;
 }
 // What the shop pays for a slab: 80% of its graded value.
-export const slabBuyPrice = (card, grade) => Math.round(slabValue(card, grade) * 0.8 * 100) / 100;
+export const slabBuyPrice = (card, grade) => Math.max(1, Math.round(slabValue(card, grade) * 0.8 * 100) / 100);
 // Takes one copy out of the binder, charges the fee and returns the slab, or null.
 export function sendToVHG(col, card, setCode, rng = Math.random, now = Date.now()) {
   if (!(col.cards[card.id] > 0)) return null;

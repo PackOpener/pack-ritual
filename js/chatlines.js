@@ -1398,10 +1398,10 @@ export const L = {
     GOAL MET
     we did it chat
     goal smashed
-    chat funded the {goal}
+    chat funded {goal}
     {goal} secured
     {goal} unlocked
-    the {goal} is ours
+    {goal} is ours, thanks chat
     goal complete
     GOAL COMPLETE
     chat delivered
