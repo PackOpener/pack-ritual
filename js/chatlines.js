@@ -1592,6 +1592,85 @@ L.rareHit = lines(`
   that is the rare? ok ok
   {name} it is
 `);
+// a pack or deck turns out to have been resealed with junk inside
+L.resealed = lines(`
+  RESEALED
+  RESEALED PACK
+  that is not {set}
+  that card is from like 2025
+  that is a TOKEN
+  a token? in a {set} pack??
+  wait those are not {set} cards
+  somebody got to that pack first
+  the wrapper was too shiny, I knew it
+  I said the crimp looked weird
+  that pack has been opened before
+  the old switcheroo
+  pack was searched and resealed, classic
+  they took the good stuff and left us bulk
+  oh no, oh no no no
+  this is a crime scene
+  call the card shop
+  get the receipt out
+  refund refund refund
+  REFUND
+  you can get your money back on that, right?
+  this is why you buy from a real shop
+  modern bulk in a {set} wrapper, incredible
+  whoever did this owes us an apology
+  the glue on that wrapper, chat
+  chat, we got scammed
+  RIP the pack
+  I have never seen this live
+  clip it, this is history
+  the junk tour begins
+  basic lands from the future
+  I hate this and I love it
+  honestly funniest thing to happen on stream
+  F
+  F in the chat
+  ok that is actually hilarious
+  not the resealed pack
+  a pack of pure disappointment
+  how did they even get it sealed again
+  ziplock and a lighter, I bet
+  pack weight checkers in shambles
+  somebody weighed this one and kept the rare
+  the rare is in someone else's binder now
+  we were robbed in broad daylight
+  that is a crime against cardboard
+`);
+L.junk = lines(`
+  {name}? from {set}?
+  {name} lol
+  another one
+  more junk
+  {name} has never been in a {set} pack
+  that card is younger than me
+  {name}, from the future
+  bulk bin special
+  this is a dollar box pack
+  {name} worth nothing
+  keep going I guess
+  junk, junk and more junk
+  the junk keeps coming
+  how many tokens can one pack hold
+`);
+L.refund = lines(`
+  money back! {amount}
+  REFUND SECURED
+  the shop paid up, {amount}
+  justice
+  W shop
+  good shop, honest shop
+  {amount} back in the bank
+  we are whole again
+  never forget the resealed pack
+  receipts matter, chat
+  refund W
+  that shop is legit
+  back to ripping
+`);
 L.grailPick = ['good luck', 'it is in the next pack', 'manifesting', 'the hunt begins', 'great choice', 'bold pick', 'ambitious', 'we believe', 'that is a dream card', 'that is the one', 'locking it in', 'the hunt is on'];
 
 export const TIPS = {
@@ -1736,7 +1815,7 @@ export const HOMIE = {
     Homelands when
     Fallen Empires when
     any Homelands in the back room?
-    I will tip $1000 for a Homelands pack (I will not)
+    I would tip my whole wallet for a Homelands pack (I would not)
     real collectors open Fallen Empires
     Homelands is the true power set
     have you read the Homelands flavor text? cinema

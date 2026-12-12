@@ -5,19 +5,19 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=43', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=44', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=43', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=44', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=43', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=44', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=43', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=44', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
   // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
@@ -122,6 +122,19 @@ export const RARITY_ORDER = { rare: 0, uncommon: 1, common: 2 };
 // Those use this rate (European Central Bank, via Frankfurter, Dec 10, 2026).
 export const EUR_USD = { rate: 1.0855, on: '2026-12-10' };
 
+// A few cards trade so rarely that a market price swings with every sale, and Scryfall's
+// figure for them is either missing (only a euro price) or a TCGplayer listing price well
+// above what copies sell for. These use a fixed price from recent sales instead, dated.
+export const PRICE_REF = {
+  'b0faa7f2-b547-42c4-a810-839da50dadfe': { usd: 33261, name: 'Alpha Black Lotus' },
+  'b3a69a1c-c80f-4413-a6fd-ae54cabbce28': { usd: 24477, name: 'Beta Black Lotus' },
+  '4a2e428c-dd25-484c-bbc8-2d6ce10ef42c': { usd: 12598, name: 'Unlimited Black Lotus' },
+};
+export const PRICE_REF_NOTE = { src: 'PriceCharting ungraded price, from eBay and auction sales', on: '2026-12-03' };
+// Euro-only prices are scaled up to US levels only on their first $1,000: for cards worth
+// more, the euro price converted as it is already matches US sales.
+export const EURO_SCALE_CAP = 1000;
+
 export const SEALED_NOTE = 'Sealed pack values are snapshots and do not update by themselves.';
 
 // Keep only what the app needs from a Scryfall card object.
@@ -168,7 +181,12 @@ export function adjustEuroPrices(cards) {
     k = ratios.length % 2 ? ratios[m] : (ratios[m - 1] + ratios[m]) / 2;
     k = Math.min(1.6, Math.max(0.8, Math.round(k * 100) / 100));
   }
-  const out = cards.map((c) => (c.pe && c.eu > 0 ? { ...c, p: Math.round(c.eu * EUR_USD.rate * k * 100) / 100 } : c));
+  const scale = (base) => Math.min(base, EURO_SCALE_CAP) * k + Math.max(0, base - EURO_SCALE_CAP);
+  const out = cards.map((c) => {
+    const ref = PRICE_REF[c.id];
+    if (ref) { const { pe, ...rest } = c; return { ...rest, p: ref.usd, ref: true }; }
+    return c.pe && c.eu > 0 ? { ...c, p: Math.round(scale(c.eu * EUR_USD.rate) * 100) / 100 } : c;
+  });
   return { cards: out, k };
 }
 
@@ -199,8 +217,64 @@ export function collectionValue(col, cards) {
   return { total: Math.round(total * 100) / 100, unpriced, copies };
 }
 
-export function money(v, cents = v < 100) {
-  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+// ---- Currency ----------------------------------------------------------------
+// Every price is kept in US dollars. money() shows it in the currency picked, converted
+// at the day's rate. The rates come from the European Central Bank (via Frankfurter);
+// this table is used when they can't be fetched.
+export const RATES_FALLBACK = {
+  on: '2026-12-11', src: 'European Central Bank',
+  rates: { AUD: 1.5306, BRL: 5.7373, CAD: 1.4348, CHF: 0.85924, CNY: 6.6806, CZK: 22.639, DKK: 6.9086, EUR: 0.92421, GBP: 0.77177, HKD: 7.8328, HUF: 340.51, IDR: 18391, ILS: 3.3212, INR: 92.42, ISK: 126.43, JPY: 161.2, KRW: 1325.5, MXN: 19.9094, MYR: 4.173, NOK: 9.9131, NZD: 1.8544, PHP: 64.041, PLN: 4.1289, RON: 4.9437, SEK: 10.4238, SGD: 1.2961, THB: 33.96, TRY: 51.207, ZAR: 17.473 },
+};
+export const CURRENCIES = [
+  ['USD', 'US dollar'], ['CAD', 'Canadian dollar'], ['EUR', 'Euro'], ['GBP', 'British pound'], ['AUD', 'Australian dollar'],
+  ['NZD', 'New Zealand dollar'], ['JPY', 'Japanese yen'], ['KRW', 'South Korean won'], ['CNY', 'Chinese yuan'], ['HKD', 'Hong Kong dollar'],
+  ['SGD', 'Singapore dollar'], ['INR', 'Indian rupee'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso'], ['ZAR', 'South African rand'],
+  ['CHF', 'Swiss franc'], ['SEK', 'Swedish krona'], ['NOK', 'Norwegian krone'], ['DKK', 'Danish krone'], ['PLN', 'Polish zloty'],
+  ['CZK', 'Czech koruna'], ['HUF', 'Hungarian forint'], ['RON', 'Romanian leu'], ['TRY', 'Turkish lira'], ['ILS', 'Israeli shekel'],
+  ['ISK', 'Icelandic krona'], ['IDR', 'Indonesian rupiah'], ['MYR', 'Malaysian ringgit'], ['PHP', 'Philippine peso'], ['THB', 'Thai baht'],
+];
+const NO_CENTS = new Set(['JPY', 'KRW', 'HUF', 'ISK', 'IDR']);
+const EURO_LANDS = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ');
+const REGION_CUR = { US: 'USD', CA: 'CAD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', JP: 'JPY', KR: 'KRW', CN: 'CNY', HK: 'HKD', SG: 'SGD', IN: 'INR', BR: 'BRL', MX: 'MXN', ZA: 'ZAR', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', TR: 'TRY', IL: 'ILS', IS: 'ISK', ID: 'IDR', MY: 'MYR', PH: 'PHP', TH: 'THB' };
+// The currency for a browser language like "en-CA" or "fr-FR"; US dollars when unsure.
+export function currencyForLocale(lang) {
+  const m = /[-_]([A-Za-z]{2})\b/.exec(String(lang || ''));
+  const region = m ? m[1].toUpperCase() : '';
+  if (EURO_LANDS.includes(region)) return 'EUR';
+  return REGION_CUR[region] || 'USD';
+}
+const CUR = { code: 'USD', rate: 1, on: '', src: '' };
+export const currency = () => ({ ...CUR });
+// Picks the currency to show, with its rate against one US dollar. Unknown codes fall back to USD.
+export function setCurrency(code, rates = RATES_FALLBACK) {
+  const r = rates && rates.rates ? Number(rates.rates[code]) : NaN;
+  if (code !== 'USD' && !(r > 0)) { Object.assign(CUR, { code: 'USD', rate: 1, on: '', src: '' }); return false; }
+  Object.assign(CUR, code === 'USD' ? { code, rate: 1, on: rates.on || '', src: rates.src || '' } : { code, rate: r, on: rates.on || '', src: rates.src || '' });
+  return true;
+}
+const fmtCache = new Map();
+function fmt(code, dec) {
+  const k = code + dec;
+  if (!fmtCache.has(k)) fmtCache.set(k, new Intl.NumberFormat('en-US', { style: 'currency', currency: code, minimumFractionDigits: dec, maximumFractionDigits: dec }));
+  return fmtCache.get(k);
+}
+// A US dollar amount as text in the chosen currency: "$12.50", "CA$17.93", "€11.55", "¥2,015".
+export function money(v, cents) {
+  if (CUR.code === 'USD') {
+    if (cents === undefined) cents = v < 100;
+    return '$' + v.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  }
+  const x = v * CUR.rate;
+  if (cents === undefined) cents = Math.abs(x) < 100;
+  const dec = cents && !NO_CENTS.has(CUR.code) ? 2 : 0;
+  return (x < 0 ? '-' : '') + fmt(CUR.code, dec).format(Math.abs(x));
+}
+// A line saying which currency prices are shown in and at what rate, or '' for US dollars.
+export function rateNote() {
+  if (CUR.code === 'USD') return '';
+  const r = CUR.rate >= 100 ? CUR.rate.toFixed(0) : CUR.rate >= 10 ? CUR.rate.toFixed(2) : CUR.rate.toFixed(4);
+  const d = CUR.on ? new Date(CUR.on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
+  return `Shown in ${CUR.code} at 1 USD = ${r} ${CUR.code}${CUR.src ? `, ${CUR.src} rate` : ''}${d ? ` for ${d}` : ''}.`;
 }
 
 // Scryfall image URLs differ only by the size folder, so one URL gives the others.
@@ -377,7 +451,7 @@ export function buildBox(cards, setCode, rng = Math.random) {
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {} };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0 };
 }
 
 export function sanitizeCollection(raw) {
@@ -420,6 +494,13 @@ export function sanitizeCollection(raw) {
       const g = Math.floor(Number(sl.g));
       if (!/^[0-9a-f-]{36}$/i.test(String(sl.c)) || !setByCode(sl.s) || !(g >= 1 && g <= 10)) continue;
       col.slabs.push({ id: String(sl.id).replace(/[^0-9A-Z]/gi, '').slice(0, 16) || 'X', c: String(sl.c), s: sl.s, g, at: Number(sl.at) || 0, fee: num(sl.fee) });
+    }
+  }
+  col.refunds = num(raw.refunds);
+  if (Array.isArray(raw.reseals)) {
+    for (const x of raw.reseals.slice(0, 2000)) {
+      if (!x || typeof x !== 'object' || !setByCode(x.s) || !['pack', 'starter'].includes(x.k)) continue;
+      col.reseals.push({ s: x.s, k: x.k, at: Number(x.at) || 0, cost: num(x.cost), back: !!x.back });
     }
   }
   if (raw.badges && typeof raw.badges === 'object') {
@@ -485,6 +566,46 @@ function addCards(col, cards) {
   return fresh;
 }
 
+// ---- Resealed packs --------------------------------------------------------
+// Now and then a loose pack or a starter deck turns out to have been opened and sealed
+// again, with junk inside in place of the real cards. Packs out of a sealed booster box
+// never are. The shop refunds what it cost.
+export const RESEAL = { odds: 100 }; // one in 100
+export const rollResealed = (kind, rng = Math.random) => (kind === 'pack' || kind === 'starter') && rng() < 1 / RESEAL.odds;
+// Fills a resealed product: count cards from the junk pile (modern bulk, tokens and basic
+// lands from other sets), padded with the set's own basic lands when the pile runs short.
+export function buildJunk(junk, lands, count, rng = Math.random) {
+  const pile = junk && junk.length ? junk : lands;
+  const out = [];
+  const left = [...(pile || [])];
+  for (let i = 0; i < count; i++) {
+    if (!left.length) left.push(...(lands && lands.length ? lands : pile || []));
+    if (!left.length) break;
+    const k = Math.floor(rng() * left.length);
+    out.push({ ...left[k], slot: 'common', r: 'common', junk: true });
+    left.splice(k, 1);
+  }
+  return out;
+}
+// Counts the product as opened and paid for, keeps none of the junk, and notes it so a
+// refund can be asked for. Returns the entry.
+export function addResealed(col, setCode, kind, cost, now = Date.now()) {
+  if (kind === 'starter') { if (!col.decks) col.decks = {}; col.decks[setCode] = (col.decks[setCode] || 0) + 1; }
+  else { col.packs[setCode] = (col.packs[setCode] || 0) + 1; col.opened = Object.values(col.packs).reduce((a, b) => a + b, 0); }
+  col.lastAt = now;
+  if (!col.reseals) col.reseals = [];
+  const entry = { s: setCode, k: kind, at: now, cost: Math.round(cost * 100) / 100, back: false };
+  col.reseals.push(entry);
+  return entry;
+}
+// Pays back what a resealed product cost. Returns the amount, or 0 if already refunded.
+export function refundResealed(col, entry) {
+  if (!entry || entry.back || !(col.reseals || []).includes(entry)) return 0;
+  entry.back = true;
+  col.refunds = Math.round(((col.refunds || 0) + entry.cost) * 100) / 100;
+  return entry.cost;
+}
+
 // What was paid for everything opened, at today's sealed values.
 export function spentAtSealed(col) {
   let total = 0;
@@ -544,18 +665,22 @@ export function ripPoints(set, steps = 34) {
 // Opening spends the sealed value of what was opened (at today's prices), sales to the
 // shop pay in, and grading fees pay out. The balance can go below zero.
 export function bankBalance(col) {
-  return Math.round(((col.sold || 0) - spentAtSealed(col) - (col.fees || 0)) * 100) / 100;
+  return Math.round(((col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - (col.fees || 0)) * 100) / 100;
 }
 
 // ---- The card shop ---------------------------------------------------------
-// What the shop pays for one copy: about what a card shop's buylist pays, 65% of the
-// market price, half for cards under $5, and a nickel for bulk under $1.
-export const SHOP_RATES = { high: 0.65, mid: 0.5, bulk: 0.05, unpriced: 0.02 };
+// What the shop pays for one copy: one set percentage of the market price, for every
+// card. Change SHOP.percent (or pick another rate in the shop) to change it. Never less
+// than a cent; a card with no price fetches a cent too.
+export const SHOP = { percent: 60, choices: [40, 50, 60, 70, 80] };
+export function setShopPercent(n) {
+  const v = Math.round(Number(n));
+  if (v >= 1 && v <= 100) SHOP.percent = v;
+  return SHOP.percent;
+}
 export function buylistPrice(card) {
-  const p = card && typeof card.p === 'number' ? card.p : null;
-  if (p === null) return SHOP_RATES.unpriced;
-  if (p < 1) return SHOP_RATES.bulk;
-  return Math.round(p * (p < 5 ? SHOP_RATES.mid : SHOP_RATES.high) * 100) / 100;
+  const p = card && typeof card.p === 'number' ? card.p : 0;
+  return Math.max(0.01, Math.round(p * SHOP.percent) / 100);
 }
 // Sells up to n copies of a card, always keeping one in the binder unless keep is 0.
 // Returns what the shop paid.
@@ -647,14 +772,14 @@ export const BADGES = [
   { id: 'lotus', name: 'The flower', desc: 'Pull your first Black Lotus.', test: (s) => s.names.has('Black Lotus') },
   { id: 'moxen', name: 'Jewelry box', desc: 'Own all five Moxen.', test: (s) => ['Mox Pearl', 'Mox Sapphire', 'Mox Jet', 'Mox Ruby', 'Mox Emerald'].every((n) => s.names.has(n)) },
   { id: 'power', name: 'Power Nine', desc: 'Own all nine Power cards.', test: (s) => POWER.every((n) => s.names.has(n)) },
-  { id: 'hit-1k', name: 'Four figures', desc: 'Pull a card worth $1,000 or more.', test: (s) => s.best >= 1000 },
-  { id: 'hit-10k', name: 'Five figures', desc: 'Pull a card worth $10,000 or more.', test: (s) => s.best >= 10000 },
+  { id: 'hit-1k', name: 'Four figures', desc: 'Pull a card worth {$1000} or more.', test: (s) => s.best >= 1000 },
+  { id: 'hit-10k', name: 'Five figures', desc: 'Pull a card worth {$10000} or more.', test: (s) => s.best >= 10000 },
   { id: 'unique-500', name: 'Binder bulging', desc: 'Collect 500 different cards.', test: (s) => s.unique >= 500 },
   { id: 'unique-2000', name: 'Archivist', desc: 'Collect 2,000 different cards.', test: (s) => s.unique >= 2000 },
   { id: 'complete', name: 'Complete set', desc: 'Own every card of a set.', test: (s) => s.complete >= 1 },
-  { id: 'lost-10k', name: 'Lost $10,000', desc: 'Get your bank down to minus $10,000.', test: (s) => s.bank <= -10000 },
-  { id: 'lost-100k', name: 'Lost $100,000', desc: 'Get your bank down to minus $100,000.', test: (s) => s.bank <= -100000 },
-  { id: 'lost-1m', name: 'Lost a million', desc: 'Get your bank down to minus $1,000,000.', test: (s) => s.bank <= -1000000 },
+  { id: 'lost-10k', name: 'Lost {$10000}', desc: 'Get your bank down to minus {$10000}.', test: (s) => s.bank <= -10000 },
+  { id: 'lost-100k', name: 'Lost {$100000}', desc: 'Get your bank down to minus {$100000}.', test: (s) => s.bank <= -100000 },
+  { id: 'lost-1m', name: 'Lost a million', desc: 'Get your bank down to minus {$1000000}.', test: (s) => s.bank <= -1000000 },
   { id: 'black', name: 'In the black', desc: 'Have more money in the bank than you spent.', test: (s) => s.bank > 0 },
   { id: 'first-sale', name: 'Open for business', desc: 'Sell a card to the shop.', test: (s) => s.sales >= 1 },
   { id: 'sales-100', name: 'Regular at the counter', desc: 'Sell 100 cards to the shop.', test: (s) => s.sales >= 100 },
@@ -662,8 +787,12 @@ export const BADGES = [
   { id: 'gem', name: 'Gem Mint', desc: 'Get a VHG 10.', test: (s) => s.gem >= 1 },
   { id: 'honest', name: 'Very honest', desc: 'Get a VHG 1.', test: (s) => s.ones >= 1 },
   { id: 'slab-box', name: 'Box full of plastic', desc: 'Fill a whole slab box with 50 slabs.', test: (s) => s.slabs >= SLAB_BOX },
+  { id: 'resealed', name: 'Resealed!', desc: 'Open a pack or starter deck someone resealed with junk.', test: (s) => s.reseals >= 1 },
+  { id: 'refund', name: 'Money back', desc: 'Get a refund on a resealed pack or deck.', test: (s) => s.refunded >= 1 },
   { id: 'homelands', name: 'Finally, Homelands', desc: 'Open a Homelands pack. Someone in chat is very happy.', test: (s) => s.hml >= 1 },
 ];
+// A badge's name or description with its amounts, written {$1000}, in the chosen currency.
+export const badgeText = (t) => String(t).replace(/\{\$(\d+)\}/g, (_, n) => money(Number(n), false));
 // Awards any badges whose test now passes. Returns the ones that are new.
 export function awardBadges(col, stats, now = Date.now()) {
   if (!col.badges) col.badges = {};

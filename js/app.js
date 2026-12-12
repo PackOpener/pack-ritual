@@ -4,8 +4,10 @@ import {
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   buildBox, openBox, addBoxPack, packSize, adjustEuroPrices, bankBalance, buylistPrice, sellCopies,
   VHG, slabValue, slabBuyPrice, sendToVHG, sellSlab, SLAB_BOX, BADGES, awardBadges,
-} from './core.js?v=43';
-import { createStream } from './stream.js?v=43';
+  CURRENCIES, RATES_FALLBACK, setCurrency, currency, currencyForLocale, rateNote, PRICE_REF_NOTE, EURO_SCALE_CAP,
+  SHOP, setShopPercent, rollResealed, buildJunk, addResealed, refundResealed, badgeText, RULEBOOK,
+} from './core.js?v=44';
+import { createStream } from './stream.js?v=44';
 
 {
   // ---------- small helpers ----------
@@ -51,6 +53,7 @@ import { createStream } from './stream.js?v=43';
   const blackIds = new Set();
   const bk = (c) => (c && blackIds.has(c.id) ? ' bk' : '');
   const setLoads = new Map();
+  let forceReseal = false; // tests can force the next pack or deck to be resealed
 
   // ---------- card data from Scryfall ----------
   async function fetchSetFromScryfall(code, onProgress) {
@@ -112,6 +115,78 @@ import { createStream } from './stream.js?v=43';
       setTimeout(() => fin(false), ms);
       img.src = url;
     });
+  }
+
+  // ---------- exchange rates ----------
+  // Prices are kept in US dollars and shown in the currency picked. The day's rates come
+  // from the European Central Bank (via Frankfurter), with a second free source if that
+  // fails, and a built-in table if both do. They're kept for a day.
+  const RATES_KEY = 'packritual:rates:v1';
+  let rates = RATES_FALLBACK;
+  try {
+    const c = JSON.parse(store.getItem(RATES_KEY) || 'null');
+    if (c && c.rates && c.rates.CAD > 0 && c.on) rates = c;
+  } catch { /* use the built-in table */ }
+  async function fetchRates() {
+    const tries = [
+      async () => {
+        const res = await fetch('https://api.frankfurter.dev/v1/latest?base=USD');
+        if (!res.ok) throw new Error(String(res.status));
+        const j = await res.json();
+        return { on: String(j.date), src: 'European Central Bank', rates: j.rates };
+      },
+      async () => {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (!res.ok) throw new Error(String(res.status));
+        const j = await res.json();
+        if (j.result !== 'success') throw new Error('no rates');
+        return { on: new Date(j.time_last_update_unix * 1000).toISOString().slice(0, 10), src: 'ExchangeRate-API', rates: j.rates };
+      },
+    ];
+    for (const t of tries) {
+      try {
+        const r = await t();
+        const clean = {};
+        for (const [code] of CURRENCIES) { const v = Number(r.rates[code]); if (v > 0) clean[code] = v; }
+        if (!(clean.CAD > 0 && clean.EUR > 0) || !/^\d{4}-\d\d-\d\d$/.test(r.on)) continue;
+        return { on: r.on, src: r.src, rates: clean, t: Date.now() };
+      } catch { /* try the next source */ }
+    }
+    return null;
+  }
+  async function refreshRates() {
+    if (rates.t && Date.now() - rates.t < MAX_AGE) return;
+    const r = await fetchRates();
+    if (!r) return;
+    rates = r;
+    try { store.setItem(RATES_KEY, JSON.stringify(r)); } catch { /* ignore */ }
+    if (currency().code !== 'USD') applyCurrency(currency().code, false);
+  }
+
+  // ---------- junk for resealed packs ----------
+  // A page of recent bulk: tokens, basic lands and cheap commons from the last few years.
+  const JUNK_KEY = 'packritual:junk:v1';
+  let junkPile = null;
+  async function loadJunk() {
+    if (junkPile) return junkPile;
+    try {
+      const c = JSON.parse(store.getItem(JUNK_KEY) || 'null');
+      if (c && Array.isArray(c.cards) && c.cards.length > 30 && Date.now() - c.t < MAX_AGE * 7) return (junkPile = c.cards);
+    } catch { /* fetch it */ }
+    try {
+      const q = '(t:token or t:basic or (r:c usd<0.1)) year>=2021 -is:digital';
+      const page = 1 + Math.floor(Math.random() * 8);
+      const res = await fetch(`${API}/cards/search?q=${encodeURIComponent(q)}&order=released&dir=desc&unique=cards&page=${page}`, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      const json = await res.json();
+      const cards = (json.data || []).map(normalizeCard).filter((c) => c.img);
+      if (cards.length < 30) throw new Error('too few');
+      junkPile = cards;
+      try { store.setItem(JUNK_KEY, JSON.stringify({ t: Date.now(), cards })); } catch { /* keep in memory */ }
+      return cards;
+    } catch {
+      return [];
+    }
   }
 
   // ---------- shared UI ----------
@@ -270,7 +345,7 @@ import { createStream } from './stream.js?v=43';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=43` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=44` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -455,11 +530,13 @@ import { createStream } from './stream.js?v=43';
   function euroText(code) {
     const k = euroK.get(code) || 1;
     const pct = Math.round(Math.abs(k - 1) * 100);
-    return `Prices marked ≈ have no US price, so they are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate}${pct ? `, ${k > 1 ? 'raised' : 'lowered'} ${pct}% to match US prices for this set` : ''}.`;
+    return `Prices marked ≈ have no US price, so they are Cardmarket euro prices at 1 EUR = ${EUR_USD.rate} USD${pct ? `, ${k > 1 ? 'raised' : 'lowered'} ${pct}% on the first ${EURO_SCALE_CAP.toLocaleString('en-US')} USD to match US prices for this set` : ''}.`;
   }
   function priceNote(code, cards) {
     const t = priceAt.get(code);
-    return `Card prices from Scryfall (TCGplayer market price)${t ? `, updated ${agoText(t)}` : ''}.${cards.some((c) => c.pe) ? ` ${euroText(code)}` : ''}`;
+    const ref = cards.some((c) => c.ref);
+    const rn = rateNote();
+    return `Card prices from Scryfall (TCGplayer market price)${t ? `, updated ${agoText(t)}` : ''}.${cards.some((c) => c.pe) ? ` ${euroText(code)}` : ''}${ref ? ` Black Lotus uses a fixed price from recent sales (${PRICE_REF_NOTE.src}, ${dateText(PRICE_REF_NOTE.on)}).` : ''}${rn ? ` ${rn}` : ''}`;
   }
   function dateText(iso) {
     const d = new Date(iso + 'T12:00:00Z');
@@ -560,8 +637,16 @@ import { createStream } from './stream.js?v=43';
         if (r.opened) startBox(r);
         return;
       }
+      if (r.resealed === undefined) r.resealed = !r.box && (forceReseal || rollResealed(r.kind));
       if (r.box) {
         // already cut when the box was opened
+      } else if (r.resealed) {
+        // someone got here first: the real cards are gone and junk took their place
+        const junk = await loadJunk();
+        if (r !== run) return;
+        const n = r.kind === 'starter' ? 60 : packSize(r.set);
+        r.pack = buildJunk(junk, cards.filter(isBasicLand), n);
+        r.seq = r.kind === 'starter' ? [...r.pack.slice(0, 30), RULEBOOK, ...r.pack.slice(30)] : r.pack;
       } else if (r.kind === 'starter') {
         r.pack = buildStarter(cards, r.set.code);
         r.seq = starterOrder(r.pack);
@@ -732,7 +817,10 @@ import { createStream } from './stream.js?v=43';
 
   function startReveal(r) {
     if (!r.fresh) {
-      if (r.box) {
+      if (r.resealed) {
+        r.fresh = new Set();
+        r.entry = addResealed(col, r.set.code, r.kind, product(r).usd);
+      } else if (r.box) {
         r.fresh = addBoxPack(col, r.pack);
         r.box.done[r.boxIdx] = true;
         for (const id of r.fresh) r.box.fresh.add(id);
@@ -741,11 +829,14 @@ import { createStream } from './stream.js?v=43';
       }
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
-      checkBadges(Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
+      checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
     }
     r.idx = 0;
     r.phase = 'reveal';
-    inner.innerHTML = `<div class="reveal">
+    if (r.resealed) stream.resealed();
+    const noun = r.kind === 'starter' ? 'deck' : 'pack';
+    inner.innerHTML = `<div class="reveal${r.resealed ? ' resealed' : ''}">
+        ${r.resealed ? `<div class="reseal-flag" role="alert"><b>Resealed!</b><span>Someone opened this ${noun}, kept the cards and sealed it again with junk inside.</span></div>` : ''}
         <div class="stack enter" id="stack"></div>
         <div class="card-info" id="card-info" aria-live="polite"></div>
         <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all ${r.pack.length}</button></div>
@@ -842,8 +933,18 @@ import { createStream } from './stream.js?v=43';
       <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
       <div class="res-row"><span>Cards in this ${r.kind === 'starter' ? 'deck' : 'pack'}</span><b>${money(v.total)}</b></div>
       <div class="res-row"><span>Sealed ${pr.noun}</span><b>${money(cost)}</b></div>
-      <p class="src">${priceNote(r.set.code, r.pack)}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
+      <p class="src">${priceNote(r.set.code, r.pack)}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as ${money(0, false)}.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
     </div>`;
+  }
+
+  function refundHTML(r) {
+    const e = r.entry;
+    const noun = r.kind === 'starter' ? 'starter deck' : 'pack';
+    if (!e) return '';
+    return e.back
+      ? `<p><b>Refunded.</b> The shop gave you ${money(e.cost)} back for the resealed ${noun}. None of the junk went in your binder.</p>`
+      : `<p>This ${noun} was opened and sealed again before you bought it. None of the junk goes in your binder, and the shop will give back what it cost.</p>
+        <button type="button" class="primary" id="refund">Get your ${money(e.cost)} back</button>`;
   }
 
   function showSummary(r) {
@@ -862,13 +963,13 @@ import { createStream } from './stream.js?v=43';
     const b = r.box;
     const left = b ? b.done.filter((d) => !d).length : 0;
     inner.innerHTML = `<div class="summary">
-      <h2>${b ? `Pack ${r.boxIdx + 1} of ${r.set.boxPacks} from your ${esc(r.set.short)} box` : `Your ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
-      <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
-      <p class="sub hint-vhg">Tap a card to see it larger, or to send it to VHG for grading.</p>
+      <h2>${b ? `Pack ${r.boxIdx + 1} of ${r.set.boxPacks} from your ${esc(r.set.short)} box` : `Your ${r.resealed ? 'resealed ' : ''}${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
+      ${r.resealed ? `<div class="refund-box" id="refund-box">${refundHTML(r)}</div>` : `<p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
+      <p class="sub hint-vhg">Tap a card to see it larger, or to send it to VHG for grading.</p>`}
       ${resultHTML(r)}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
         <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
-        <button type="button" class="pull" data-id="${esc(c.id)}" style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}">
+        <button type="button" class="pull${c.junk ? ' junk' : ''}" data-id="${esc(c.id)}"${c.junk ? ' disabled' : ''} style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}">
           ${r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
       ${b ? `<div class="row">
@@ -882,7 +983,19 @@ import { createStream } from './stream.js?v=43';
     $('.pull-grid', inner).addEventListener('click', (e) => {
       const b = e.target.closest('.pull');
       const c = b && r.pack.find((x) => x.id === b.dataset.id);
-      if (c) showZoom(c, r.set);
+      if (c && !c.junk) showZoom(c, r.set);
+    });
+    const rb = $('#refund-box', inner);
+    if (rb) rb.addEventListener('click', (e) => {
+      if (!e.target.closest('#refund')) return;
+      const amt = refundResealed(col, r.entry);
+      if (!amt) return;
+      saveCollection(store, col);
+      updateTally();
+      rb.innerHTML = refundHTML(r);
+      toast(`The shop gave you ${money(amt)} back.`);
+      stream.refund(amt);
+      checkBadges();
     });
     if (b) {
       const next = $('#box-next');
@@ -960,7 +1073,7 @@ import { createStream } from './stream.js?v=43';
       <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
       <div class="res-row"><span>Cards in all ${b.set.boxPacks} packs</span><b>${money(pulled)}</b></div>
       <div class="res-row"><span>Sealed booster box</span><b>${money(pr.usd)}</b></div>
-      <p class="src">${priceNote(b.set.code, cards)}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
+      <p class="src">${priceNote(b.set.code, cards)}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as ${money(0, false)}.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
     </div>`;
   }
 
@@ -1164,10 +1277,14 @@ import { createStream } from './stream.js?v=43';
     prefs.packValue = p.packValue === true;
     prefs.binderValue = p.binderValue === true;
     if (p.shelf === 'starters' || p.shelf === 'boxes') prefs.shelf = p.shelf;
+    if (CURRENCIES.some(([c]) => c === p.currency)) prefs.currency = p.currency;
+    if (SHOP.choices.includes(Number(p.shopPct))) setShopPercent(p.shopPct);
   } catch { /* defaults */ }
+  if (!prefs.currency) prefs.currency = currencyForLocale((navigator.languages && navigator.languages[0]) || navigator.language);
+  setCurrency(prefs.currency, rates);
   function savePrefs() {
     try {
-      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf }));
+      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent }));
     } catch { /* ignore */ }
   }
   const wide = window.matchMedia('(min-width: 860px)');
@@ -1575,9 +1692,16 @@ import { createStream } from './stream.js?v=43';
           <span>Spent on sealed product <b>${money(spentAtSealed(col), false)}</b></span>
           <span>Sold to the shop <b>${money(col.sold || 0, false)}</b></span>
           <span>Grading fees <b>${money(col.fees || 0, false)}</b></span>
+          ${col.refunds ? `<span>Refunds for resealed packs <b>${money(col.refunds, false)}</b></span>` : ''}
         </div>
       </div>
-      <p class="src shop-note">The shop pays what a real card shop's buylist pays: 65% of the market price for cards worth $5 or more, half for cards from $1 to $5, and 5 cents for bulk. It always leaves one copy of each card in your binder. Slabs sell from the Slabs page.</p>
+      <div class="shop-rate">
+        <label for="shop-pct">The shop pays</label>
+        <select id="shop-pct">${SHOP.choices.map((n) => `<option value="${n}"${n === SHOP.percent ? ' selected' : ''}>${n}%</option>`).join('')}</select>
+        <span>of market price for every card</span>
+      </div>
+      <p class="src shop-note">It always leaves one copy of each card in your binder, and pays at least ${money(0.01)} a card. Slabs sell from the Slabs page. ${esc(priceSourceNote())}</p>
+      ${resealHTML()}
       ${waiting ? '<p class="src">Still fetching some of your sets, so more duplicates may appear.</p>' : ''}
       ${rows.length ? `<div class="shop-head">
           <span><b>${copies}</b> duplicate ${copies === 1 ? 'copy' : 'copies'} of <b>${rows.length}</b> ${rows.length === 1 ? 'card' : 'cards'}</span>
@@ -1601,7 +1725,38 @@ import { createStream } from './stream.js?v=43';
       checkBadges();
     }));
   }
+  function priceSourceNote() {
+    const rn = rateNote();
+    return `Market prices from Scryfall (TCGplayer market price).${rn ? ` ${rn}` : ''}`;
+  }
+  // Resealed packs and decks that haven't been refunded yet.
+  function resealHTML() {
+    const open = (col.reseals || []).filter((x) => !x.back);
+    if (!open.length) return '';
+    return `<div class="reseal-list"><h3>Resealed, waiting for a refund</h3><ul>${open.map((x) => {
+      const set = setByCode(x.s);
+      const i = col.reseals.indexOf(x);
+      return `<li><span>${esc(set.short)} ${x.k === 'starter' ? 'starter deck' : 'pack'}, opened ${esc(new Date(x.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span><button type="button" class="ghost" data-refund="${i}">Refund ${money(x.cost)}</button></li>`;
+    }).join('')}</ul></div>`;
+  }
+  $('#shop-body').addEventListener('change', (e) => {
+    if (e.target.id !== 'shop-pct') return;
+    setShopPercent(e.target.value);
+    savePrefs();
+    renderShop();
+  });
   $('#shop-body').addEventListener('click', (e) => {
+    const rf = e.target.closest('[data-refund]');
+    if (rf) {
+      const amt = refundResealed(col, col.reseals[Number(rf.dataset.refund)]);
+      if (!amt) return;
+      saveCollection(store, col);
+      updateTally();
+      toast(`The shop gave you ${money(amt)} back.`);
+      renderShop();
+      checkBadges();
+      return;
+    }
     const b = e.target.closest('[data-sell]');
     if (!b) return;
     const c = cardIndex.get(b.dataset.sell);
@@ -1635,6 +1790,7 @@ import { createStream } from './stream.js?v=43';
       bank: bankBalance(col), sold: col.sold || 0, sales: col.sales || 0, slabs: col.slabs.length, graded: col.graded || 0,
       gem: col.slabs.filter((x) => x.g === 10).length, ones: col.slabs.filter((x) => x.g === 1).length,
       best, complete, hml: (col.packs.hml || 0) + ((col.boxes || {}).hml || 0),
+      reseals: (col.reseals || []).length, refunded: (col.reseals || []).filter((x) => x.back).length,
     };
   }
   function checkBadges(best = 0, quiet = false) {
@@ -1643,14 +1799,14 @@ import { createStream } from './stream.js?v=43';
     saveCollection(store, col);
     if (view === 'badges') renderBadges();
     if (quiet && fresh.length > 1) { toast(`${fresh.length} badges earned. See Badges.`); return; }
-    toast(fresh.length === 1 ? `Badge earned: ${fresh[0].name}` : `${fresh.length} badges earned: ${fresh.map((b) => b.name).join(', ')}`);
+    toast(fresh.length === 1 ? `Badge earned: ${badgeText(fresh[0].name)}` : `${fresh.length} badges earned: ${fresh.map((b) => badgeText(b.name)).join(', ')}`);
   }
   function renderBadges() {
     const got = BADGES.filter((b) => col.badges[b.id]).sort((a, b) => col.badges[b.id] - col.badges[a.id]);
     const left = BADGES.filter((b) => !col.badges[b.id]);
     const card = (b, on) => `<li class="badge-tile${on ? ' on' : ''}">
       <span class="bd-icon" aria-hidden="true">${on ? '★' : '☆'}</span>
-      <div><b>${esc(b.name)}</b><span>${esc(b.desc)}</span>${on ? `<small>Earned ${esc(new Date(col.badges[b.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}</small>` : ''}</div>
+      <div><b>${esc(badgeText(b.name))}</b><span>${esc(badgeText(b.desc))}</span>${on ? `<small>Earned ${esc(new Date(col.badges[b.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}</small>` : ''}</div>
     </li>`;
     $('#badges-body').innerHTML = `<p class="badge-count"><b>${got.length}</b> of ${BADGES.length} earned</p>
       ${got.length ? `<ul class="badge-grid">${got.map((b) => card(b, true)).join('')}</ul>` : ''}
@@ -1681,11 +1837,31 @@ import { createStream } from './stream.js?v=43';
     }
   });
 
+  // ---------- currency picker ----------
+  const curPick = $('#currency');
+  curPick.innerHTML = CURRENCIES.map(([c, name]) => `<option value="${c}" title="${esc(name)}">${c}</option>`).join('');
+  curPick.value = currency().code;
+  function applyCurrency(code, save = true) {
+    setCurrency(code, rates);
+    prefs.currency = currency().code;
+    curPick.value = prefs.currency;
+    if (save) savePrefs();
+    updateTally();
+    route();
+    if (run) {
+      updateValueBar();
+      if (run.phase === 'summary') showSummary(run);
+      else if (run.phase === 'box') showBox(run);
+    }
+  }
+  curPick.addEventListener('change', () => applyCurrency(curPick.value));
+
   // ---------- start ----------
   renderShelf();
   checkPhotos();
   updateTally();
   route();
+  refreshRates();
   // Fetch the checklists in the background, one after another, so the binder is ready.
   (async () => {
     await sleep(800);
@@ -1696,5 +1872,5 @@ import { createStream } from './stream.js?v=43';
   })();
 
   // Expose a tiny hook for automated tests.
-  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges };
+  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, applyCurrency };
 }

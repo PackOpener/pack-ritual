@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=43';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=44';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -242,14 +242,14 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   function tip(msg, amt, user = who()) {
     if (!st.on) return;
     amt = Math.max(1, Math.round(amt * S().tipAmt));
-    line(`${user} tipped $${amt}: ${msg}`, { cls: 'sys tip' });
+    line(`${user} tipped ${money(amt, false)}: ${msg}`, { cls: 'sys tip' });
     const el = document.createElement('div');
     el.className = 'fx-alert';
     // tips that land together stack down the screen instead of piling up
     const up = fx.querySelectorAll('.fx-alert');
     if (up.length >= 3) up[0].remove();
     el.style.marginTop = `${Math.min(up.length, 2) * 84}px`;
-    el.innerHTML = `<b>${esc(user)}</b> tipped <b>$${amt}</b><span>${esc(msg)}</span>`;
+    el.innerHTML = `<b>${esc(user)}</b> tipped <b>${esc(money(amt, false))}</b><span>${esc(msg)}</span>`;
     fx.appendChild(el);
     setTimeout(() => el.remove(), 4300);
     play('tip');
@@ -302,7 +302,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     const g = goal();
     const gl = q('.st-goal');
     gl.querySelector('.st-k').textContent = `Goal: ${g.name}`;
-    gl.querySelector('b').textContent = `$${Math.floor(st.goalHave).toLocaleString('en-US')} of $${g.need.toLocaleString('en-US')}`;
+    gl.querySelector('b').textContent = `${money(Math.floor(st.goalHave), false)} of ${money(g.need, false)}`;
     gl.querySelector('i').style.width = `${Math.min(100, (st.goalHave / g.need) * 100)}%`;
     const gr = q('.st-grail');
     if (!gr.querySelector('select')) {
@@ -529,6 +529,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (!current || !st.on) return;
       const cost = current.cost;
       if (c.rulebook) { if (chance(0.7)) burst(L.rulebook, 2, 1200); return; }
+      if (current.resealed) { if (c.junk && chance(0.7)) burst(L.junk, 0.8, 1500, { name: c.n, set: current.set.short }); return; }
       const price = valueOf(c);
       const land = isBasicLand(c);
       const slot = c.slot || c.r;
@@ -586,6 +587,27 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       }
       if (!cur.grail && chance(0.4)) setTimeout(() => burst(L.grailMiss, 0.4, 1500, { name: st.grail.name, since: st.grail.since }), 3000);
       setTimeout(() => { if (current === cur) poll(); }, 2200);
+    },
+    // the first card shows the pack was resealed with junk
+    resealed() {
+      if (!current) return;
+      current.resealed = true;
+      if (!st.on) return;
+      setMood(3.4, 15000);
+      flash('');
+      shake(true);
+      banner('Resealed!', 'Someone swapped the cards', 'There is junk inside', 'loss');
+      play('boo');
+      burst(L.resealed, 12, 4000, { set: current.set.short }, { caps: true, stretch: true });
+      setTimeout(() => { if (st.on) homie(HOMIE.react, 0); }, 2000);
+      if (chance(0.5)) tips(TIPS.loss, 1, 2, 20, 0);
+    },
+    // the shop gave the money back for a resealed product
+    refund(amount) {
+      if (!st.on || stage.hidden) return;
+      burst(L.refund, 5, 2500, { amount: money(amount) }, { caps: true });
+      banner('Refund', `+${money(amount)}`, 'from the shop', 'win');
+      confetti(40);
     },
     // a box's last packs opened all at once
     bulk(packs, costEach) {
