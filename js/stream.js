@@ -7,46 +7,13 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-const NAMES = [
-  'ManaBurnMike', 'SwampDweller42', 'tapped_out_tina', 'GoblinGrinder', 'lotus_dreamer', 'OldSchoolOtis',
-  'IslandEnjoyer', 'fizzle_queen', 'deckmaster_dan', 'ShuffleSally', 'dual_land_dana', 'PlainsPilgrim',
-  'TopdeckTom', 'binder_brain', 'PackSniffer', 'MulliganMo', 'cardboard_cathy', 'RulebookRory',
-  'serra_simp', 'ForestFloor99', 'wrapper_smeller', 'sleeve_it_steve', 'counterspell_cal', 'BoltTheBird',
-  'scry2_sam', 'mountain_mel', 'TheRealMoxFox', 'ancestral_andy', 'goldborder_gus', 'pack_fresh_pia',
-  'llanowar_lou', 'darkritual_dee', 'unsleeved_ursula', 'CraterCrusher', 'wheel_of_wendy', 'shivan_shane',
-];
-const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a'];
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=34';
 
-const L = {
-  hello: ['stream is live!!', 'hiii', 'first', 'we are SO back', 'pack opening stream lets gooo', 'got here just in time', 'hi chat hi streamer'],
-  idle: ['rip it already', 'chat is this real', 'hydrate', 'the smell of 1993 cardboard', 'w stream', 'who else is here from the clip', 'pls be a lotus', 'sleeve everything', 'streamer is going to pull a land', 'my wallet hurts just watching', 'imagine buying these at a corner store in 1993', 'lurking', 'this is my therapy', 'chat be nice', 'slow roll it', 'hi from the night shift', 'how is this legal', 'the old border hits different', 'do it for the binder', 'one more pack', 'certified cardboard moment', 'I can hear the wrapper through my screen', 'my dad had these and threw them out', 'notifications on for this'],
-  open: ['OPEN IT', 'no way we are opening {set}', 'here we go chat', '{set}?? at this price??', 'the wrapper alone costs more than my car', 'rip it rip it rip it', 'slow roll pls', 'chat pray', 'GOOD LUCK'],
-  openBox: ['A WHOLE {set} BOX', 'no way, a full box', 'chat they bought the box', 'the box is worth more than my house', '36 packs of pure stress', 'BOX STREAM BOX STREAM'],
-  rip: ['ITS HAPPENING', 'careful with the rip!!', 'here we gooo', 'the sound of that tear', 'my heart', 'OMG OMG', 'I cannot watch'],
-  land: ['land.', 'LAND GO', 'another land lol', 'basic land enjoyer', 'that is a land', 'land, nice, very rare', 'next'],
-  landSlot: ['A LAND IN THE {slot} SLOT', 'a basic as the {slot} LMAO', 'the {slot} slot was a LAND', 'print sheets said no', 'that slot was robbed'],
-  filler: ['next', 'ok', 'filler', 'skip', 'mid', 'cute', 'that one is fine', 'I like the art on that one', 'sleeve it anyway'],
-  rulebook: ['THE RULEBOOK', 'rulebook pull, very rare', 'read it on stream', 'best card in the deck honestly', 'rulebook is the real hit'],
-  good: ['ooh', 'that is a nice one', '{name}!!', 'W', 'sleeve that', '{price} card lets go', 'GOOD PULL', 'not bad at all', 'into the toploader', 'chat that is money'],
-  big: ['NO WAY', '{name}!!!!!', 'CLIP IT', 'HOLY', 'chat we are rich', 'SLEEVE IT SLEEVE IT', 'the hands are shaking', '{price} OMG', 'I am literally crying', 'GG', 'mods pin this', 'TOPLOADER NOW', 'SCREAMING', 'LETS GOOOOO', 'I KNEW IT', 'HUGE', 'my jaw is on the floor', 'BIG HIT BIG HIT', 'do not touch it with your bare hands', 'insane pull', 'GRADE IT'],
-  bad: ['boo', 'BOOOO', 'unlucky', '{name} lol', 'bulk rare', 'rip', 'worst rare in the set', 'refund', 'booooooo', 'that rare is a coaster', 'L rare', 'chat we tried', 'pain'],
-  win: ['PROFIT', 'W PACK', 'up {diff}', 'streamer won??', 'do another one', 'printing money', 'the pack paid for itself', 'GREEN NUMBERS'],
-  smallLoss: ['close enough', 'it is about the experience', 'small L', 'down {diff}, could be worse', 'cardboard is cardboard', 'the next one is the one'],
-  bigLoss: ['LMAOOO', 'down {diff}', 'the wallet just left the stream', 'chat the streamer is not okay', 'paid {cost} for {value} of cardboard', 'the house always wins', 'just one more pack', 'it is an investment, trust', 'F', 'F in the chat', 'that pack was a robbery', '{diff} for the vibes', 'HAHAHAHA', 'I am crying laughing', 'look at that face', 'emotional damage', 'and they would do it again', 'financial advisor has left the chat', 'the wrapper was the best part'],
-  newLow: ['NEW LOW', 'chart only goes down', 'the graph is a ski slope', 'stonks', 'buy the dip, open another'],
-  grail: ['THE GRAIL', '{name}!!!!!!!!', 'THEY ACTUALLY DID IT', 'after {since} packs', 'I AM SHAKING', 'HISTORY', 'CLIP CLIP CLIP', 'framed forever', 'grail hunt is OVER', 'I was here'],
-  grailMiss: ['no {name} again', '{since} packs and still no {name}', 'the {name} is out there', 'next pack is the {name} pack', '{name} hunt continues'],
-  train: ['HYPE TRAIN LEVEL {level}', 'choo choo', 'all aboard', 'the train is not stopping', 'HYPE TRAIN', 'level {level} lets go'],
-  goal: ['GOAL MET', 'we did it chat', 'goal smashed', 'chat funded the {goal}'],
-  pollMore: ['OPEN ANOTHER', 'another one', 'chat has spoken', 'democracy wins', 'one more', 'the people want more'],
-  pollStop: ['NOOOO', 'boo, open another', 'coward', 'fine, take a break', 'streamer will be back'],
-};
-const TIPS = {
-  idle: ['love the stream', 'for the sleeves fund', 'buy yourself a toploader', 'hello from the lurkers', 'for the pack fund', 'keep ripping'],
-  big: ['THAT PULL', 'take my money', 'I had to after that', 'for the toploader', 'deserved', 'frame it', 'grade that immediately'],
-  loss: ['for the therapy', 'you need this more than me', 'rent money, sorry', 'a small consolation', 'for the next pack, you will get it', 'for your wallet'],
-  good: ['nice pull', 'clean hit', 'enjoy'],
-};
+const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
+// chat runs ten times busier than a quiet stream: every reaction is this many messages
+const VOL = 10;
+const hash = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
+
 const GOALS = [
   { name: 'new sleeves', need: 250 }, { name: 'a toploader for every rare', need: 500 }, { name: 'a fireproof card safe', need: 1000 },
   { name: 'a graded slab', need: 2500 }, { name: 'a second binder', need: 5000 }, { name: 'a sealed box of our own', need: 10000 },
@@ -82,6 +49,13 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   let train = { level: 0, until: 0 };
   let idleTimer = null, tick = null, pollTimer = null;
   let current = null; // the opening on screen
+  const crowd = REGULARS.slice();
+  while (crowd.length < 420) crowd.push(makeName(pick, chance));
+  const recentUsers = [];
+  const recentText = [];
+  let packsSeen = 0;
+  const who = () => (recentUsers.length > 4 && chance(0.35) ? pick(recentUsers) : pick(crowd));
+  const ctx = (vars) => ({ viewers: viewers.toLocaleString('en-US'), packs: packsSeen || 1, user: pick(recentUsers.length ? recentUsers : crowd), set: current && current.set ? current.set.short : 'this set', ...vars });
 
   // ---------- DOM ----------
   const panel = document.createElement('aside');
@@ -144,26 +118,40 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   const play = (name) => { const a = audio(); if (a) { try { sounds[name](a); } catch { /* ignore */ } } };
 
   // ---------- chat ----------
-  function line(text, { user = pick(NAMES), cls = '' } = {}) {
+  function line(text, { user = who(), cls = '' } = {}) {
     if (!st.on) return;
     const el = document.createElement('div');
     el.className = `st-msg ${cls}`;
-    const color = COLORS[NAMES.indexOf(user) % COLORS.length] || pick(COLORS);
+    const color = COLORS[hash(user) % COLORS.length];
+    if (!cls) { recentUsers.push(user); if (recentUsers.length > 40) recentUsers.shift(); }
     el.innerHTML = cls.includes('sys') ? `<span>${esc(text)}</span>` : `<b style="color:${color}">${esc(user)}</b> <span>${esc(text)}</span>`;
     log.appendChild(el);
-    while (log.children.length > 70) log.firstChild.remove();
+    while (log.children.length > 140) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
+  }
+  // one chat message from a pool: blanks filled, sometimes dressed up, never a repeat of the last few
+  function say(pool, vars = {}, opts = {}) {
+    let text = '';
+    for (let tries = 0; tries < 4; tries++) {
+      const raw = typeof pool === 'function' ? pool() : pick(pool);
+      text = fill(raw, ctx(vars));
+      if (/\{\w+\}/.test(raw) && /\{\w+\}/.test(text)) continue;
+      if (!recentText.includes(text.toLowerCase())) break;
+    }
+    if (chance(0.1)) text = pick(PREFIX) + text;
+    if (chance(0.22)) text += pick(SUFFIX);
+    if (opts.caps && chance(0.35)) text = text.toUpperCase();
+    if (opts.stretch && chance(0.3)) text = text.replace(/([AOE])\b/, '$1$1$1$1');
+    if (text.length < 14 && chance(0.06)) text = `${text} ${text} ${text}`;
+    recentText.push(text.toLowerCase()); if (recentText.length > 60) recentText.shift();
+    line(text, opts.user ? { user: opts.user } : {});
   }
   // a run of messages spread over a few seconds, like a chat catching up
   function burst(pool, n, ms, vars = {}, opts = {}) {
-    for (let i = 0; i < n; i++) {
-      const t = (i === 0 ? 0 : rnd(0, ms));
-      setTimeout(() => {
-        let s = fill(pick(pool), vars);
-        if (opts.caps && chance(0.35)) s = s.toUpperCase();
-        if (opts.stretch && chance(0.3)) s = s.replace(/([AOE])\b/, '$1$1$1$1');
-        line(s);
-      }, t);
+    const count = Math.max(1, Math.round(n * VOL * rnd(0.8, 1.2)));
+    const span = ms * 2;
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => say(pool, vars, opts), i === 0 ? 0 : rnd(0, span) * (0.4 + 0.6 * (i / count)));
     }
   }
   const speed = () => 1 + 0.45 * Math.max(0, train.level - 1);
@@ -172,18 +160,39 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     if (!st.on || stage.hidden) return;
     idleTimer = setTimeout(() => {
       if (!st.on || stage.hidden) return;
-      line(pick(L.idle));
-      viewers = Math.max(300, Math.round(viewers * rnd(0.985, 1.02)));
-      if (chance(0.025)) tip(pick(TIPS.idle), Math.round(rnd(1, 10)));
+      say(chance(0.45) ? () => genIdle(pick, chance) : L.idle);
+      viewers = Math.max(300, Math.round(viewers * rnd(0.9985, 1.002)));
+      if (chance(0.0025)) tip(pick(TIPS.idle), Math.round(rnd(1, 10)));
       idle();
-    }, rnd(1800, 4200) / speed());
+    }, rnd(120, 480) / speed());
+  }
+  // the Homelands regular pipes up now and then, and chat answers back
+  let homieTimer = null;
+  function homie(pool = HOMIE.idle, delay = rnd(400, 1600)) {
+    setTimeout(() => {
+      if (!st.on || stage.hidden) return;
+      say(pool, {}, { user: HOMIE.name });
+      if (chance(0.55)) setTimeout(() => burst(HOMIE.replies, 0.25, 2500), rnd(700, 1800));
+    }, delay);
+  }
+  // and tips far more than anyone else, always asking for Homelands or Fallen Empires
+  function homieTip(delay = 0) {
+    setTimeout(() => {
+      if (!st.on || stage.hidden) return;
+      tip(pick(HOMIE.tips), pick([1, 2, 3, 5, 5, 5, 10, 10, 19, 20, 25, 50]), HOMIE.name);
+      if (chance(0.5)) setTimeout(() => burst(HOMIE.replies, 0.3, 2500), 1500);
+    }, delay);
+  }
+  function homieLoop() {
+    clearTimeout(homieTimer);
+    if (!st.on || stage.hidden) return;
+    homieTimer = setTimeout(() => { if (chance(0.45)) homieTip(); else homie(HOMIE.idle, 0); homieLoop(); }, rnd(14000, 32000));
   }
 
   // ---------- tips and the goal ----------
   const goal = () => GOALS[Math.min(st.goalIdx, GOALS.length - 1)];
-  function tip(msg, amt) {
+  function tip(msg, amt, user = who()) {
     if (!st.on) return;
-    const user = pick(NAMES);
     line(`${user} tipped $${amt}: ${msg}`, { cls: 'sys tip' });
     const el = document.createElement('div');
     el.className = 'fx-alert';
@@ -302,6 +311,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     burst(L.big, isGrail ? 22 : 15, 3500, { name: c.n.toUpperCase(), price: price ? money(price) : '' }, { caps: true, stretch: true });
     if (isGrail) burst(L.grail, 10, 3000, { name: c.n.toUpperCase(), since: st.grail.since }, { caps: true });
     tips(TIPS.big, isGrail ? 4 : 2, 10, isGrail ? 200 : 100, 1100);
+    if (chance(0.5)) homie(HOMIE.hit, rnd(3000, 6000));
   }
 
   // ---------- polls ----------
@@ -313,6 +323,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     const total = Math.round(rnd(250, 900));
     const share = rnd(0.82, 0.97);
     el.hidden = false;
+    if (chance(0.5)) homie(HOMIE.poll, rnd(1200, 3000));
     el.innerHTML = `<div class="st-pq">Chat poll: open another or stop?</div>
       <button type="button" class="st-opt" data-v="more"><span>Open another</span><b>0</b><i></i></button>
       <button type="button" class="st-opt" data-v="stop"><span>Stop</span><b>0</b><i></i></button>`;
@@ -382,7 +393,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     const done = () => {
       if (!sel.isConnected) return;
       const name = sel.value;
-      if (name && name !== st.grail.name) { st.grail = { name, since: 0 }; save(); line(`grail hunt: ${name}`, { cls: 'sys' }); burst(['good luck', 'it is in the next pack', 'manifesting', 'the hunt begins'], 3, 1500); }
+      if (name && name !== st.grail.name) { st.grail = { name, since: 0 }; save(); line(`grail hunt: ${name}`, { cls: 'sys' }); burst(L.grailPick, 0.6, 1500); }
       const b = document.createElement('b');
       sel.replaceWith(b);
       hud();
@@ -411,16 +422,20 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     },
     // the stage was shown, or hidden
     visible() { if (st.on) apply(); },
-    close() { endPoll(); clearTimeout(idleTimer); fx.innerHTML = ''; current = null; },
+    close() { endPoll(); clearTimeout(idleTimer); clearTimeout(homieTimer); fx.innerHTML = ''; current = null; },
     opening({ set, kind, cost }) {
       endPoll();
       current = { set, kind, cost, grail: false, said: 0 };
       if (!st.on) return;
       idle();
+      homieLoop();
+      if (chance(0.35)) homie(HOMIE.idle, rnd(1500, 4000));
+      if (chance(0.3)) homieTip(rnd(5000, 9000));
       if (kind === 'box') { burst(L.openBox, 6, 2500, { set: set.short }, { caps: true }); return; }
       board();
       burst(L.open, 4, 2000, { set: set.short }, { caps: true });
-      if (chance(0.5)) setTimeout(() => line(fill(pick(L.grailMiss), { name: st.grail.name, since: st.grail.since })), 2500);
+      packsSeen++;
+      if (chance(0.5)) setTimeout(() => burst(L.grailMiss, 0.3, 1500, { name: st.grail.name, since: st.grail.since }), 2500);
       hud();
     },
     ripped() { if (st.on) burst(L.rip, 4, 1500, {}, { caps: true }); },
@@ -433,15 +448,15 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (c.n === st.grail.name) { current.grail = true; bigHit(c, price, el, true); return; }
       if (price >= BIG(cost)) { bigHit(c, price, el, false); return; }
       if (land && c.slot && c.slot !== 'common') { burst(L.landSlot, 5, 2000, { slot: c.slot.toUpperCase() }, { caps: true }); return; }
-      if (c.r === 'rare' && !land && price < BAD(cost)) { burst(L.bad, 6, 2200, { name: c.n }, { caps: true }); play('boo'); return; }
+      if (c.r === 'rare' && !land && price < BAD(cost)) { burst(L.bad, 6, 2200, { name: c.n }, { caps: true }); play('boo'); if (chance(0.6)) homie(HOMIE.react); return; }
       if (!land && price >= GOOD(cost)) {
         if (el) el.classList.add('st-good');
         burst(L.good, 3, 1500, { name: c.n, price: money(price) });
         if (chance(0.25)) tips(TIPS.good, 1, 2, 25, 0);
         return;
       }
-      if (land) { if (chance(0.5)) line(pick(L.land)); return; }
-      if (chance(0.25)) line(pick(L.filler));
+      if (land) { burst(L.land, 0.5, 1500); return; }
+      burst(L.filler, 0.3, 1500);
     },
     // the opening is over: unseen holds any cards skipped past with Show all
     async done({ cards, unseen, cost }) {
@@ -465,6 +480,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
         confetti(50);
       } else if (-diff > cost * 0.4 && -diff > 20) {
         burst(L.bigLoss, 9, 3500, vars, { caps: true, stretch: true });
+        if (chance(0.6)) homie(HOMIE.react, rnd(1500, 3500));
         banner('Oof', `−${money(-diff)}`, '', 'loss');
         if (chance(0.6)) tips(TIPS.loss, 1, 1, 20, 0);
       } else {
@@ -473,7 +489,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (low) {
         setTimeout(() => { burst(L.newLow, 4, 1500, {}, { caps: true }); banner('New low', `−${money(-st.pnl)}`, 'for the session', 'loss low'); play('trombone'); }, 1600);
       }
-      if (!cur.grail && chance(0.4)) setTimeout(() => line(fill(pick(L.grailMiss), { name: st.grail.name, since: st.grail.since })), 3000);
+      if (!cur.grail && chance(0.4)) setTimeout(() => burst(L.grailMiss, 0.4, 1500, { name: st.grail.name, since: st.grail.since }), 3000);
       setTimeout(() => { if (current === cur) poll(); }, 2200);
     },
     // a box's last packs opened all at once
