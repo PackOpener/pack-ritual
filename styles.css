@@ -186,7 +186,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
 
 /* ---------- Cards ---------- */
-.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=46') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=47') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .card img { width: 100%; height: 100%; display: block; object-fit: cover; }
 /* Alpha and Beta: the scan's light corners are painted black, as on the real black border */
 .card.bk::after, .pocket.owned.bk::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 6.4% / 4.6%; box-shadow: 0 0 0 40px #000; pointer-events: none; }
@@ -438,7 +438,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the deck inside: a stack of card backs, seen from above once the lid is open */
 .sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
 .sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
-  background: url('img/card-back.jpg?v=46') center / 100% 100% no-repeat, #2b1608; }
+  background: url('img/card-back.jpg?v=47') center / 100% 100% no-repeat, #2b1608; }
 .sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
   transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
@@ -551,7 +551,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bx-lidr { right: 4.5em; }
 .bx-window { position: absolute; left: 50%; top: 2.2em; width: 25.5em; height: 34.5em; transform: translateX(-50%); padding: 1.1em; box-sizing: border-box;
   background: #3a1d0e; border-radius: .5em; box-shadow: inset .5em .6em .9em rgba(0,0,0,.65), 0 0 0 .25em rgba(255,220,180,.12); }
-.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=46') center / 100% 100% no-repeat; border-radius: .9em; }
+.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=47') center / 100% 100% no-repeat; border-radius: .9em; }
 .bx-col { position: absolute; top: 38%; width: 29%; display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; font: 400 2.2em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
 .bx-coll { left: 2.5%; }
 .bx-colr { right: 2.5%; }
@@ -802,7 +802,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .vhg-note { font-style: italic; color: var(--brass2); margin: 6px 0 0; }
 
 /* A graded slab: a thick clear case, a red-framed label up top, the card below */
-.slab { position: relative; width: 100%; container-type: inline-size; padding: 4.5% 5% 6%; border-radius: 4.5cqw;
+.slab { position: relative; width: 100%; container-type: inline-size; padding: 4.5% 5% 6%; border-radius: 6% / 3.8%;
   background: linear-gradient(165deg, rgba(232,240,248,.34), rgba(200,214,228,.12) 38%, rgba(232,240,248,.24) 70%, rgba(200,214,228,.14));
   border: 1px solid rgba(255,255,255,.6);
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.16), inset 0 0 0 3.5px rgba(30,40,55,.35), inset 0 0 0 5px rgba(255,255,255,.14), 0 1px 0 rgba(255,255,255,.4), 0 12px 26px rgba(0,0,0,.55); }
@@ -863,7 +863,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .sb-fill::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--fill); background: #2a1a0a; border-radius: 2px; }
 .slab-case { margin-top: 8px; padding: clamp(12px, 2vw, 22px); border-radius: 12px; background: linear-gradient(180deg, #8c6a3b, #6e5230); box-shadow: inset 0 0 0 6px rgba(0,0,0,.18), inset 0 20px 30px rgba(0,0,0,.35); }
 .case-title { margin: 0 0 12px; font: 700 16px var(--display); color: #f4e3c3; }
-.slab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 15vw, 170px), 1fr)); gap: clamp(10px, 1.6vw, 18px); }
+.slab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 18vw, 210px), 1fr)); gap: clamp(10px, 1.6vw, 18px); }
 .slab-btn { padding: 0; border: 0; background: none; text-align: left; cursor: zoom-in; }
 .slab-btn:hover .slab { transform: translateY(-3px); } .slab { transition: transform .15s; }
 
