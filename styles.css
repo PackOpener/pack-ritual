@@ -186,7 +186,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
 
 /* ---------- Cards ---------- */
-.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=38') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=39') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .card img { width: 100%; height: 100%; display: block; object-fit: cover; }
 /* Alpha and Beta: the scan's light corners are painted black, as on the real black border */
 .card.bk::after, .pocket.owned.bk::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 6.4% / 4.6%; box-shadow: 0 0 0 40px #000; pointer-events: none; }
@@ -435,7 +435,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the deck inside: a stack of card backs, seen from above once the lid is open */
 .sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
 .sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
-  background: url('img/card-back.jpg?v=38') center / 100% 100% no-repeat, #2b1608; }
+  background: url('img/card-back.jpg?v=39') center / 100% 100% no-repeat, #2b1608; }
 .sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
   transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
@@ -548,7 +548,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bx-lidr { right: 4.5em; }
 .bx-window { position: absolute; left: 50%; top: 2.2em; width: 25.5em; height: 34.5em; transform: translateX(-50%); padding: 1.1em; box-sizing: border-box;
   background: #3a1d0e; border-radius: .5em; box-shadow: inset .5em .6em .9em rgba(0,0,0,.65), 0 0 0 .25em rgba(255,220,180,.12); }
-.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=38') center / 100% 100% no-repeat; border-radius: .9em; }
+.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=39') center / 100% 100% no-repeat; border-radius: .9em; }
 .bx-col { position: absolute; top: 38%; width: 29%; display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; font: 400 2.2em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
 .bx-coll { left: 2.5%; }
 .bx-colr { right: 2.5%; }
@@ -661,6 +661,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .st-msg b { font-weight: 800; }
 .st-msg.sys { color: #ffe066; font-weight: 700; font-size: 12.5px; }
 .st-msg.tip { color: #6fd6ff; }
+.st-log.fast .st-msg { animation: none; }
 @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } }
 
 /* wide screens: the stream runs down the right side */

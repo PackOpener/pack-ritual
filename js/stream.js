@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=38';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=39';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -233,6 +233,10 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     line(`${user} tipped $${amt}: ${msg}`, { cls: 'sys tip' });
     const el = document.createElement('div');
     el.className = 'fx-alert';
+    // tips that land together stack down the screen instead of piling up
+    const up = fx.querySelectorAll('.fx-alert');
+    if (up.length >= 3) up[0].remove();
+    el.style.marginTop = `${Math.min(up.length, 2) * 84}px`;
     el.innerHTML = `<b>${esc(user)}</b> tipped <b>$${amt}</b><span>${esc(msg)}</span>`;
     fx.appendChild(el);
     setTimeout(() => el.remove(), 4300);
@@ -266,6 +270,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
 
   // ---------- the overlay ----------
   function hud() {
+    log.classList.toggle('fast', st.size === 'chaos');
     q('.st-viewers b').textContent = viewers.toLocaleString('en-US');
     panel.querySelectorAll('.st-size button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === st.size)));
     q('.st-sound').textContent = st.sound ? 'Sound on' : 'Sound off';
