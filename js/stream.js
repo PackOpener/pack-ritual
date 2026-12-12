@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=39';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=40';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -512,16 +512,19 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       hud();
     },
     ripped() { if (st.on) { setMood(2.6); burst(L.rip, 5, 1500, {}, { caps: true }); } },
-    card(c, el) {
+    card(c, el, next) {
       if (!current || !st.on) return;
       const cost = current.cost;
       if (c.rulebook) { if (chance(0.7)) burst(L.rulebook, 2, 1200); return; }
       const price = valueOf(c);
       const land = isBasicLand(c);
       const slot = c.slot || c.r;
-      if (slot === 'rare') { setMood(3.2, 14000); burst(L.rareUp, 2.5, 1800, { name: c.n }, { caps: true }); }
+      const nextRare = next && !next.rulebook && (next.slot || next.r) === 'rare' && slot !== 'rare';
+      if (slot === 'rare') { setMood(3.2, 14000); burst(L.rareHit, 1.5, 1500, { name: c.n }); }
       else if (slot === 'uncommon') { setMood(1.6); burst(L.unc, 0.8, 1500, { name: c.n }); }
       else if (current.kind !== 'starter') setMood(0.5);
+      // the rare is next: chat builds before the flip
+      if (nextRare && current.kind !== 'starter') { setMood(2.4); setTimeout(() => { if (current && st.on) burst(L.rareUp, 2, 2500, {}, { caps: true }); }, 900); }
       if (c.n === st.grail.name) { current.grail = true; bigHit(c, price, el, true); return; }
       if (price >= BIG(cost)) { bigHit(c, price, el, false); return; }
       if (land && c.slot && c.slot !== 'common') { burst(L.landSlot, 5, 2000, { slot: c.slot.toUpperCase() }, { caps: true }); return; }

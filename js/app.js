@@ -3,8 +3,8 @@ import {
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
   BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=39';
-import { createStream } from './stream.js?v=39';
+} from './core.js?v=40';
+import { createStream } from './stream.js?v=40';
 
 {
   // ---------- small helpers ----------
@@ -722,7 +722,7 @@ import { createStream } from './stream.js?v=39';
     $('#card-info').innerHTML = c.rulebook
       ? `<div class="name">The rulebook</div><div class="chips"><span class="chip">${r.set.rulebook.pages ? `${r.set.rulebook.pages} pages` : 'tucked in the middle'}</span></div>`
       : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${r.fresh.has(c.id) ? '<span class="chip new">New</span>' : ''}</div>`;
-    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx]); }
+    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx], r.seq[r.idx + 1]); }
     if (r.idx === r.seq.length - 1) $('#btn-skip').textContent = r.kind === 'starter' ? 'See the whole deck' : 'See the whole pack';
     updateValueBar(r);
   }

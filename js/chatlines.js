@@ -1536,11 +1536,11 @@ L.unc = lines(`
   uncommon slot never disappoints
   I live for the uncommons honestly
 `);
-// the rare is up next: chat loses it before anyone even sees the card
+// the rare is the next card: chat loses it before anyone sees it
 L.rareUp = lines(`
   RARE TIME
-  THE RARE
-  HERE IT IS
+  RARE NEXT
+  THE RARE IS NEXT
   THIS IS IT CHAT
   RARE SLOT RARE SLOT
   SHOW US THE RARE
@@ -1548,7 +1548,7 @@ L.rareUp = lines(`
   everyone hold your breath
   drumroll please
   I CAN NOT LOOK
-  the last card
+  one card left
   this is what we came for
   it all comes down to this
   PLEASE PLEASE PLEASE
@@ -1558,16 +1558,39 @@ L.rareUp = lines(`
   manifesting
   my heart is pounding
   oh here we go
-  the gold symbol
   slow roll it
   CHAT WE ARE HERE
   whatever it is, I am happy
+  flip it flip it flip it
+  do not rush this
+  the gold symbol is coming
+  last card energy
+  everyone type your guess
+  I have my eyes closed
+  ok I am standing up for this
+`);
+// the rare just showed
+L.rareHit = lines(`
   it is {name}
   {name}!!
   RARE: {name}
   {name}, CHAT
   OK {name} IS THE RARE
   we got {name}
+  THERE IT IS
+  the gold symbol, chat
+  {name} in the rare slot
+  RARE REVEALED
+  I knew it would be {name}
+  nobody guessed {name}
+  {name} hello
+  the rare is {name}, everyone
+  ok {name}, I see you
+  {name} reveal, clip it
+  {name} spotted
+  we have a rare
+  that is the rare? ok ok
+  {name} it is
 `);
 L.grailPick = ['good luck', 'it is in the next pack', 'manifesting', 'the hunt begins', 'great choice', 'bold pick', 'ambitious', 'we believe', 'that is a dream card', 'that is the one', 'locking it in', 'the hunt is on'];
 
