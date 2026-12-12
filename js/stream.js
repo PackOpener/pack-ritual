@@ -58,6 +58,12 @@ const chance = (p) => Math.random() < p;
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ''));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// what counts as a hit grows with the pack's price, up to a cap, so a $500 card
+// still gets chat going in a $30,000 Alpha pack
+const BIG = (cost) => Math.max(100, Math.min(cost * 0.15, 300));
+const GOOD = (cost) => Math.max(15, Math.min(cost * 0.03, 60));
+const BAD = (cost) => Math.max(3, Math.min(cost * 0.01, 150));
+
 export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore }) {
   const saved = (() => { try { return JSON.parse(store.getItem(KEY)) || {}; } catch { return {}; } })();
   const st = {
@@ -425,10 +431,10 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       const price = valueOf(c);
       const land = isBasicLand(c);
       if (c.n === st.grail.name) { current.grail = true; bigHit(c, price, el, true); return; }
-      if (price >= Math.max(100, cost * 0.15)) { bigHit(c, price, el, false); return; }
+      if (price >= BIG(cost)) { bigHit(c, price, el, false); return; }
       if (land && c.slot && c.slot !== 'common') { burst(L.landSlot, 5, 2000, { slot: c.slot.toUpperCase() }, { caps: true }); return; }
-      if (c.r === 'rare' && !land && price < Math.max(3, cost * 0.01)) { burst(L.bad, 6, 2200, { name: c.n }, { caps: true }); play('boo'); return; }
-      if (price >= Math.max(15, cost * 0.03)) {
+      if (c.r === 'rare' && !land && price < BAD(cost)) { burst(L.bad, 6, 2200, { name: c.n }, { caps: true }); play('boo'); return; }
+      if (price >= GOOD(cost)) {
         if (el) el.classList.add('st-good');
         burst(L.good, 3, 1500, { name: c.n, price: money(price) });
         if (chance(0.25)) tips(TIPS.good, 1, 2, 25, 0);
@@ -446,7 +452,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
         const best = unseen.filter((c) => !c.rulebook).sort((x, y) => valueOf(y) - valueOf(x));
         const grail = unseen.find((c) => c.n === st.grail.name);
         if (grail) { cur.grail = true; bigHit(grail, valueOf(grail), null, true); await sleep(1500); }
-        else if (best[0] && valueOf(best[0]) >= Math.max(100, cost * 0.15)) { bigHit(best[0], valueOf(best[0]), null, false); await sleep(1500); }
+        else if (best[0] && valueOf(best[0]) >= BIG(cost)) { bigHit(best[0], valueOf(best[0]), null, false); await sleep(1500); }
       }
       const value = cards.reduce((s, c) => s + valueOf(c), 0);
       st.grail.since = cur.grail ? 0 : st.grail.since + 1;
@@ -481,7 +487,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (!st.on) return;
       const best = all.slice().sort((x, y) => valueOf(y) - valueOf(x))[0];
       if (grail) bigHit(grail, valueOf(grail), null, true);
-      else if (best && valueOf(best) >= Math.max(100, costEach * 0.15)) bigHit(best, valueOf(best), null, false);
+      else if (best && valueOf(best) >= BIG(costEach)) bigHit(best, valueOf(best), null, false);
       setTimeout(() => {
         const vars = { diff: money(Math.abs(diff)), cost: money(costEach * packs.length), value: money(value) };
         burst(diff >= 0 ? L.win : L.bigLoss, 7, 3000, vars, { caps: true });
