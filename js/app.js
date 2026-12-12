@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=50';
-import { createStream } from './stream.js?v=50';
-import { L, TICKER, GUIDE } from './chatlines.js?v=50';
+} from './core.js?v=51';
+import { createStream } from './stream.js?v=51';
+import { L, TICKER, GUIDE } from './chatlines.js?v=51';
 
 {
   // ---------- small helpers ----------
@@ -351,7 +351,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=50';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=50` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=51` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -2130,7 +2130,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=50';
     const uniq = rows.filter((r) => !seen.has(r.c.n) && seen.add(r.c.n));
     // at most two cards from one set in each list
     const spread = (list) => { const per = {}; return list.filter((r) => (per[r.code] = (per[r.code] || 0) + 1) <= 2).slice(0, 5); };
-    const hot = spread(uniq.filter((r) => r.ch > 0)), cold = spread(uniq.filter((r) => r.ch < 0).reverse());
+    const hot = spread(uniq.filter((r) => r.ch > 0.005)), cold = spread(uniq.filter((r) => r.ch < -0.005).reverse());
     const mover = (r) => `<li><b>${esc(r.c.n)}</b><span>${esc(setByCode(r.code).short)}</span><span class="${r.ch >= 0 ? 'up' : 'down'}">${pct(r.ch)}</span><span>${money(r.c.p)}</span></li>`;
     // letters and roasts, built from the collection
     const h = col.history || [];
