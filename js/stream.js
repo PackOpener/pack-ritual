@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=41';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle } from './chatlines.js?v=42';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -221,6 +221,15 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       tip(pick(HOMIE.tips), pick([1, 2, 3, 5, 5, 5, 10, 10, 19, 20, 25, 50]), HOMIE.name);
       if (chance(0.5)) setTimeout(() => burst(HOMIE.replies, 0.3, 2500), 1500);
     }, delay);
+  }
+  // the day the streamer finally opens Homelands or Fallen Empires
+  function homieJoy(set) {
+    const v = { set: set.short };
+    const live = () => st.on && !stage.hidden;
+    [300, 1300, 2500, 4100, 6200, 8600].forEach((d, i) => setTimeout(() => { if (live()) say(HOMIE.joy, v, { user: HOMIE.name, caps: i < 3 }); }, d));
+    setTimeout(() => { if (live()) tip(pick(HOMIE.joyTips).replace(/\{set\}/g, set.short), pick([50, 100, 100, 250]), HOMIE.name); }, 3400);
+    setTimeout(() => { if (live()) burst(HOMIE.joyChat, 1.2, 3000, v); }, 1800);
+    setTimeout(() => { if (live()) confetti(40); }, 700);
   }
   function homieLoop() {
     clearTimeout(homieTimer);
@@ -504,6 +513,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (!st.on) return;
       idle();
       homieLoop();
+      if (set.code === 'hml' || set.code === 'fem') homieJoy(set);
       if (chance(0.35)) homie(HOMIE.idle, rnd(1500, 4000));
       if (chance(0.3)) homieTip(rnd(5000, 9000));
       if (kind === 'box') { burst(L.openBox, 6, 2500, { set: set.short }, { caps: true }); return; }

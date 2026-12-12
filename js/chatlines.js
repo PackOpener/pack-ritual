@@ -1845,3 +1845,43 @@ HOMIE.tips = lines(`
   one Homelands pack and I will finally rest
   Homelands, I believe in you
 `);
+// when the streamer finally opens Homelands or Fallen Empires
+HOMIE.joy = lines(`
+  WAIT
+  IS THAT {set}
+  IT IS HAPPENING
+  I HAVE WAITED SO LONG FOR THIS
+  {set}!!!!!!!!
+  chat I am shaking
+  best stream of all time, no contest
+  I knew this day would come
+  this is the greatest moment of my life
+  thank you thank you thank you
+  everyone be quiet, this is sacred
+  the prophecy is fulfilled
+  {set} PACK, I AM NOT OKAY
+  someone clip this for me please
+  I told you all. I TOLD YOU.
+  ok I can rest now
+  look at that wrapper. beautiful.
+  I am framing this stream
+`);
+HOMIE.joyTips = lines(`
+  THANK YOU FOR OPENING {set}
+  as promised: for the {set} pack
+  all my savings for this moment
+  {set}!!! take my money
+  best day ever, here is a tip
+`);
+HOMIE.joyChat = lines(`
+  @OpenHomelandsPls IT FINALLY HAPPENED
+  @OpenHomelandsPls congrats friend
+  @OpenHomelandsPls your dream came true
+  OpenHomelandsPls is going to explode
+  someone check on OpenHomelandsPls
+  this is for you, OpenHomelandsPls
+  we did it chat, we opened {set}
+  OpenHomelandsPls has never been happier
+  I am weirdly emotional about this
+  the Homelands regular won
+`);

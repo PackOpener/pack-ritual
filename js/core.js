@@ -5,22 +5,58 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=41', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=42', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=41', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=42', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=41', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=42', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=41', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=42', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
+  // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
+  // the set in the window: `art` names the card. Most held 8 cards, 6 commons and 2 from
+  // the uncommon sheet, where the cards Scryfall calls rare were printed fewer times.
+  // Legends packs held 15 cards like the core sets. None came in starter decks.
+  { code: 'arn', short: 'Arabian Nights', name: 'Arabian Nights', year: 1993, edition: 'Arabian Nights', theme: 'arn', drawn: true, black: true, art: 'Juzám Djinn', ink: '#e7c873', bg: ['#3a1747', '#1d0b26'], symbol: 'scimitar',
+    layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 2294, src: 'PriceCharting, sealed pack', on: '2026-12-08' },
+    boxSealed: { usd: 137640, src: 'Estimate: 60 sealed packs at the pack price', on: '2026-12-08' } },
+  { code: 'atq', short: 'Antiquities', name: 'Antiquities', year: 1994, edition: 'Antiquities', theme: 'atq', drawn: true, black: true, art: "Mishra's Workshop", ink: '#f0d9a0', bg: ['#5a3d1c', '#2b1a0a'], symbol: 'anvil',
+    layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 549, src: 'PriceCharting, sealed pack', on: '2026-12-08' },
+    boxSealed: { usd: 44991, src: 'PriceCharting, sealed box', on: '2026-11-28' } },
+  { code: 'leg', short: 'Legends', name: 'Legends', year: 1994, edition: 'Legends', theme: 'leg', drawn: true, black: true, art: 'Mana Drain', ink: '#f3e2b0', bg: ['#2d3f6b', '#121b33'], symbol: 'column',
+    layout: [['common', 11], ['uncommon', 3], ['rare', 1]], boxPacks: 36, ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 633, src: 'PriceCharting, sealed pack', on: '2026-12-08' },
+    boxSealed: { usd: 22788, src: 'Estimate: 36 sealed packs at the pack price', on: '2026-12-08' } },
+  { code: 'drk', short: 'The Dark', name: 'The Dark', year: 1994, edition: 'The Dark', theme: 'drk', drawn: true, black: true, art: 'Maze of Ith', ink: '#d9d4c7', bg: ['#2a2a30', '#0c0c10'], symbol: 'moon',
+    layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 91, src: 'PriceCharting, sealed pack', on: '2026-11-22' },
+    boxSealed: { usd: 4350, src: 'PriceCharting, sealed box', on: '2026-11-22' } },
+  { code: 'fem', short: 'Fallen Empires', name: 'Fallen Empires', year: 1994, edition: 'Fallen Empires', theme: 'fem', drawn: true, black: true, art: 'Hymn to Tourach', ink: '#f1e6c4', bg: ['#2f4a26', '#142010'], symbol: 'crown',
+    layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 11.45, src: 'PriceCharting, sealed pack', on: '2026-11-20' },
+    boxSealed: { usd: 535, src: 'PriceCharting, sealed box', on: '2026-11-20' } },
+  { code: 'hml', short: 'Homelands', name: 'Homelands', year: 1995, edition: 'Homelands', theme: 'hml', drawn: true, black: true, art: 'Baron Sengir', ink: '#f4e3c3', bg: ['#7a4a22', '#3a200c'], symbol: 'tower',
+    layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 14.24, src: 'PriceCharting, sealed pack', on: '2026-12-05' },
+    boxSealed: { usd: 550, src: 'PriceCharting, sealed box', on: '2026-12-05' } },
 ];
+for (const s of SETS) {
+  if (!s.layout) s.layout = [['common', 11], ['uncommon', 3], ['rare', 1]];
+  if (!s.boxPacks) s.boxPacks = 36;
+  if (!('starter' in s)) s.starter = null;
+  if (s.code === 'lea' || s.code === 'leb') s.black = true;
+}
+export const packSize = (set) => set.layout.reduce((a, [, n]) => a + n, 0);
+export const boxPacksOf = (code) => (setByCode(code) || {}).boxPacks || 36;
 
 export const setByCode = (code) => SETS.find((s) => s.code === code);
 
@@ -110,10 +146,30 @@ export function normalizeCard(c) {
 function priceOf(c) {
   const pr = (c && c.prices) || {};
   const usd = Number(pr.usd);
-  if (Number.isFinite(usd) && usd > 0) return { p: usd };
   const eur = Number(pr.eur);
-  if (Number.isFinite(eur) && eur > 0) return { p: Math.round(eur * EUR_USD.rate * 100) / 100, pe: true };
+  const eu = Number.isFinite(eur) && eur > 0 ? eur : undefined;
+  if (Number.isFinite(usd) && usd > 0) return eu ? { p: usd, eu } : { p: usd };
+  if (eu) return { p: Math.round(eu * EUR_USD.rate * 100) / 100, pe: true, eu };
   return { p: null };
+}
+
+// Most Alpha and Beta rares have no US price on Scryfall, only Cardmarket's in euros,
+// and European prices for old cards run below US ones. So a euro-only price is scaled
+// by how far US prices sit above the converted euro prices for the cards of the same set
+// that have both (the median, among cards worth $20 or more, kept between 0.8 and 1.6).
+// Returns the cards with those prices and the factor used.
+export function adjustEuroPrices(cards) {
+  const ratios = [];
+  for (const c of cards) if (!c.pe && typeof c.p === 'number' && c.p >= 20 && c.eu > 0) ratios.push(c.p / (c.eu * EUR_USD.rate));
+  ratios.sort((a, b) => a - b);
+  let k = 1;
+  if (ratios.length >= 8) {
+    const m = ratios.length >> 1;
+    k = ratios.length % 2 ? ratios[m] : (ratios[m - 1] + ratios[m]) / 2;
+    k = Math.min(1.6, Math.max(0.8, Math.round(k * 100) / 100));
+  }
+  const out = cards.map((c) => (c.pe && c.eu > 0 ? { ...c, p: Math.round(c.eu * EUR_USD.rate * k * 100) / 100 } : c));
+  return { cards: out, k };
 }
 
 // A card's price as text: "$12.50", "≈$400" when converted from euros, or null.
@@ -278,14 +334,42 @@ export function cutFromSheets(cards, setCode, layout, rng = Math.random, streams
   return out;
 }
 
-export const buildPack = (cards, setCode, rng = Math.random) => cutFromSheets(cards, setCode, PACK_LAYOUT, rng);
+// Sets without recorded sheets: each slot draws from its rarity. An 'upper' slot is the
+// uncommon sheet of the 8-card expansions, where a card Scryfall calls rare turns up a
+// third as often as an uncommon. No card repeats in a pack. Each card's slot is its own
+// rarity, and the pack is ordered commons, uncommons, then rares.
+export function buildSimple(cards, layout, rng = Math.random) {
+  const by = { common: [], uncommon: [], rare: [] };
+  for (const c of cards) by[c.r].push(c);
+  const upper = [...by.uncommon.flatMap((c) => [c, c, c]), ...by.rare];
+  const used = new Set();
+  const out = [];
+  for (const [slot, count] of layout) {
+    const pool = slot === 'upper' ? upper : by[slot];
+    const src = pool && pool.length ? pool : cards;
+    for (let i = 0; i < count; i++) {
+      let c = src[Math.floor(rng() * src.length)];
+      for (let t = 0; t < 40 && used.has(c.id); t++) c = src[Math.floor(rng() * src.length)];
+      used.add(c.id);
+      out.push({ ...c, slot: c.r });
+    }
+  }
+  return out.sort((a, b) => RARITY_ORDER[b.r] - RARITY_ORDER[a.r]);
+}
+const hasSheets = (setCode) => !!SHEETS[setCode];
+export function buildPack(cards, setCode, rng = Math.random) {
+  if (hasSheets(setCode)) return cutFromSheets(cards, setCode, PACK_LAYOUT, rng);
+  return buildSimple(cards, (setByCode(setCode) || {}).layout || PACK_LAYOUT, rng);
+}
 export const buildStarter = (cards, setCode, rng = Math.random) => cutFromSheets(cards, setCode, STARTER_LAYOUT, rng);
 
 // A booster box (the display box shops opened) held 36 sealed packs.
 export const BOX_PACKS = 36;
 export function buildBox(cards, setCode, rng = Math.random) {
+  const n = boxPacksOf(setCode);
+  if (!hasSheets(setCode)) return Array.from({ length: n }, () => buildPack(cards, setCode, rng));
   const streams = sheetStreams(cards, setCode, rng);
-  return Array.from({ length: BOX_PACKS }, () => cutFromSheets(cards, setCode, PACK_LAYOUT, rng, streams));
+  return Array.from({ length: n }, () => cutFromSheets(cards, setCode, PACK_LAYOUT, rng, streams));
 }
 
 // ---- Collection ----------------------------------------------------------
@@ -293,7 +377,7 @@ export function buildBox(cards, setCode, rng = Math.random) {
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {} };
 }
 
 export function sanitizeCollection(raw) {
@@ -325,6 +409,22 @@ export function sanitizeCollection(raw) {
   }
   col.opened = Object.values(col.packs).reduce((a, b) => a + b, 0);
   col.lastAt = Number(raw.lastAt) || 0;
+  const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : 0);
+  col.sold = num(raw.sold);
+  col.fees = num(raw.fees);
+  col.sales = Math.floor(num(raw.sales));
+  col.graded = Math.floor(num(raw.graded));
+  if (Array.isArray(raw.slabs)) {
+    for (const sl of raw.slabs.slice(0, 5000)) {
+      if (!sl || typeof sl !== 'object') continue;
+      const g = Math.floor(Number(sl.g));
+      if (!/^[0-9a-f-]{36}$/i.test(String(sl.c)) || !setByCode(sl.s) || !(g >= 1 && g <= 10)) continue;
+      col.slabs.push({ id: String(sl.id).replace(/[^0-9A-Z]/gi, '').slice(0, 16) || 'X', c: String(sl.c), s: sl.s, g, at: Number(sl.at) || 0, fee: num(sl.fee) });
+    }
+  }
+  if (raw.badges && typeof raw.badges === 'object') {
+    for (const b of BADGES) { const t = Number(raw.badges[b.id]); if (t > 0) col.badges[b.id] = t; }
+  }
   return col;
 }
 
@@ -390,7 +490,7 @@ export function spentAtSealed(col) {
   let total = 0;
   for (const s of SETS) {
     total += (col.packs[s.code] || 0) * s.sealed.usd
-      + ((col.decks && col.decks[s.code]) || 0) * s.starter.usd
+      + (s.starter ? ((col.decks && col.decks[s.code]) || 0) * s.starter.usd : 0)
       + ((col.boxes && col.boxes[s.code]) || 0) * s.boxSealed.usd;
   }
   return total;
@@ -438,4 +538,136 @@ export function ripPoints(set, steps = 34) {
     pts.push([+x.toFixed(2), +y.toFixed(2)]);
   }
   return pts;
+}
+
+// ---- The bank ------------------------------------------------------------
+// Opening spends the sealed value of what was opened (at today's prices), sales to the
+// shop pay in, and grading fees pay out. The balance can go below zero.
+export function bankBalance(col) {
+  return Math.round(((col.sold || 0) - spentAtSealed(col) - (col.fees || 0)) * 100) / 100;
+}
+
+// ---- The card shop ---------------------------------------------------------
+// What the shop pays for one copy: about what a card shop's buylist pays, 65% of the
+// market price, half for cards under $5, and a nickel for bulk under $1.
+export const SHOP_RATES = { high: 0.65, mid: 0.5, bulk: 0.05, unpriced: 0.02 };
+export function buylistPrice(card) {
+  const p = card && typeof card.p === 'number' ? card.p : null;
+  if (p === null) return SHOP_RATES.unpriced;
+  if (p < 1) return SHOP_RATES.bulk;
+  return Math.round(p * (p < 5 ? SHOP_RATES.mid : SHOP_RATES.high) * 100) / 100;
+}
+// Sells up to n copies of a card, always keeping one in the binder unless keep is 0.
+// Returns what the shop paid.
+export function sellCopies(col, card, n, keep = 1) {
+  const have = col.cards[card.id] || 0;
+  const k = Math.max(0, Math.min(n, have - keep));
+  if (!k) return 0;
+  const paid = Math.round(buylistPrice(card) * k * 100) / 100;
+  if (have - k > 0) col.cards[card.id] = have - k; else delete col.cards[card.id];
+  col.sold = Math.round(((col.sold || 0) + paid) * 100) / 100;
+  col.sales = (col.sales || 0) + k;
+  return paid;
+}
+
+// ---- VHG: Very Honest Grading ---------------------------------------------
+// A card sent off comes back in a slab with a grade from 1 to 10. Thirty-year-old
+// cards rarely come back perfect, so the grades lean to the middle. The grade changes
+// what the card is worth: a 10 is worth far more than the raw card, a 1 far less.
+export const VHG = {
+  weights: [3, 5, 8, 11, 14, 17, 18, 13, 8, 3], // grade 1 .. 10
+  mult: [0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.1, 1.4, 2.5, 6],
+  label: ['Poor', 'Good', 'Very Good', 'VG-EX', 'Excellent', 'EX-MT', 'Near Mint', 'NM-MT', 'Mint', 'Gem Mint'],
+  note: [
+    'We had to ask what this was. Honestly.',
+    'It has clearly been loved. A lot. By a dog, maybe.',
+    'Corners have retired. The picture is still there.',
+    'Played with, and it shows. We say so because we are honest.',
+    'A good card that has lived a full life.',
+    'Nice, with a few small marks we will not pretend we missed.',
+    'Clean. One soft corner kept it from more.',
+    'Lovely. We looked hard for a flaw and found a tiny one.',
+    'Almost perfect. We argued about it at lunch.',
+    'We looked for a flaw for an hour. There is none.',
+  ],
+  // the fee rises with the card's value, as real grading tiers do
+  fee(card) {
+    const p = card && typeof card.p === 'number' ? card.p : 0;
+    return p < 200 ? 19 : p < 1000 ? 49 : p < 10000 ? 129 : 499;
+  },
+};
+export function rollGrade(rng = Math.random) {
+  const total = VHG.weights.reduce((a, b) => a + b, 0);
+  let x = rng() * total;
+  for (let g = 1; g <= 10; g++) { x -= VHG.weights[g - 1]; if (x < 0) return g; }
+  return 10;
+}
+export function slabValue(card, grade) {
+  if (!card || typeof card.p !== 'number') return 0;
+  return Math.round(card.p * VHG.mult[grade - 1] * 100) / 100;
+}
+// What the shop pays for a slab: 80% of its graded value.
+export const slabBuyPrice = (card, grade) => Math.round(slabValue(card, grade) * 0.8 * 100) / 100;
+// Takes one copy out of the binder, charges the fee and returns the slab, or null.
+export function sendToVHG(col, card, setCode, rng = Math.random, now = Date.now()) {
+  if (!(col.cards[card.id] > 0)) return null;
+  if (col.cards[card.id] > 1) col.cards[card.id]--; else delete col.cards[card.id];
+  const fee = VHG.fee(card);
+  col.fees = Math.round(((col.fees || 0) + fee) * 100) / 100;
+  col.graded = (col.graded || 0) + 1;
+  const slab = { id: String(4100000 + col.graded), c: card.id, s: setCode, g: rollGrade(rng), at: now, fee };
+  if (!col.slabs) col.slabs = [];
+  col.slabs.push(slab);
+  return slab;
+}
+export function sellSlab(col, slab, card) {
+  const i = (col.slabs || []).indexOf(slab);
+  if (i < 0) return 0;
+  col.slabs.splice(i, 1);
+  const paid = slabBuyPrice(card, slab.g);
+  col.sold = Math.round(((col.sold || 0) + paid) * 100) / 100;
+  col.sales = (col.sales || 0) + 1;
+  return paid;
+}
+// Slabs are kept in large boxes of 50, filled in the order they came back.
+export const SLAB_BOX = 50;
+
+// ---- Badges ----------------------------------------------------------------
+// Each test gets the stats the app works out: packs, decks, boxes, unique, names (a Set
+// of names in the binder or in slabs), bank, sold, sales, slabs, graded, gem, ones,
+// best (dearest card pulled in the last opening), complete (sets with every card).
+const POWER = ['Black Lotus', 'Ancestral Recall', 'Time Walk', 'Timetwister', 'Mox Pearl', 'Mox Sapphire', 'Mox Jet', 'Mox Ruby', 'Mox Emerald'];
+export const BADGES = [
+  { id: 'first-pack', name: 'First rip', desc: 'Open your first pack.', test: (s) => s.packs >= 1 },
+  { id: 'packs-10', name: 'Getting the hang of it', desc: 'Open 10 packs.', test: (s) => s.packs >= 10 },
+  { id: 'packs-100', name: 'Hundred-pack hands', desc: 'Open 100 packs.', test: (s) => s.packs >= 100 },
+  { id: 'packs-1000', name: 'The ritual is complete', desc: 'Open 1,000 packs.', test: (s) => s.packs >= 1000 },
+  { id: 'deck', name: 'Starter kit', desc: 'Open a starter deck.', test: (s) => s.decks >= 1 },
+  { id: 'box', name: 'Whole box', desc: 'Open a booster box.', test: (s) => s.boxes >= 1 },
+  { id: 'lotus', name: 'The flower', desc: 'Pull your first Black Lotus.', test: (s) => s.names.has('Black Lotus') },
+  { id: 'moxen', name: 'Jewelry box', desc: 'Own all five Moxen.', test: (s) => ['Mox Pearl', 'Mox Sapphire', 'Mox Jet', 'Mox Ruby', 'Mox Emerald'].every((n) => s.names.has(n)) },
+  { id: 'power', name: 'Power Nine', desc: 'Own all nine Power cards.', test: (s) => POWER.every((n) => s.names.has(n)) },
+  { id: 'hit-1k', name: 'Four figures', desc: 'Pull a card worth $1,000 or more.', test: (s) => s.best >= 1000 },
+  { id: 'hit-10k', name: 'Five figures', desc: 'Pull a card worth $10,000 or more.', test: (s) => s.best >= 10000 },
+  { id: 'unique-500', name: 'Binder bulging', desc: 'Collect 500 different cards.', test: (s) => s.unique >= 500 },
+  { id: 'unique-2000', name: 'Archivist', desc: 'Collect 2,000 different cards.', test: (s) => s.unique >= 2000 },
+  { id: 'complete', name: 'Complete set', desc: 'Own every card of a set.', test: (s) => s.complete >= 1 },
+  { id: 'lost-10k', name: 'Lost $10,000', desc: 'Get your bank down to minus $10,000.', test: (s) => s.bank <= -10000 },
+  { id: 'lost-100k', name: 'Lost $100,000', desc: 'Get your bank down to minus $100,000.', test: (s) => s.bank <= -100000 },
+  { id: 'lost-1m', name: 'Lost a million', desc: 'Get your bank down to minus $1,000,000.', test: (s) => s.bank <= -1000000 },
+  { id: 'black', name: 'In the black', desc: 'Have more money in the bank than you spent.', test: (s) => s.bank > 0 },
+  { id: 'first-sale', name: 'Open for business', desc: 'Sell a card to the shop.', test: (s) => s.sales >= 1 },
+  { id: 'sales-100', name: 'Regular at the counter', desc: 'Sell 100 cards to the shop.', test: (s) => s.sales >= 100 },
+  { id: 'first-slab', name: 'Slabbed', desc: 'Get a card back from VHG.', test: (s) => s.graded >= 1 },
+  { id: 'gem', name: 'Gem Mint', desc: 'Get a VHG 10.', test: (s) => s.gem >= 1 },
+  { id: 'honest', name: 'Very honest', desc: 'Get a VHG 1.', test: (s) => s.ones >= 1 },
+  { id: 'slab-box', name: 'Box full of plastic', desc: 'Fill a whole slab box with 50 slabs.', test: (s) => s.slabs >= SLAB_BOX },
+  { id: 'homelands', name: 'Finally, Homelands', desc: 'Open a Homelands pack. Someone in chat is very happy.', test: (s) => s.hml >= 1 },
+];
+// Awards any badges whose test now passes. Returns the ones that are new.
+export function awardBadges(col, stats, now = Date.now()) {
+  if (!col.badges) col.badges = {};
+  const fresh = [];
+  for (const b of BADGES) if (!col.badges[b.id] && b.test(stats)) { col.badges[b.id] = now; fresh.push(b); }
+  return fresh;
 }

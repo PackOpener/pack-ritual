@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pack Ritual · open the first Magic boosters</title>
-  <meta name="description" content="Pick an Alpha, Beta, Unlimited or Revised booster pack, starter deck or booster box, tear it open, reveal the real cards one by one and keep them in your binder.">
+  <meta name="description" content="Open Alpha, Beta, Unlimited, Revised and the first Magic expansions, from Arabian Nights to Homelands. Reveal the real cards one by one, keep them in your binder, sell duplicates, and send your best pulls to VHG for grading.">
   <meta name="theme-color" content="#0b1f19">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
   <header class="top">
@@ -23,6 +23,9 @@
     <nav class="tabs" aria-label="Sections">
       <a href="#packs" data-view="packs">Packs</a>
       <a href="#binder" data-view="binder">Binder</a>
+      <a href="#slabs" data-view="slabs">Slabs</a>
+      <a href="#shop" data-view="shop">Shop</a>
+      <a href="#badges" data-view="badges">Badges</a>
     </nav>
     <div class="tally" id="tally" aria-live="polite"></div>
   </header>
@@ -31,7 +34,7 @@
     <section id="view-packs" class="view" aria-labelledby="packs-title">
       <div class="hero">
         <h1 id="packs-title">Choose a booster</h1>
-        <p id="packs-intro">The four first printings of Magic, 1993 and 1994.</p>
+        <p id="packs-intro">The first printings of Magic and its first expansions, 1993 to 1995.</p>
         <div class="seg mode-seg" id="mode-seg" role="group" aria-label="What to open">
           <button type="button" data-mode="packs" aria-pressed="true">Booster packs</button>
           <button type="button" data-mode="starters" aria-pressed="false">Starter decks</button>
@@ -75,14 +78,32 @@
         <div class="seg" role="group" aria-label="Layout">
           <button type="button" data-layout="pages" aria-pressed="true">Pages</button>
           <button type="button" data-layout="grid" aria-pressed="false">Grid</button>
+          <button type="button" data-layout="missing" aria-pressed="false">Missing</button>
         </div>
       </div>
       <div id="binder-body"></div>
     </section>
+
+    <section id="view-slabs" class="view" hidden aria-labelledby="slabs-title">
+      <div class="binder-head"><h1 id="slabs-title">Your slabs</h1></div>
+      <p class="lede">Cards sent to VHG, Very Honest Grading, come back sealed in plastic with a grade from 1 to 10 and a frank note from the grader. They are kept in boxes of 50.</p>
+      <div id="slabs-body"></div>
+    </section>
+
+    <section id="view-shop" class="view" hidden aria-labelledby="shop-title">
+      <div class="binder-head"><h1 id="shop-title">The card shop</h1></div>
+      <p class="lede">Sell your duplicates across the counter to pay for more packs.</p>
+      <div id="shop-body"></div>
+    </section>
+
+    <section id="view-badges" class="view" hidden aria-labelledby="badges-title">
+      <div class="binder-head"><h1 id="badges-title">Badges</h1></div>
+      <div id="badges-body"></div>
+    </section>
   </main>
 
   <footer class="foot">
-    <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
+    <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Expansion packs are drawn here, with a painting from the set in the window. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Card prices are Scryfall's TCGplayer market prices, fetched again each day; sealed product prices are dated snapshots. VHG is made up for this site. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
   </footer>
 
   <!-- Opening stage -->
@@ -125,6 +146,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=41"></script>
+  <script type="module" src="js/app.js?v=42"></script>
 </body>
 </html>

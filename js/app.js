@@ -2,9 +2,10 @@ import {
   SETS, setByCode, ripPoints, normalizeCard, imageUrl, sortByNumber, buildPack, buildStarter, isBasicLand,
   loadCollection, saveCollection, emptyCollection, sanitizeCollection, addPack, addStarter, setProgress, colorKey,
   sumValue, collectionValue, money, priceText, EUR_USD, spentAtSealed, starterOrder,
-  BOX_PACKS, buildBox, openBox, addBoxPack,
-} from './core.js?v=41';
-import { createStream } from './stream.js?v=41';
+  buildBox, openBox, addBoxPack, packSize, adjustEuroPrices, bankBalance, buylistPrice, sellCopies,
+  VHG, slabValue, slabBuyPrice, sendToVHG, sellSlab, SLAB_BOX, BADGES, awardBadges,
+} from './core.js?v=42';
+import { createStream } from './stream.js?v=42';
 
 {
   // ---------- small helpers ----------
@@ -26,7 +27,7 @@ import { createStream } from './stream.js?v=41';
   })();
 
   const API = 'https://api.scryfall.com';
-  const SET_KEY = (code) => `packritual:set:${code}:v3`; // v3: card prices, with euro fallback
+  const SET_KEY = (code) => `packritual:set:${code}:v4`; // v4: US and euro prices, so euro-only prices can be scaled
   const PREFS_KEY = 'packritual:prefs:v1';
   const MAX_AGE = 1000 * 60 * 60 * 24; // refetch daily so card prices stay current
   const COLOR_KEYS = [
@@ -35,9 +36,14 @@ import { createStream } from './stream.js?v=41';
   ];
 
   // Card lists cached before prices were added are no longer used.
-  for (const sc of ['lea', 'leb', '2ed', '3ed']) { try { store.removeItem(`packritual:set:${sc}:v1`); store.removeItem(`packritual:set:${sc}:v2`); } catch { /* ignore */ } }
+  for (const sc of SETS.map((x) => x.code)) { for (const v of ['v1', 'v2', 'v3']) { try { store.removeItem(`packritual:set:${sc}:${v}`); } catch { /* ignore */ } } }
   let col = loadCollection(store);
   const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: -1 };
+  const slabView = { box: -1 };
+  // when each set's card prices were fetched, and the factor its euro-only prices were scaled by
+  const priceAt = new Map();
+  const euroK = new Map();
+  const cardIndex = new Map();
   let turnDir = 0;
   const prefs = { packValue: false, binderValue: false, shelf: 'packs' };
   const setCache = new Map();
@@ -66,9 +72,13 @@ import { createStream } from './stream.js?v=41';
   function loadSet(code, onProgress) {
     if (setCache.has(code)) return Promise.resolve(setCache.get(code));
     if (setLoads.has(code)) return setLoads.get(code);
-    const finish = (cards) => {
-      const sorted = sortByNumber(cards);
-      if (code === 'lea' || code === 'leb') for (const c of sorted) blackIds.add(c.id);
+    const finish = (cards, t) => {
+      const adj = adjustEuroPrices(cards);
+      const sorted = sortByNumber(adj.cards);
+      euroK.set(code, adj.k);
+      priceAt.set(code, t || Date.now());
+      for (const c of sorted) cardIndex.set(c.id, c);
+      if ((setByCode(code) || {}).black) for (const c of sorted) blackIds.add(c.id);
       setCache.set(code, sorted);
       return sorted;
     };
@@ -76,13 +86,13 @@ import { createStream } from './stream.js?v=41';
       let cached = null;
       try { cached = JSON.parse(store.getItem(SET_KEY(code)) || 'null'); } catch { cached = null; }
       const usable = cached && Array.isArray(cached.cards) && cached.cards.length > 50;
-      if (usable && Date.now() - cached.t < MAX_AGE) return finish(cached.cards);
+      if (usable && Date.now() - cached.t < MAX_AGE) return finish(cached.cards, cached.t);
       try {
         const cards = await fetchSetFromScryfall(code, onProgress);
         try { store.setItem(SET_KEY(code), JSON.stringify({ t: Date.now(), cards })); } catch { /* storage full: keep in memory */ }
-        return finish(cards);
+        return finish(cards, Date.now());
       } catch (err) {
-        if (usable) return finish(cached.cards);
+        if (usable) return finish(cached.cards, cached.t);
         throw err;
       }
     })();
@@ -127,9 +137,9 @@ import { createStream } from './stream.js?v=41';
     const cut = rip(set);
     const ph = photoFor(set);
     const style = `--ar:${ph.ar.toFixed(4)};--tear:${(set.tear * 100).toFixed(1)}%;--photo:url('${ph.src}')`;
-    return `<div class="pack ${set.theme}${badPhotos.has(set.photo) ? ' nophoto' : ''}" data-set="${set.code}" style="${style}" role="img" aria-label="Sealed ${esc(set.name)} booster pack">
+    return `<div class="pack ${set.theme}${set.drawn ? ' drawn' : ''}${badPhotos.has(ph.src) ? ' nophoto' : ''}" data-set="${set.code}" style="${style}" role="img" aria-label="Sealed ${esc(set.name)} booster pack">
       <div class="seg-top" style="clip-path:${cut.top}"></div>
-      <div class="seg-body" style="clip-path:${cut.body}"></div>
+      <div class="seg-body" style="clip-path:${cut.body}">${set.drawn ? `<img class="pk-art" src="${esc(artUrl(set, set.art))}" alt="" draggable="false" decoding="async">` : ''}</div>
       <div class="no-photo-label">${esc(set.short)}<small>Booster pack</small></div>
       <div class="shine"></div>
       <svg class="rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -157,8 +167,32 @@ import { createStream } from './stream.js?v=41';
     ship: 'https://cards.scryfall.io/art_crop/front/9/2/925ce0a7-ae09-4220-9e67-314dbc231c94.jpg?1783948641',
     side: 'https://cards.scryfall.io/art_crop/front/a/2/a231e0b8-b3e3-4f4a-8baa-c56626b01685.jpg?1783948647',
   };
-  const boxArt = (set) => ({ left: ART.fireball, right: ART.golem, lidL: ART.serra, lidR: set.code === '3ed' ? ART.ship : ART.crusade, side: ART.side });
+  // Expansion boxes use paintings from their own set.
+  const BOX_ART = {
+    arn: ['Serendib Efreet', 'City of Brass', 'Bazaar of Baghdad', 'Library of Alexandria'],
+    atq: ['Su-Chi', "Mishra's Factory", 'Candelabra of Tawnos', "Urza's Mine"],
+    leg: ['Moat', 'The Abyss', 'Mirror Universe', 'Nicol Bolas'],
+    drk: ['Preacher', 'Blood Moon', 'City of Shadows', 'Elves of Deep Shadow'],
+    fem: ['Order of the Ebon Hand', 'Thallid', 'Goblin Grenade', 'Icatian Javelineers'],
+    hml: ['Autumn Willow', 'Serra Aviary', "Ihsan's Shade", "Feroz's Ban"],
+  };
+  // A painting from a set by card name: from the loaded card list when there is one,
+  // otherwise Scryfall's own image link for that name.
+  function artUrl(set, name) {
+    const cards = setCache.get(set.code);
+    const c = cards && cards.find((x) => x.n === name);
+    if (c) return imageUrl(c, 'art_crop');
+    return `${API}/cards/named?exact=${encodeURIComponent(name)}&set=${set.code}&format=image&version=art_crop`;
+  }
+  function boxArt(set) {
+    if (set.drawn) {
+      const [a, b, c, d] = BOX_ART[set.code] || [set.art, set.art, set.art, set.art];
+      return { left: artUrl(set, a), right: artUrl(set, b), lidL: artUrl(set, c), lidR: artUrl(set, d), side: artUrl(set, set.art) };
+    }
+    return { left: ART.fireball, right: ART.golem, lidL: ART.serra, lidR: set.code === '3ed' ? ART.ship : ART.crusade, side: ART.side };
+  }
   function displayPrint(set) {
+    if (set.drawn) return { ed: `<small class="bx-ed">${esc(set.name)}</small>`, code: '', lines: '<span>An expansion for Magic</span>' };
     const early = set.code === 'lea' || set.code === 'leb';
     return {
       ed: early ? '' : `<small class="bx-ed">${esc(set.edition)}</small>`,
@@ -168,7 +202,8 @@ import { createStream } from './stream.js?v=41';
   }
   function boxHTML(set, extra = '', display = false) {
     const ph = photoFor(set);
-    const open = `<div class="sbox ${display ? 'dbox ' : ''}${set.theme}" data-set="${set.code}" style="${display ? '' : `--front:url('${set.box}');`}--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
+    const tint = display && set.drawn ? `--c1:${set.bg[0]};--c2:${set.bg[1]};--bink:${set.ink};` : '';
+    const open = `<div class="sbox ${display ? 'dbox ' : ''}${display && set.drawn ? 'drawn ' : ''}${set.theme}" data-set="${set.code}" style="${tint}${display ? '' : `--front:url('${set.box}');`}--pack:url('${ph.src}')" role="img" aria-label="Sealed ${esc(set.name)} ${display ? 'booster box' : 'starter deck'}">`;
     if (!display) {
       return `${open}
       <div class="sbox-3d">
@@ -190,7 +225,7 @@ import { createStream } from './stream.js?v=41';
         <div class="deck"><div class="d-front"></div><div class="d-top"></div></div>
         <div class="face side plate"></div><div class="face top plate"></div><div class="face front plate"></div>
         <div class="face side"><div class="bx bx-side">
-          <div class="bx-sidetext"><em class="bx-bp">Booster Pack</em>${p.ed}<span>15 cards per pack</span><span>36 packs per display box</span>${p.code}</div>
+          <div class="bx-sidetext"><em class="bx-bp">Booster Pack</em>${p.ed}<span>${packSize(set)} cards per pack</span><span>${set.boxPacks} packs per display box</span>${p.code}</div>
           <i class="bx-art" style="--art:url('${art.side}')"></i>
         </div><div class="cello"></div></div>
         <div class="face top"><div class="bx bx-top">
@@ -235,14 +270,14 @@ import { createStream } from './stream.js?v=41';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=42` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
-    for (const url of new Set(SETS.map((s) => s.photo))) {
+    for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
       preload(url).then((ok) => {
         if (ok) return;
         badPhotos.add(url);
-        for (const s of SETS.filter((x) => x.photo === url)) {
+        for (const s of SETS.filter((x) => photoFor(x).src === url)) {
           document.querySelectorAll(`.pack[data-set="${s.code}"]`).forEach((el) => el.classList.add('nophoto'));
         }
       });
@@ -281,9 +316,11 @@ import { createStream } from './stream.js?v=41';
     if (col.opened) parts.push(`<b>${col.opened}</b> ${col.opened === 1 ? 'pack' : 'packs'}`);
     if (decks) parts.push(`<b>${decks}</b> starter ${decks === 1 ? 'deck' : 'decks'}`);
     if (boxes) parts.push(`<b>${boxes}</b> booster ${boxes === 1 ? 'box' : 'boxes'}`);
+    const bank = bankBalance(col);
+    const bankText = `Bank <b class="${bank < 0 ? 'neg' : 'pos'}">${bank < 0 ? '−' : ''}${money(Math.abs(bank), false)}</b>`;
     $('#tally').innerHTML = parts.length
-      ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards`
-      : 'Nothing opened yet';
+      ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards · ${bankText}`
+      : `Nothing opened yet${col.sold || col.fees ? ` · ${bankText}` : ''}`;
   }
 
   function progressFor(code) {
@@ -295,9 +332,9 @@ import { createStream } from './stream.js?v=41';
   const shelf = $('#shelf');
 
   const HERO = {
-    packs: ['Choose a booster', 'The four first printings of Magic, 1993 and 1994. Every pack holds 15 cards: 11 commons, 3 uncommons and 1 rare, cut from the print sheets, so a basic land can turn up in any of those spots.'],
-    starters: ['Choose a starter deck', 'A shrink-wrapped box of 60 cards: 45 commons, 13 uncommons and 2 rares, cut from the same print sheets as the packs, with the rulebook tucked in the middle.'],
-    boxes: ['Choose a booster box', `A shrink-wrapped display box of ${BOX_PACKS} sealed packs, the way shops got them. Open the packs one at a time, or all the rest at once.`],
+    packs: ['Choose a booster', 'The first printings of Magic and its first expansions, 1993 to 1995. Alpha, Beta, Unlimited, Revised and Legends packs hold 15 cards: 11 commons, 3 uncommons and 1 rare. The other expansions hold 8: 6 commons and 2 from the uncommon sheet, where the rarest cards hide.'],
+    starters: ['Choose a starter deck', 'A shrink-wrapped box of 60 cards: 45 commons, 13 uncommons and 2 rares, cut from the same print sheets as the packs, with the rulebook tucked in the middle. Only the four core sets came in starter decks.'],
+    boxes: ['Choose a booster box', 'A shrink-wrapped display box of sealed packs, the way shops got them: 36 packs for the core sets and Legends, 60 for the smaller expansions. Open the packs one at a time, or all the rest at once.'],
   };
   const SHELF = {
     packs: { kind: 'pack', noun: 'pack', open: 'Open a pack' },
@@ -314,7 +351,7 @@ import { createStream } from './stream.js?v=41';
     shelf.classList.toggle('displays', prefs.shelf === 'boxes');
     $('.shelf-nav.prev').setAttribute('aria-label', `Previous ${sh.noun}`);
     $('.shelf-nav.next').setAttribute('aria-label', `Next ${sh.noun}`);
-    shelf.innerHTML = SETS.map((s) => `
+    shelf.innerHTML = SETS.filter((s) => prefs.shelf !== 'starters' || s.starter).map((s) => `
       <div class="slot" data-slot="${s.code}">
         ${prefs.shelf === 'boxes' ? boxHTML(s, '', true) : starters ? boxHTML(s) : packHTML(s)}
         <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
@@ -393,7 +430,7 @@ import { createStream } from './stream.js?v=41';
       const box = { noun: 'booster box', ...set.boxSealed };
       const c = r.phase === 'reveal' && r.seq[r.idx];
       const sofar = boxPulled(b) - (r.phase === 'reveal' ? sumValue(r.pack).total - sumValue(r.seq.slice(0, r.idx + 1)).total : 0);
-      valueBar.innerHTML = `<span>${c ? `This card <b>${priceText(c) || 'no price'}</b>` : `Pack ${r.boxIdx + 1} of ${BOX_PACKS}`}</span>
+      valueBar.innerHTML = `<span>${c ? `This card <b>${priceText(c) || 'no price'}</b>` : `Pack ${r.boxIdx + 1} of ${r.set.boxPacks}`}</span>
         <span>Box so far <b>${money(sofar)}</b> of ${money(box.usd)}</span>`;
     } else if (r.phase === 'box') {
       valueBar.hidden = true;
@@ -408,12 +445,28 @@ import { createStream } from './stream.js?v=41';
       valueBar.innerHTML = `<span>Sealed ${esc(set.short)} ${pr.noun} <b>${money(pr.usd)}</b></span><span class="src">${esc(pr.src)}, ${esc(dateText(pr.on))}</span>`;
     }
   }
+  function agoText(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 2) return 'just now';
+    if (m < 60) return `${m} minutes ago`;
+    const h = Math.round(m / 60);
+    return h < 24 ? `${h} ${h === 1 ? 'hour' : 'hours'} ago` : 'over a day ago';
+  }
+  function euroText(code) {
+    const k = euroK.get(code) || 1;
+    const pct = Math.round(Math.abs(k - 1) * 100);
+    return `Prices marked ≈ have no US price, so they are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate}${pct ? `, ${k > 1 ? 'raised' : 'lowered'} ${pct}% to match US prices for this set` : ''}.`;
+  }
+  function priceNote(code, cards) {
+    const t = priceAt.get(code);
+    return `Card prices from Scryfall (TCGplayer market price)${t ? `, updated ${agoText(t)}` : ''}.${cards.some((c) => c.pe) ? ` ${euroText(code)}` : ''}`;
+  }
   function dateText(iso) {
     const d = new Date(iso + 'T12:00:00Z');
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   }
   // ---------- Streamer mode ----------
-  const costOf = (r) => (r.box ? r.set.boxSealed.usd / BOX_PACKS : product(r).usd);
+  const costOf = (r) => (r.box ? r.set.boxSealed.usd / r.set.boxPacks : product(r).usd);
   const stream = createStream({
     stage, inner, store, money, esc, isBasicLand,
     valueOf: (c) => (typeof c.p === 'number' ? c.p : 0),
@@ -465,7 +518,7 @@ import { createStream } from './stream.js?v=41';
         <p class="hint" id="hint">${boxed ? '<b>Swipe across the top</b> to tear the cellophane' : '<b>Pull the gold strip</b> to take off the cellophane'}</p>
         <button type="button" class="ghost" id="btn-tear">${boxed ? 'Tap to open' : 'Pull the strip'}</button>
         ${boxed ? '' : '<button type="button" class="ghost" id="btn-unwrap" hidden>Unwrap the deck</button>'}`
-      : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${BOX_PACKS} from your ${esc(set.short)} box</p>` : ''}${packHTML(set, guides)}
+      : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${set.boxPacks} from your ${esc(set.short)} box</p>` : ''}${packHTML(set, guides)}
         <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
         <button type="button" class="ghost" id="btn-tear">Tap to open</button>`;
     bindTear(r);
@@ -492,7 +545,7 @@ import { createStream } from './stream.js?v=41';
     inner.innerHTML = '';
     document.body.classList.remove('locked');
     updateShelfMeta();
-    if (!$('#view-binder').hidden) renderBinder();
+    if (view === 'binder') renderBinder();
   }
 
   async function prepare(r) {
@@ -688,6 +741,7 @@ import { createStream } from './stream.js?v=41';
       }
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
+      checkBadges(Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
     }
     r.idx = 0;
     r.phase = 'reveal';
@@ -775,7 +829,7 @@ import { createStream } from './stream.js?v=41';
       const v = sumValue(r.pack);
       return `<div class="result box-run">
         <div class="res-row"><span>Cards in this pack</span><b>${money(v.total)}</b></div>
-        <div class="res-row"><span>Box so far, ${r.box.done.filter(Boolean).length} of ${BOX_PACKS} packs</span><b>${money(boxPulled(r.box))}</b></div>
+        <div class="res-row"><span>Box so far, ${r.box.done.filter(Boolean).length} of ${r.set.boxPacks} packs</span><b>${money(boxPulled(r.box))}</b></div>
         <div class="res-row"><span>Sealed booster box</span><b>${money(r.set.boxSealed.usd)}</b></div>
       </div>`;
     }
@@ -788,7 +842,7 @@ import { createStream } from './stream.js?v=41';
       <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
       <div class="res-row"><span>Cards in this ${r.kind === 'starter' ? 'deck' : 'pack'}</span><b>${money(v.total)}</b></div>
       <div class="res-row"><span>Sealed ${pr.noun}</span><b>${money(cost)}</b></div>
-      <p class="src">Card prices from Scryfall today.${r.pack.some((c) => c.pe) ? ` Prices marked ≈ are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate} (${esc(dateText(EUR_USD.on))}).` : ''}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
+      <p class="src">${priceNote(r.set.code, r.pack)}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
     </div>`;
   }
 
@@ -808,8 +862,9 @@ import { createStream } from './stream.js?v=41';
     const b = r.box;
     const left = b ? b.done.filter((d) => !d).length : 0;
     inner.innerHTML = `<div class="summary">
-      <h2>${b ? `Pack ${r.boxIdx + 1} of ${BOX_PACKS} from your ${esc(r.set.short)} box` : `Your ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
+      <h2>${b ? `Pack ${r.boxIdx + 1} of ${r.set.boxPacks} from your ${esc(r.set.short)} box` : `Your ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
       <p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
+      <p class="sub hint-vhg">Tap a card to see it larger, or to send it to VHG for grading.</p>
       ${resultHTML(r)}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
         <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
@@ -856,19 +911,23 @@ import { createStream } from './stream.js?v=41';
       openBox(col, r.set.code);
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
+      checkBadges();
     }
     showBox(r);
   }
 
   function openRest(b) {
-    stream.bulk(b.packs.filter((_, i) => !b.done[i]), b.set.boxSealed.usd / BOX_PACKS);
+    stream.bulk(b.packs.filter((_, i) => !b.done[i]), b.set.boxSealed.usd / b.set.boxPacks);
+    let best = 0;
     b.packs.forEach((pack, i) => {
       if (b.done[i]) return;
       for (const id of addBoxPack(col, pack)) b.fresh.add(id);
+      for (const c of pack) if (typeof c.p === 'number' && c.p > best) best = c.p;
       b.done[i] = true;
     });
     if (!saveCollection(store, col)) toast('This browser would not save the collection.');
     updateTally();
+    checkBadges(best);
   }
 
   // Closing the stage with packs still sealed in an open box puts them in the binder.
@@ -899,9 +958,9 @@ import { createStream } from './stream.js?v=41';
     const v = sumValue(cards);
     return `<div class="result ${win ? 'win' : 'loss'}">
       <div class="res-head">${win ? 'Win' : 'Loss'} <b>${win ? '+' : '−'}${money(Math.abs(diff))}</b></div>
-      <div class="res-row"><span>Cards in all ${BOX_PACKS} packs</span><b>${money(pulled)}</b></div>
+      <div class="res-row"><span>Cards in all ${b.set.boxPacks} packs</span><b>${money(pulled)}</b></div>
       <div class="res-row"><span>Sealed booster box</span><b>${money(pr.usd)}</b></div>
-      <p class="src">Card prices from Scryfall today.${cards.some((c) => c.pe) ? ` Prices marked ≈ are Cardmarket euro prices at 1 EUR = $${EUR_USD.rate} (${esc(dateText(EUR_USD.on))}).` : ''}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
+      <p class="src">${priceNote(b.set.code, cards)}${v.unpriced ? ` ${v.unpriced === 1 ? '1 card has no price, so it counts' : `${v.unpriced} cards have no price, so they count`} as $0.` : ''} Sealed value: ${esc(pr.src)}, ${esc(dateText(pr.on))}.</p>
     </div>`;
   }
 
@@ -911,19 +970,19 @@ import { createStream } from './stream.js?v=41';
     b.els = null;
     updateValueBar(b);
     const n = b.done.filter(Boolean).length;
-    const all = n === BOX_PACKS;
+    const all = n === b.set.boxPacks;
     const ph = photoFor(b.set);
     const p = progressFor(b.set.code);
     inner.innerHTML = `<div class="summary box-view">
       <h2>Your ${esc(b.set.short)} booster box</h2>
-      <p class="sub">${all ? `All ${BOX_PACKS} packs opened` : n ? `${n} of ${BOX_PACKS} packs opened` : `${BOX_PACKS} sealed packs`}${b.fresh.size ? ` · ${b.fresh.size} new for your binder` : ''}${p && n ? ` · ${p.owned} of ${p.total} ${esc(b.set.short)} cards collected` : ''}</p>
+      <p class="sub">${all ? `All ${b.set.boxPacks} packs opened` : n ? `${n} of ${b.set.boxPacks} packs opened` : `${b.set.boxPacks} sealed packs`}${b.fresh.size ? ` · ${b.fresh.size} new for your binder` : ''}${p && n ? ` · ${p.owned} of ${p.total} ${esc(b.set.short)} cards collected` : ''}</p>
       ${boxResultHTML(b)}
       <div class="row">
         ${all ? `<button type="button" class="primary" id="again">Open another ${esc(b.set.short)} booster box</button>
           <button type="button" class="ghost" id="choose">Choose something else</button>
           <button type="button" class="ghost" id="to-binder">See the binder</button>`
         : `<button type="button" class="primary" id="box-next">${n ? 'Open the next pack' : 'Open the first pack'}</button>
-          <button type="button" class="ghost" id="box-rest">Open all ${n ? 'the rest' : BOX_PACKS} at once</button>`}
+          <button type="button" class="ghost" id="box-rest">Open all ${n ? 'the rest' : b.set.boxPacks} at once</button>`}
       </div>
       ${all ? `<p class="sub">The rare from each pack, best first. Tap one to see it larger.</p>` : ''}
       <div class="box-grid${all ? ' done' : ''}" style="--ar:${ph.ar.toFixed(4)}">${(all ? sortedRares(b) : b.packs.map((pk, i) => ({ pk, i }))).map(({ pk, i }) => b.done[i] ? `
@@ -979,14 +1038,116 @@ import { createStream } from './stream.js?v=41';
           <dt>Type</dt><dd>${esc(card.t)}</dd>
           <dt>Artist</dt><dd>${esc(card.a)}</dd>
           <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
-          ${prefs.packValue || prefs.binderValue ? `<dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket, converted from euros)' : ''}` : 'No price on Scryfall'}</dd>` : ''}
+          <dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
         </dl>
+        ${n ? `<div class="vhg-offer">
+          <button type="button" class="primary" id="zoom-vhg">Send to VHG for ${money(VHG.fee(card), false)}</button>
+          <p class="src">Very Honest Grading takes one copy out of your binder, grades it from 1 to 10 and sends it back in a slab. The fee comes out of your bank.</p>
+        </div>` : ''}
         <button type="button" class="ghost" id="zoom-close">Close</button>
       </div>`;
     zoom.hidden = false;
+    const g = $('#zoom-vhg');
+    if (g) g.addEventListener('click', () => gradeCard(card, set));
+    $('#zoom-close').focus({ preventScroll: true });
+  }
+
+  // ---------- VHG: Very Honest Grading ----------
+  let gradeToken = 0;
+  const GRADE_STEPS = ['Checking the corners', 'Measuring the centering', 'Looking at the surface under a lamp', 'Arguing about it', 'Sealing it in plastic'];
+  function gradeCard(card, set) {
+    const slab = sendToVHG(col, card, set.code);
+    if (!slab) { toast('That card is no longer in your binder.'); return; }
+    if (!saveCollection(store, col)) toast('This browser would not save the collection.');
+    updateTally();
+    const token = ++gradeToken;
+    $('#zoom-card').innerHTML = `<div class="vhg-wait" role="status">
+      <div class="vhg-mark">VHG</div>
+      <p class="vhg-name">Very Honest Grading</p>
+      <p>Looking at your ${esc(card.n)}…</p>
+      <div class="progress"><i class="vhg-bar"></i></div>
+      <p class="vhg-step" id="vhg-step">${GRADE_STEPS[0]}</p>
+    </div>`;
+    GRADE_STEPS.forEach((t, i) => setTimeout(() => { const el = token === gradeToken && $('#vhg-step'); if (el) el.textContent = t; }, i * 620));
+    setTimeout(() => {
+      if (token !== gradeToken || zoom.hidden) return;
+      showSlabResult(slab, card, set);
+      checkBadges();
+    }, GRADE_STEPS.length * 620 + 250);
+  }
+  function gradeClass(g) { return g === 10 ? 'gem' : g >= 8 ? 'high' : g <= 3 ? 'low' : 'mid'; }
+  function slabHTML(sl, card, set, big = false) {
+    return `<div class="slab ${gradeClass(sl.g)}${big ? ' big' : ''}">
+      <div class="slab-label">
+        <div class="sl-l"><b>VHG</b><span class="sl-n">${esc(card.n)}</span><small>${esc(set.short)} ${set.year} · #${esc(sl.id)}</small></div>
+        <div class="sl-g"><b>${sl.g}</b><span>${esc(VHG.label[sl.g - 1])}</span></div>
+      </div>
+      <div class="slab-well"><div class="card r-${card.r}${bk(card)}"><img src="${esc(imageUrl(card, big ? 'large' : 'normal'))}" alt="${esc(card.n)}" draggable="false" loading="lazy" decoding="async"></div></div>
+    </div>`;
+  }
+  function showSlabResult(sl, card, set) {
+    const raw = typeof card.p === 'number' ? card.p : null;
+    $('#zoom-card').innerHTML = `${slabHTML(sl, card, set, true)}
+      <div class="details">
+        <h3>VHG ${sl.g} · ${esc(VHG.label[sl.g - 1])}</h3>
+        <p class="vhg-note">“${esc(VHG.note[sl.g - 1])}”</p>
+        <dl>
+          <dt>Card</dt><dd>${esc(card.n)}, ${esc(set.name)}</dd>
+          <dt>Raw card</dt><dd>${raw === null ? 'No price' : priceText(card)}</dd>
+          <dt>In this slab</dt><dd>${raw === null ? 'No price' : money(slabValue(card, sl.g))}</dd>
+          <dt>Fee paid</dt><dd>${money(sl.fee, false)}</dd>
+        </dl>
+        <div class="row left">
+          <button type="button" class="primary" id="zoom-slabs">See your slabs</button>
+          <button type="button" class="ghost" id="zoom-close">Close</button>
+        </div>
+      </div>`;
+    $('#zoom-slabs').addEventListener('click', () => {
+      closeZoom();
+      if (!stage.hidden) closeStage();
+      slabView.box = Math.floor((col.slabs.indexOf(sl)) / SLAB_BOX);
+      if (location.hash === '#slabs') route(); else location.hash = '#slabs';
+    });
+    $('#zoom-slabs').focus({ preventScroll: true });
+  }
+  function showSlabZoom(sl) {
+    const card = cardIndex.get(sl.c);
+    const set = setByCode(sl.s);
+    if (!card || !set) return;
+    zoomReturn = document.activeElement;
+    const pays = slabBuyPrice(card, sl.g);
+    $('#zoom-card').innerHTML = `${slabHTML(sl, card, set, true)}
+      <div class="details">
+        <h3>${esc(card.n)}</h3>
+        <p class="vhg-note">VHG ${sl.g}, ${esc(VHG.label[sl.g - 1])}: “${esc(VHG.note[sl.g - 1])}”</p>
+        <dl>
+          <dt>Set</dt><dd>${esc(set.name)}</dd>
+          <dt>Serial</dt><dd>#${esc(sl.id)}</dd>
+          <dt>Graded</dt><dd>${sl.at ? esc(new Date(sl.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : '—'}</dd>
+          <dt>Raw card</dt><dd>${priceText(card) || 'No price'}</dd>
+          <dt>In this slab</dt><dd>${typeof card.p === 'number' ? money(slabValue(card, sl.g)) : 'No price'}</dd>
+          <dt>Fee paid</dt><dd>${money(sl.fee, false)}</dd>
+        </dl>
+        <div class="row left">
+          ${pays > 0 ? `<button type="button" class="ghost" id="zoom-sell-slab">Sell to the shop for ${money(pays)}</button>` : ''}
+          <button type="button" class="ghost" id="zoom-close">Close</button>
+        </div>
+      </div>`;
+    zoom.hidden = false;
+    const sell = $('#zoom-sell-slab');
+    if (sell) sell.addEventListener('click', () => askConfirm(`Sell your VHG ${sl.g} ${card.n} to the shop for ${money(pays)}? The slab leaves your collection.`, 'Sell it', () => {
+      const paid = sellSlab(col, sl, card);
+      saveCollection(store, col);
+      closeZoom();
+      updateTally();
+      toast(`Sold the slab for ${money(paid)}.`);
+      renderSlabs();
+      checkBadges();
+    }));
     $('#zoom-close').focus({ preventScroll: true });
   }
   function closeZoom() {
+    gradeToken++;
     zoom.hidden = true;
     $('#zoom-card').innerHTML = '';
     if (zoomReturn && zoomReturn.focus) zoomReturn.focus({ preventScroll: true });
@@ -999,7 +1160,7 @@ import { createStream } from './stream.js?v=41';
   try {
     const p = JSON.parse(store.getItem(PREFS_KEY) || '{}');
     if (setByCode(p.set)) binder.set = p.set;
-    if (p.layout === 'grid' || p.layout === 'pages') binder.layout = p.layout;
+    if (p.layout === 'grid' || p.layout === 'pages' || p.layout === 'missing') binder.layout = p.layout;
     prefs.packValue = p.packValue === true;
     prefs.binderValue = p.binderValue === true;
     if (p.shelf === 'starters' || p.shelf === 'boxes') prefs.shelf = p.shelf;
@@ -1020,7 +1181,7 @@ import { createStream } from './stream.js?v=41';
       const pct = p ? (p.owned / p.total) * 100 : 0;
       return `<button type="button" class="set-tab" role="tab" data-set="${s.code}" aria-selected="${s.code === binder.set}">
         <strong>${esc(s.short)}</strong>
-        <span>${p ? `${p.owned} / ${p.total}` : `${col.packs[s.code] || 0} packs`}</span>
+        <span>${p ? `${p.owned} / ${p.total} · ${Math.floor(pct)}%` : `${col.packs[s.code] || 0} packs`}</span>
         <div class="mini-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
       </button>`;
     }).join('');
@@ -1051,6 +1212,7 @@ import { createStream } from './stream.js?v=41';
       <span>Whole binder <b>${waiting ? '…' : money(all)}</b></span>
       ${spent && !waiting ? `<span>${(col.opened ? 1 : 0) + (deckCount() ? 1 : 0) + (boxCount() ? 1 : 0) > 1 ? 'Everything opened' : boxCount() ? 'Boxes' : deckCount() ? 'Decks' : 'Packs'} at sealed value <b>${money(spent)}</b></span><span class="${diff >= 0 ? 'win' : 'loss'}">${diff >= 0 ? 'Up' : 'Down'} <b>${money(Math.abs(diff))}</b></span>` : ''}
       ${unpriced ? `<span class="src">${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price</span>` : ''}
+      <span class="src">${priceNote(set.code, cards)}</span>
     </div>`;
   }
 
@@ -1095,14 +1257,14 @@ import { createStream } from './stream.js?v=41';
     }
     const p = setProgress(col, cards);
     const br = p.byRarity;
+    const rbar = (label, o) => o.total ? `<div class="rbar"><span>${label}</span><div class="mini-bar"><i style="width:${((o.owned / o.total) * 100).toFixed(1)}%"></i></div><b>${o.owned}/${o.total}</b></div>` : '';
     stats.innerHTML = `<span class="big">${p.owned} / ${p.total}</span>
-      <span>${((p.owned / p.total) * 100).toFixed(1)}% of ${esc(set.name)}</span>
-      <span>Rares <b>${br.rare.owned}/${br.rare.total}</b></span>
-      <span>Uncommons <b>${br.uncommon.owned}/${br.uncommon.total}</b></span>
-      <span>Commons <b>${br.common.owned}/${br.common.total}</b></span>
+      <span>${((p.owned / p.total) * 100).toFixed(1)}% of ${esc(set.name)}${p.owned === p.total ? ' · <b class="done">Complete</b>' : ` · <b>${p.total - p.owned}</b> missing`}</span>
+      <div class="rbars">${rbar('Rares', br.rare)}${rbar('Uncommons', br.uncommon)}${rbar('Commons', br.common)}</div>
       <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''}${(col.boxes || {})[set.code] ? ` and <b>${col.boxes[set.code]}</b> booster ${col.boxes[set.code] === 1 ? 'box' : 'boxes'}` : ''} opened</span>
       ${binderValueHTML(set, cards)}`;
 
+    if (binder.layout === 'missing') { body.innerHTML = missingHTML(set, cards); return; }
     const list = filtered(cards);
     if (!list.length) {
       body.innerHTML = `<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
@@ -1150,6 +1312,25 @@ import { createStream } from './stream.js?v=41';
     $('#pg-prev').addEventListener('click', () => turn(-1));
     $('#pg-next').addEventListener('click', () => turn(1));
     bindSwipe($('#cover'));
+  }
+
+  // Every card still missing from the set, rarest first, with what it would cost to finish.
+  function missingHTML(set, cards) {
+    const q = binder.q.trim().toLowerCase();
+    const miss = cards.filter((c) => !col.cards[c.id] && (!binder.rarity || c.r === binder.rarity)
+      && (!binder.colors.size || binder.colors.has(colorKey(c))) && (!q || c.n.toLowerCase().includes(q)));
+    if (!cards.some((c) => !col.cards[c.id])) {
+      return `<div class="empty"><p><b>Complete.</b> You own every card in ${esc(set.name)}.</p></div>`;
+    }
+    if (!miss.length) return '<div class="empty"><p>No missing cards match these filters.</p></div>';
+    const cost = sumValue(miss);
+    const groups = ['rare', 'uncommon', 'common'].map((r) => [r, miss.filter((c) => c.r === r).sort((a, b) => (b.p || 0) - (a.p || 0))]).filter(([, l]) => l.length);
+    const name = { rare: 'Rares', uncommon: 'Uncommons', common: 'Commons' };
+    return `<div class="missing">
+      <p class="miss-total">${miss.length} ${miss.length === 1 ? 'card' : 'cards'} missing · <b>${money(cost.total)}</b> to buy them at market prices${cost.unpriced ? ` (${cost.unpriced} without a price)` : ''}</p>
+      ${groups.map(([r, l]) => `<h3 class="miss-h">${name[r]} <span>${l.length}</span></h3>
+        <ul class="miss-list">${l.map((c) => `<li><span class="rar ${c.r}"></span><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="pr">${priceText(c) || '—'}</span></li>`).join('')}</ul>`).join('')}
+    </div>`;
   }
 
   function turn(d) {
@@ -1240,6 +1421,7 @@ import { createStream } from './stream.js?v=41';
       col = next;
       saveCollection(store, col);
       updateTally();
+      checkBadges();
       renderBinder();
       updateShelfMeta();
       toast(`Imported ${count} different cards.`);
@@ -1248,42 +1430,233 @@ import { createStream } from './stream.js?v=41';
     }
   });
   const confirmBox = $('#confirm');
-  $('#btn-reset').addEventListener('click', () => {
-    $('#confirm-text').textContent = `Empty the binder? This removes all ${Object.keys(col.cards).length} different cards and the pack, deck and box counts from this browser.`;
+  let onConfirm = null;
+  function askConfirm(text, yes, fn, danger = false) {
+    $('#confirm-text').textContent = text;
+    $('#confirm-yes').textContent = yes;
+    $('#confirm-yes').classList.toggle('danger', danger);
+    onConfirm = fn;
     confirmBox.hidden = false;
     $('#confirm-no').focus();
+  }
+  $('#btn-reset').addEventListener('click', () => {
+    askConfirm(`Empty the binder? This removes all ${Object.keys(col.cards).length} different cards, your slabs, badges, bank and the pack, deck and box counts from this browser.`, 'Reset', () => {
+      col = emptyCollection();
+      saveCollection(store, col);
+      updateTally();
+      renderBinder();
+      updateShelfMeta();
+      toast('The binder is empty again.');
+    }, true);
   });
-  $('#confirm-no').addEventListener('click', () => { confirmBox.hidden = true; });
+  $('#confirm-no').addEventListener('click', () => { confirmBox.hidden = true; onConfirm = null; });
   $('#confirm-yes').addEventListener('click', () => {
     confirmBox.hidden = true;
-    col = emptyCollection();
-    saveCollection(store, col);
-    updateTally();
-    renderBinder();
-    updateShelfMeta();
-    toast('The binder is empty again.');
+    const fn = onConfirm;
+    onConfirm = null;
+    if (fn) fn();
   });
 
   // ---------- routing and keys ----------
+  const VIEWS = ['packs', 'binder', 'slabs', 'shop', 'badges'];
+  let view = 'packs';
   function route() {
-    const view = location.hash === '#binder' ? 'binder' : 'packs';
-    $('#view-packs').hidden = view !== 'packs';
-    $('#view-binder').hidden = view !== 'binder';
+    const h = location.hash.slice(1);
+    view = VIEWS.includes(h) ? h : 'packs';
+    for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
     $$('.tabs a').forEach((a) => {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (view === 'binder') renderBinder(); else updateShelfMeta();
+    if (view === 'binder') renderBinder();
+    else if (view === 'slabs') renderSlabs();
+    else if (view === 'shop') renderShop();
+    else if (view === 'badges') renderBadges();
+    else updateShelfMeta();
   }
   window.addEventListener('hashchange', route);
 
   function onSetLoaded(code) {
     updateShelfMeta();
-    if (!$('#view-binder').hidden) renderBinder();
+    // drawn packs on the shelf take their painting from the loaded card list
+    if (setByCode(code).drawn && view === 'packs') renderShelf();
+    if (view === 'binder') renderBinder();
+    else if (view === 'slabs') renderSlabs();
+    else if (view === 'shop') renderShop();
+    else if (view === 'badges') renderBadges();
+    checkBadges(0, true);
+  }
+
+  // Loads every set the collection could hold cards from. Returns how many are still loading.
+  function loadOwnedSets(onDone) {
+    let waiting = 0;
+    for (const s of SETS) {
+      if (setCache.has(s.code)) continue;
+      const has = col.packs[s.code] || (col.decks || {})[s.code] || (col.boxes || {})[s.code] || col.slabs.some((x) => x.s === s.code);
+      if (!has) continue;
+      waiting++;
+      loadSet(s.code).then(onDone, () => {});
+    }
+    return waiting;
+  }
+
+  // ---------- Slabs ----------
+  function renderSlabs() {
+    const body = $('#slabs-body');
+    const slabs = col.slabs;
+    if (!slabs.length) {
+      body.innerHTML = `<div class="empty"><p>No slabs yet. After opening a pack, or in your binder, tap a card and choose Send to VHG.</p><a class="primary" href="#packs">Open a pack</a></div>`;
+      return;
+    }
+    if (loadOwnedSets(() => {}) && slabs.some((sl) => !cardIndex.has(sl.c))) {
+      body.innerHTML = '<div class="empty"><svg class="spinner" viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg><p>Fetching your slabbed cards…</p></div>';
+      return;
+    }
+    const boxes = Math.ceil(slabs.length / SLAB_BOX);
+    if (slabView.box < 0 || slabView.box >= boxes) slabView.box = boxes - 1;
+    let total = 0, fees = 0;
+    const grades = Array(10).fill(0);
+    for (const sl of slabs) { const c = cardIndex.get(sl.c); if (c) total += slabValue(c, sl.g); fees += sl.fee; grades[sl.g - 1]++; }
+    const avg = slabs.reduce((a, x) => a + x.g, 0) / slabs.length;
+    const shown = slabs.slice(slabView.box * SLAB_BOX, (slabView.box + 1) * SLAB_BOX);
+    body.innerHTML = `<div class="binder-stats">
+        <span class="big">${slabs.length} ${slabs.length === 1 ? 'slab' : 'slabs'}</span>
+        <span>Worth <b>${money(total)}</b> graded</span>
+        <span>Grading fees paid <b>${money(fees, false)}</b></span>
+        <span>Average grade <b>${avg.toFixed(1)}</b></span>
+        <span>Gem Mint 10s <b>${grades[9]}</b></span>
+      </div>
+      <div class="slab-boxes" role="tablist" aria-label="Slab boxes">${Array.from({ length: boxes }, (_, i) => {
+        const n = Math.min(SLAB_BOX, slabs.length - i * SLAB_BOX);
+        return `<button type="button" class="slab-box" role="tab" data-box="${i}" aria-selected="${i === slabView.box}">
+          <span class="sb-lid"></span><span class="sb-face"><b>VHG</b><span>Box ${i + 1}</span><small>${n} of ${SLAB_BOX}</small></span>
+          <span class="sb-fill" style="--fill:${((n / SLAB_BOX) * 100).toFixed(0)}%"></span></button>`;
+      }).join('')}</div>
+      <div class="slab-case"><p class="case-title">Box ${slabView.box + 1} · ${shown.length} of ${SLAB_BOX} slabs</p>
+        <div class="slab-grid">${shown.map((sl) => {
+          const c = cardIndex.get(sl.c), st = setByCode(sl.s);
+          return c && st ? `<button type="button" class="slab-btn" data-slab="${esc(sl.id)}" aria-label="VHG ${sl.g} ${esc(c.n)}">${slabHTML(sl, c, st)}</button>` : '';
+        }).join('')}</div></div>`;
+  }
+  $('#slabs-body').addEventListener('click', (e) => {
+    const bx = e.target.closest('[data-box]');
+    if (bx) { slabView.box = Number(bx.dataset.box); renderSlabs(); return; }
+    const b = e.target.closest('[data-slab]');
+    const sl = b && col.slabs.find((x) => x.id === b.dataset.slab);
+    if (sl) showSlabZoom(sl);
+  });
+
+  // ---------- The card shop ----------
+  function shopRows() {
+    const rows = [];
+    for (const s of SETS) {
+      const cards = setCache.get(s.code);
+      if (!cards) continue;
+      for (const c of cards) {
+        const n = col.cards[c.id] || 0;
+        if (n > 1) rows.push({ c, s, extra: n - 1, each: buylistPrice(c) });
+      }
+    }
+    return rows.sort((a, b) => b.each - a.each || b.extra - a.extra);
+  }
+  function renderShop() {
+    const body = $('#shop-body');
+    const waiting = loadOwnedSets(() => {});
+    const bank = bankBalance(col);
+    const rows = shopRows();
+    const all = rows.reduce((a, r) => a + r.each * r.extra, 0);
+    const copies = rows.reduce((a, r) => a + r.extra, 0);
+    const SHOW = 150;
+    body.innerHTML = `<div class="bank ${bank < 0 ? 'neg' : 'pos'}">
+        <div class="bank-main"><span>Bank</span><b>${bank < 0 ? '−' : ''}${money(Math.abs(bank), false)}</b></div>
+        <div class="bank-parts">
+          <span>Spent on sealed product <b>${money(spentAtSealed(col), false)}</b></span>
+          <span>Sold to the shop <b>${money(col.sold || 0, false)}</b></span>
+          <span>Grading fees <b>${money(col.fees || 0, false)}</b></span>
+        </div>
+      </div>
+      <p class="src shop-note">The shop pays what a real card shop's buylist pays: 65% of the market price for cards worth $5 or more, half for cards from $1 to $5, and 5 cents for bulk. It always leaves one copy of each card in your binder. Slabs sell from the Slabs page.</p>
+      ${waiting ? '<p class="src">Still fetching some of your sets, so more duplicates may appear.</p>' : ''}
+      ${rows.length ? `<div class="shop-head">
+          <span><b>${copies}</b> duplicate ${copies === 1 ? 'copy' : 'copies'} of <b>${rows.length}</b> ${rows.length === 1 ? 'card' : 'cards'}</span>
+          <button type="button" class="primary" id="sell-all">Sell every duplicate for ${money(all)}</button>
+        </div>
+        <ul class="shop-list">${rows.slice(0, SHOW).map((r) => `<li>
+          <img src="${esc(imageUrl(r.c, 'normal'))}" alt="" loading="lazy" decoding="async">
+          <div class="sh-info"><b>${esc(r.c.n)}</b><span>${esc(r.s.short)} · ${r.c.r} · ${r.extra} extra</span><span>Market ${priceText(r.c) || 'no price'} · shop pays <b>${money(r.each)}</b> each</span></div>
+          <div class="sh-btns"><button type="button" class="ghost" data-sell="${esc(r.c.id)}" data-n="1">Sell 1</button>${r.extra > 1 ? `<button type="button" class="ghost" data-sell="${esc(r.c.id)}" data-n="${r.extra}">Sell ${r.extra}</button>` : ''}</div>
+        </li>`).join('')}</ul>
+        ${rows.length > SHOW ? `<p class="src">And ${rows.length - SHOW} more cards with duplicates, mostly bulk. Selling every duplicate includes them.</p>` : ''}`
+      : `<div class="empty"><p>No duplicates to sell yet. Open some more packs.</p><a class="primary" href="#packs">Open a pack</a></div>`}`;
+    const btn = $('#sell-all');
+    if (btn) btn.addEventListener('click', () => askConfirm(`Sell ${copies} duplicate ${copies === 1 ? 'copy' : 'copies'} to the shop for ${money(all)}? One copy of each card stays in your binder.`, 'Sell them', () => {
+      let paid = 0;
+      for (const r of shopRows()) paid += sellCopies(col, r.c, r.extra);
+      saveCollection(store, col);
+      updateTally();
+      toast(`The shop paid ${money(paid)}.`);
+      renderShop();
+      checkBadges();
+    }));
+  }
+  $('#shop-body').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sell]');
+    if (!b) return;
+    const c = cardIndex.get(b.dataset.sell);
+    if (!c) return;
+    const n = Number(b.dataset.n) || 1;
+    const paid = sellCopies(col, c, n);
+    if (!paid) return;
+    saveCollection(store, col);
+    updateTally();
+    toast(`Sold ${n} ${c.n} for ${money(paid)}.`);
+    renderShop();
+    checkBadges();
+  });
+
+  // ---------- Badges ----------
+  function badgeStats(best = 0) {
+    let packs = col.opened;
+    for (const s of SETS) packs += ((col.boxes || {})[s.code] || 0) * s.boxPacks;
+    const names = new Set();
+    let complete = 0;
+    for (const s of SETS) {
+      const cards = setCache.get(s.code);
+      if (!cards || !cards.length) continue;
+      let all = true;
+      for (const c of cards) { if (col.cards[c.id]) names.add(c.n); else all = false; }
+      if (all) complete++;
+    }
+    for (const sl of col.slabs) { const c = cardIndex.get(sl.c); if (c) names.add(c.n); }
+    return {
+      packs, decks: deckCount(), boxes: boxCount(), unique: Object.keys(col.cards).length, names,
+      bank: bankBalance(col), sold: col.sold || 0, sales: col.sales || 0, slabs: col.slabs.length, graded: col.graded || 0,
+      gem: col.slabs.filter((x) => x.g === 10).length, ones: col.slabs.filter((x) => x.g === 1).length,
+      best, complete, hml: (col.packs.hml || 0) + ((col.boxes || {}).hml || 0),
+    };
+  }
+  function checkBadges(best = 0, quiet = false) {
+    const fresh = awardBadges(col, badgeStats(best));
+    if (!fresh.length) return;
+    saveCollection(store, col);
+    if (view === 'badges') renderBadges();
+    if (quiet && fresh.length > 1) { toast(`${fresh.length} badges earned. See Badges.`); return; }
+    toast(fresh.length === 1 ? `Badge earned: ${fresh[0].name}` : `${fresh.length} badges earned: ${fresh.map((b) => b.name).join(', ')}`);
+  }
+  function renderBadges() {
+    const got = BADGES.filter((b) => col.badges[b.id]).sort((a, b) => col.badges[b.id] - col.badges[a.id]);
+    const left = BADGES.filter((b) => !col.badges[b.id]);
+    const card = (b, on) => `<li class="badge-tile${on ? ' on' : ''}">
+      <span class="bd-icon" aria-hidden="true">${on ? '★' : '☆'}</span>
+      <div><b>${esc(b.name)}</b><span>${esc(b.desc)}</span>${on ? `<small>Earned ${esc(new Date(col.badges[b.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}</small>` : ''}</div>
+    </li>`;
+    $('#badges-body').innerHTML = `<p class="badge-count"><b>${got.length}</b> of ${BADGES.length} earned</p>
+      ${got.length ? `<ul class="badge-grid">${got.map((b) => card(b, true)).join('')}</ul>` : ''}
+      ${left.length ? `<h3 class="miss-h">Still to earn <span>${left.length}</span></h3><ul class="badge-grid">${left.map((b) => card(b, false)).join('')}</ul>` : ''}`;
   }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!confirmBox.hidden) { confirmBox.hidden = true; return; }
+      if (!confirmBox.hidden) { confirmBox.hidden = true; onConfirm = null; return; }
       if (!zoom.hidden) { closeZoom(); return; }
       if (!stage.hidden) { closeStage(); return; }
     }
@@ -1299,7 +1672,7 @@ import { createStream } from './stream.js?v=41';
       }
       return;
     }
-    if (!$('#view-binder').hidden && binder.layout === 'pages' && !(e.target.matches && e.target.matches('input, select'))) {
+    if (view === 'binder' && binder.layout === 'pages' && !(e.target.matches && e.target.matches('input, select'))) {
       if (e.key === 'ArrowRight' && $('#pg-next') && !$('#pg-next').disabled) turn(1);
       if (e.key === 'ArrowLeft' && $('#pg-prev') && !$('#pg-prev').disabled) turn(-1);
     }
@@ -1310,7 +1683,7 @@ import { createStream } from './stream.js?v=41';
   checkPhotos();
   updateTally();
   route();
-  // Fetch the four checklists in the background, one after another, so the binder is ready.
+  // Fetch the checklists in the background, one after another, so the binder is ready.
   (async () => {
     await sleep(800);
     for (const s of SETS) {
@@ -1320,5 +1693,5 @@ import { createStream } from './stream.js?v=41';
   })();
 
   // Expose a tiny hook for automated tests.
-  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run };
+  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges };
 }
