@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=57';
-import { createStream } from './stream.js?v=57';
-import { L, TICKER, GUIDE } from './chatlines.js?v=57';
+} from './core.js?v=58';
+import { createStream } from './stream.js?v=58';
+import { L, TICKER, GUIDE } from './chatlines.js?v=58';
 
 {
   // ---------- small helpers ----------
@@ -351,7 +351,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=57';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=57` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=58` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -1416,6 +1416,11 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=57';
           <div class="tiers">${tierButtons(card, 'zoom-crack')}</div>
           <p class="src">The slab is broken open and the card goes back to VHG for a new grade. It comes back one grade up, the same, or one grade down.</p>
         </div>
+        <div class="vhg-offer crack-keep">
+          <p class="vhg-h">Crack it and keep the card</p>
+          <p class="src">The slab is broken open and the card goes back in your binder as a raw card. No fee.</p>
+          <button type="button" class="ghost" id="zoom-crack-keep">Crack it, back to the binder</button>
+        </div>
         <div class="row left">
           ${pays > 0 ? `<button type="button" class="ghost" id="zoom-sell-slab">Sell to the shop for ${money(pays)}</button>` : ''}
           <button type="button" class="ghost" id="zoom-close">Close</button>
@@ -1432,6 +1437,15 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=57';
         if (view === 'slabs') renderSlabs();
       }, true);
     });
+    $('#zoom-crack-keep').addEventListener('click', () => askConfirm(`Crack the VHG ${sl.g} ${card.n} and put the card back in your binder? The slab is gone for good.`, 'Crack it', () => {
+      if (!crackSlab(col, sl)) return;
+      if (!saveCollection(store, col)) toast('This browser would not save the collection.');
+      closeZoom();
+      updateTally();
+      toast(`${card.n} is back in your binder.`);
+      route();
+      checkBadges();
+    }));
     const sell = $('#zoom-sell-slab');
     if (sell) sell.addEventListener('click', () => askConfirm(`Sell your VHG ${sl.g} ${card.n} to the shop for ${money(pays)}? The slab leaves your collection.`, 'Sell it', () => {
       const paid = sellSlab(col, sl, card);
