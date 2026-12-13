@@ -12,9 +12,11 @@ import {
   historyEntry, addHistory, historyStats, HISTORY_MAX,
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
-} from './core.js?v=62';
-import { createStream } from './stream.js?v=62';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=62';
+  markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet,
+} from './core.js?v=63';
+import { createStream } from './stream.js?v=63';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=63';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=63';
 L.wish = WISH;
 
 {
@@ -54,6 +56,7 @@ L.wish = WISH;
   const priceAt = new Map();
   const euroK = new Map();
   const cardIndex = new Map();
+  const cardSetOf = new Map(); // card id to its set code
   let turnDir = 0;
   let lastSpread = null; // the pages shown last, so a turn can flip the old page over
   const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true, feed: true };
@@ -90,7 +93,7 @@ L.wish = WISH;
       const sorted = applyMarket(sortByNumber(adj.cards), code, marketDay());
       euroK.set(code, adj.k);
       priceAt.set(code, t || Date.now());
-      for (const c of sorted) cardIndex.set(c.id, c);
+      for (const c of sorted) { cardIndex.set(c.id, c); cardSetOf.set(c.id, code); }
       if ((setByCode(code) || {}).black) for (const c of sorted) blackIds.add(c.id);
       setCache.set(code, sorted);
       return sorted;
@@ -355,7 +358,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=62` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=63` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -456,6 +459,7 @@ L.wish = WISH;
   });
 
   function updateShelfMeta() {
+    renderAttic();
     for (const s of SETS) {
       const slot = shelf.querySelector(`[data-slot="${s.code}"]`);
       if (!slot) continue;
@@ -602,17 +606,21 @@ L.wish = WISH;
     if (run && run.phase === 'box') showBox(run);
   });
 
+  let atticNext = false;
   function openStage(code, kind = 'pack', fromBox = null, fromVault = false) {
     const set = setByCode(code);
     if (!set) return;
+    const attic = atticNext && kind === 'pack' && !fromBox && !fromVault && atticReady(col);
+    atticNext = false;
     if (fromVault && !((col.vault || {})[kind === 'starter' ? 'decks' : 'packs'] || {})[code]) return;
     if (run && run.kind === 'box' && run !== fromBox) finishBox(run);
     const starter = kind === 'starter';
     const boxed = kind === 'box';
     const r = { set, kind: boxed ? 'box' : starter ? 'starter' : 'pack', size: starter ? 'normal' : 'large', pack: null, seq: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
     if (fromVault) r.vault = true;
+    if (attic) r.attic = true;
     // play money: when the bank can't cover it, the money store opens first
-    if (!fromBox && !fromVault && bankBalance(col) < costOf(r)) {
+    if (!fromBox && !fromVault && !attic && bankBalance(col) < costOf(r)) {
       showMoneyStore(costOf(r), () => openStage(code, kind));
       return;
     }
@@ -630,6 +638,8 @@ L.wish = WISH;
     document.body.classList.add('locked');
     stream.visible();
     stream.opening({ set, kind: r.box ? 'boxpack' : r.kind, cost: costOf(r) });
+    if (attic) setTimeout(() => stream.chat(ATTIC.chat, 6, 2500, {}, { caps: true }), 1200);
+    showcaseChat();
     const news = MARKET.on ? marketNews() : null;
     if (news && !calm && Math.random() < 0.3) setTimeout(() => stream.news(news.head), 2500);
     prepare(r);
@@ -649,7 +659,8 @@ L.wish = WISH;
     const set = r.set, fromBox = r.box;
     const starter = r.kind === 'starter', boxed = r.kind === 'box';
     const guides = '<div class="tear-guide"></div><div class="tear-zone"></div>';
-    const weigh = boxed ? '' : `<button type="button" class="ghost" id="btn-weigh">Weigh it first</button>
+    const weigh = boxed ? '' : `<button type="button" class="ghost" id="btn-weigh">Weigh it first</button><button type="button" class="ghost" id="btn-sniff">Sniff it</button>
+        <div class="sniff" id="sniff" hidden></div>
         <div class="scale" id="scale" hidden><div class="sc-read"><b>0.00</b><span>g</span></div><p class="sc-verdict"></p><div class="mini-chat" id="scale-chat" aria-hidden="true"></div></div>`;
     inner.innerHTML = (starter || boxed)
       ? `${boxHTML(set, guides, boxed)}
@@ -661,6 +672,9 @@ L.wish = WISH;
     bindTear(r);
     const wb = $('#btn-weigh');
     if (wb) wb.addEventListener('click', () => weighPack(r));
+    const sn = $('#btn-sniff');
+    if (sn) sn.addEventListener('click', () => sniffPack(r));
+    if (r.attic) $('#hint').insertAdjacentHTML('beforebegin', `<p class="box-pack-label attic-label">Free from the attic: ${esc(r.atticFind || 'found in a box upstairs')}</p>`);
     updateValueBar(r);
     $('#stage-close').focus({ preventScroll: true });
   }
@@ -893,10 +907,14 @@ L.wish = WISH;
         r.fresh = r.kind === 'starter' ? addStarter(col, r.set.code, r.pack) : addPack(col, r.set.code, r.pack);
       }
       const mp = r.pack.find((c) => c.err);
-      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}) }));
+      const ids = r.resealed ? [] : r.seq.filter((c) => !c.rulebook && !c.junk).map((c) => c.id);
+      markFirst(col, ids);
+      if (r.attic) { col.attic = dayNumber(); col.gifts = (col.gifts || 0) + costOf(r); }
+      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, r.attic ? 0 : costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}), ...(ids.length && ids.length <= 80 ? { ids } : {}) }));
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
       checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
+      checkMilestones(r.set);
     }
     r.idx = 0;
     r.phase = 'reveal';
@@ -1252,10 +1270,12 @@ L.wish = WISH;
           <dt>Type</dt><dd>${esc(card.t)}</dd>
           <dt>Artist</dt><dd>${esc(card.a)}</dd>
           <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
+          ${n ? `<dt>First pulled</dt><dd>${(col.first || {})[card.id] ? esc(shortDate(col.first[card.id] * 1000)) : 'Before records began'}</dd>` : ''}
           <dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
           ${oddsFor(card, set.code) ? `<dt>Pull odds</dt><dd>${esc(oddsFor(card, set.code).replace(/^a/, 'A'))}</dd>` : ''}
         </dl>
-        <button type="button" class="ghost wish-btn" id="zoom-wish" aria-pressed="${wished(card.id)}">${wished(card.id) ? '★ On your wishlist' : '☆ Add to wishlist'}</button>
+        <div class="row zoom-stars"><button type="button" class="ghost wish-btn" id="zoom-wish" aria-pressed="${wished(card.id)}">${wished(card.id) ? '★ On your wishlist' : '☆ Add to wishlist'}</button>
+        ${n || shown(card.id) ? `<button type="button" class="ghost show-btn" id="zoom-show" aria-pressed="${shown(card.id)}">${shown(card.id) ? '▣ In the showcase' : '□ Put in the showcase'}</button>` : ''}</div>
         ${n ? `<div class="keep-in"><p class="vhg-h">Keep it in</p><div class="seg" role="group" aria-label="Keep it in">
           ${[['', 'Nothing'], ['s', PROTECT.s], ['t', PROTECT.t]].map(([k, label]) => `<button type="button" data-prot="${k}" aria-pressed="${(col.prot || {})[card.id] === k || (!k && !(col.prot || {})[card.id])}">${label}</button>`).join('')}</div></div>
         <label class="note-box"><span class="vhg-h">Your note</span><textarea id="zoom-note" maxlength="${NOTE_MAX}" rows="2" placeholder="Where you pulled it, who you traded it from, anything">${esc((col.notes || {})[card.id] || '')}</textarea></label>` : ''}
@@ -1281,6 +1301,18 @@ L.wish = WISH;
       saveCollection(store, col);
       zoomDirty = true;
       $$('[data-prot]', $('#zoom-card')).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    });
+    const showBtn = $('#zoom-show');
+    if (showBtn) showBtn.addEventListener('click', (e) => {
+      const on = toggleShow(col, card.id);
+      if (on === null) { toast(`The showcase holds ${SHOW_MAX} cards. Take one out first, in the Room.`); return; }
+      saveCollection(store, col);
+      zoomDirty = true;
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+      e.currentTarget.textContent = on ? '▣ In the showcase' : '□ Put in the showcase';
+      toast(on ? `${card.n} is in the showcase frame. See it in the Room.` : `${card.n} came out of the showcase.`);
+      checkBadges(0, true);
+      if (view === 'room') renderRoom();
     });
     const note = $('#zoom-note');
     if (note) note.addEventListener('input', () => { setNote(col, card.id, note.value); saveCollection(store, col); zoomDirty = true; });
@@ -1522,6 +1554,7 @@ L.wish = WISH;
   let zoomDirty = false;
   function closeZoom() {
     gradeToken++;
+    replayToken++;
     if (zoomDirty) { zoomDirty = false; if (view === 'binder') renderBinder(); }
     zoom.hidden = true;
     $('#zoom-card').innerHTML = '';
@@ -1695,12 +1728,12 @@ L.wish = WISH;
     let label;
     let leaf = null;
     if (binder.page === -1) {
-      inner = `<div class="bcover front${dir ? ' swing' : ''}" id="cover" role="button" tabindex="0" aria-label="Open the ${esc(set.short)} binder">
+      inner = `<div class="bcover front${dir ? ' swing' : ''}${coverStyle(set.code) ? ' tinted' : ''}" id="cover" role="button" tabindex="0" aria-label="Open the ${esc(set.short)} binder"${coverStyle(set.code)}>
         <div class="bc-face"><b class="bc-logo">Magic</b><span class="bc-tg">The Gathering</span><span class="bc-set">${esc(set.name)}</span><small>${p.owned} of ${p.total} cards</small><em>Tap to open</em></div></div>`;
       label = 'Front cover';
     } else if (binder.page === spreads) {
-      inner = `<div class="bcover back${dir ? ' swing' : ''}" id="cover" role="button" tabindex="0" aria-label="Back to the last page">
-        <div class="bc-face"><span class="bc-mark">Pack Ritual</span></div></div>`;
+      inner = `<div class="bcover back${dir ? ' swing' : ''}${coverStyle(set.code) ? ' tinted' : ''}" id="cover" role="button" tabindex="0" aria-label="Back to the last page"${coverStyle(set.code)}>
+        <div class="bc-face"><span class="bc-mark">${esc(col.title || DEFAULT_TITLE)}</span></div></div>`;
       label = 'Back cover';
     } else {
       const start = binder.page * per;
@@ -1722,7 +1755,10 @@ L.wish = WISH;
     body.innerHTML = `${pill}${inner}
       <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === -1 ? 'disabled' : ''}>‹</button>
       <span>${label}</span>
-      <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads ? 'disabled' : ''}>›</button></div>`;
+      <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads ? 'disabled' : ''}>›</button></div>
+      ${binder.page === -1 ? `<div class="cover-pick" role="group" aria-label="Binder colour"><span>Binder colour</span>${Object.entries(COVERS).map(([k, [name, c]]) =>
+        `<button type="button" data-cover="${k}" style="--sw:${c}" aria-pressed="${col.covers[set.code] === k}" title="${name}" aria-label="${name}"></button>`).join('')}
+        <button type="button" class="link-btn" data-cover="" ${col.covers[set.code] ? '' : 'hidden'}>Plain brown</button></div>` : ''}`;
     $('#pg-prev').addEventListener('click', () => turn(-1));
     $('#pg-next').addEventListener('click', () => turn(1));
     bindSwipe($('#cover'));
@@ -1829,7 +1865,7 @@ L.wish = WISH;
     const groups = ['rare', 'uncommon', 'common'].map((r) => [r, miss.filter((c) => c.r === r).sort((a, b) => (b.p || 0) - (a.p || 0))]).filter(([, l]) => l.length);
     const name = { rare: 'Rares', uncommon: 'Uncommons', common: 'Commons' };
     return `<div class="missing">
-      <p class="miss-total">${miss.length} ${miss.length === 1 ? 'card' : 'cards'} missing · <b>${money(cost.total)}</b> to buy them at market prices${cost.unpriced ? ` (${cost.unpriced} without a price)` : ''}</p>
+      <p class="miss-total">${miss.length} ${miss.length === 1 ? 'card' : 'cards'} missing · <b>${money(cost.total)}</b> to buy them at market prices${cost.unpriced ? ` (${cost.unpriced} without a price)` : ''} <button type="button" class="link-btn" id="copy-missing">Copy the list</button></p>
       ${groups.map(([r, l]) => `<h3 class="miss-h">${name[r]} <span>${l.length}</span></h3>
         <ul class="miss-list">${l.map((c) => `<li><button type="button" class="star" data-wish="${esc(c.id)}" aria-pressed="${wished(c.id)}" aria-label="Wishlist ${esc(c.n)}">${wished(c.id) ? '★' : '☆'}</button><span class="rar ${c.r}"></span><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="pr">${priceText(c) || '—'}</span></li>`).join('')}</ul>`).join('')}
     </div>`;
@@ -1869,6 +1905,9 @@ L.wish = WISH;
     const cov = e.target.closest('.bcover');
     if (cov) { turn(cov.classList.contains('front') ? 1 : -1); return; }
     if (e.target.closest('#ps-print')) { window.print(); return; }
+    const cv = e.target.closest('[data-cover]');
+    if (cv) { if (cv.dataset.cover) col.covers[binder.set] = cv.dataset.cover; else delete col.covers[binder.set]; saveCollection(store, col); renderBinder(); return; }
+    if (e.target.closest('#copy-missing')) { copyList(missingNames(), 'missing list'); return; }
     if (e.target.closest('#artist-clear')) { binder.artist = ''; binder.page = 0; renderBinder(); return; }
     const ar = e.target.closest('[data-artist]');
     if (ar) { binder.artistPage = ar.dataset.artist; renderBinder(); window.scrollTo({ top: 0 }); return; }
@@ -2038,6 +2077,8 @@ L.wish = WISH;
     if (MARKET.on) posts.push({ who: FEED_PRICES, html: `Today's set moves${feedSetsHTML(day)}`, t: now - 24 * 60000, kind: 'prices' });
     for (let i = 0; i < 12; i++) posts.push(feedRandomPost(rng, now - (35 + i * (8 + Math.floor(rng() * 14))) * 60000));
     posts.sort((x, y) => y.t - x.t);
+    const cotd = cardOfTheDay();
+    if (cotd) posts.unshift({ who: FEED_NEWS[0], html: `<b class="fd-flag">Pinned</b> ${esc(cotd.text)}`, t: now - 3 * 3600000, kind: 'pin' });
     feedList.innerHTML = posts.map((o) => feedPostHTML(o, rng)).join('');
   }
   function feedRefreshTimes() {
@@ -2327,7 +2368,7 @@ L.wish = WISH;
 
   // ---------- The collection room ----------
   const roomView = { tab: 'shelves' };
-  const ROOM_TABS = [['shelves', 'Shelves'], ['vault', 'Vault'], ['museum', 'Museum'], ['history', 'Pull history'], ['forum', 'Forum'], ['guide', 'Price guide']];
+  const ROOM_TABS = [['shelves', 'Shelves'], ['showcase', 'Showcase'], ['vault', 'Vault'], ['museum', 'Museum'], ['wall', 'Wrapper wall'], ['stats', 'Stats'], ['hunt', 'Hunt board'], ['history', 'Pull history'], ['forum', 'Forum'], ['mail', 'Mailbag'], ['guide', 'Price guide']];
   const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   function renderRoom() {
     const body = $('#room-body');
@@ -2336,7 +2377,7 @@ L.wish = WISH;
     const tab = ROOM_TABS.some(([k]) => k === roomView.tab) ? roomView.tab : 'shelves';
     body.innerHTML = `<div class="seg room-tabs" role="tablist" aria-label="Collection room">${ROOM_TABS.map(([k, label]) =>
       `<button type="button" role="tab" data-room="${k}" aria-selected="${k === tab}">${label}</button>`).join('')}</div>
-      <div class="room-pane">${tab === 'museum' ? museumHTML() : tab === 'history' ? historyHTML() : tab === 'guide' ? guideHTML() : tab === 'vault' ? vaultHTML() : tab === 'forum' ? forumListHTML() : shelvesHTML()}</div>`;
+      <div class="room-pane">${({ museum: museumHTML, history: historyHTML, guide: guideHTML, vault: vaultHTML, forum: forumListHTML, showcase: showcaseHTML, wall: wallHTML, stats: statsHTML, hunt: huntHTML, mail: mailbagHTML }[tab] || shelvesHTML)()}</div>`;
   }
   const SPINE = { lea: '#20232a', leb: '#2a2620', '2ed': '#e9e1cf', '3ed': '#d8cfb8', arn: '#8a4a1f', atq: '#6b5a3a', leg: '#5a2a4a', drk: '#2b2b38', fem: '#3a4a5a', hml: '#4a5a3a' };
   function shelvesHTML() {
@@ -2345,7 +2386,7 @@ L.wish = WISH;
       const p = setProgress(col, setCache.get(s.code));
       const w = 26 + Math.min(40, Math.round(p.owned / 8));
       const pc = Math.round((p.owned / p.total) * 100);
-      return `<a class="spine" href="#binder" data-binder="${s.code}" style="--sp:${SPINE[s.code] || '#333'};--w:${w}px" title="${esc(s.name)}: ${p.owned} of ${p.total}">
+      return `<a class="spine" href="#binder" data-binder="${s.code}" style="--sp:${(COVERS[col.covers[s.code]] || [])[1] || SPINE[s.code] || '#333'};--w:${w}px" title="${esc(s.name)}: ${p.owned} of ${p.total}">
         <span class="sp-name">${esc(s.short)}</span><span class="sp-pc">${pc}%</span><i style="height:${pc}%"></i></a>`;
     }).join('');
     const boxes = SETS.filter((s) => (col.boxes || {})[s.code]).map((s) => `<span class="rm-box${s.light ? ' light' : ''}" style="${rmBoxTint(s)}" title="${esc(s.name)} booster box"><b>${esc(s.short)}</b><small>× ${col.boxes[s.code]}</small></span>`).join('');
@@ -2367,6 +2408,7 @@ L.wish = WISH;
         <span>${esc(c ? c.n : 'A Power card')}<small>Paid ${money(x.price, false)}, ${esc(shortDate(x.at))}</small></span></li>`;
     }).join('');
     return `<div class="room-shelves">
+      ${visitorHTML()}
       <section class="shelf-row"><h3>Binders</h3><div class="spines">${spines || '<p class="src">Your binders go here once you open some packs.</p>'}</div></section>
       <section class="shelf-row"><h3>Display boxes, slab boxes and wrappers</h3><div class="rm-things">
         ${boxes || ''}
@@ -2393,7 +2435,7 @@ L.wish = WISH;
       today += Math.round(draw * (0.6 + makeRng(day * 31 + Number(e.s.id) % 997)() * 0.8));
     }
     return `<div class="museum">
-      <div class="mu-head"><b>The ${esc(TITLE_NAME)} Collection</b><span>Visitors today <b>${today.toLocaleString('en-US')}</b></span><span>All time <b>${(all + today).toLocaleString('en-US')}</b></span></div>
+      <div class="mu-head"><b>The ${esc(col.title || TITLE_NAME)} Collection</b><span>Visitors today <b>${today.toLocaleString('en-US')}</b></span><span>All time <b>${(all + today).toLocaleString('en-US')}</b></span></div>
       <div class="mu-hall">${ex.map((e, i) => `<figure class="exhibit${i === 0 ? ' star' : ''}">
         <button type="button" class="slab-btn" data-slab="${esc(e.s.id)}" aria-label="VHG ${e.s.g} ${esc(e.c.n)}">${slabHTML(e.s, e.c, setByCode(e.s.s))}</button>
         <figcaption class="plaque"><b>${esc(e.c.n)}</b><span>${esc(setByCode(e.s.s).name)}, ${setByCode(e.s.s).year}</span><span>VHG ${e.s.g}, ${esc(VHG.label[e.s.g - 1])}</span><span>Appraised at ${money(e.v)}</span><small>On display since ${esc(shortDate(e.s.at || Date.now()))}</small></figcaption>
@@ -2417,12 +2459,14 @@ L.wish = WISH;
         ${st.luckiest ? `<div class="ht up"><small>Luckiest opening</small><b>${money(st.luckiest.value)} from ${money(st.luckiest.cost)}</b><span>${line(st.luckiest)}</span></div>` : ''}
         ${st.worst ? `<div class="ht down"><small>Roughest opening</small><b>${money(st.worst.value)} from ${money(st.worst.cost)}</b><span>${line(st.worst)}</span></div>` : ''}
       </div>
-      <p class="src">Sealed old product almost always costs more than the cards inside. Nobody opens these to make money back.${older ? ' The history starts from the day it was added, so earlier openings are not listed.' : ''}</p>
-      <ol class="hist-list">${h.slice().reverse().slice(0, 150).map((e) => `<li class="${e.r ? 'rs' : ''}">
+      ${haulHTML()}
+      ${reelHTML()}
+      <p class="src">Sealed old product almost always costs more than the cards inside. Nobody opens these to make money back.${older ? ' The history starts from the day it was added, so earlier openings are not listed.' : ''} Openings from now on can be replayed; older ones only kept their best card.</p>
+      <ol class="hist-list">${h.map((e, i) => [e, i]).reverse().slice(0, 150).map(([e, i]) => `<li class="${e.r ? 'rs' : ''}">
         <span class="hl-when">${esc(shortDate(e.at))}</span>
         <span class="hl-what">${esc(setByCode(e.s).short)} ${KIND_WORD[e.k]}${e.n ? ` (${e.n} packs)` : ''}${e.r ? ' · <em>resealed</em>' : ''}${e.e ? ' · <em>misprint</em>' : ''}</span>
         <span class="hl-best">${e.best ? `${esc(e.best.n)} <small>${money(e.best.p)}</small>` : '—'}</span>
-        <span class="hl-val">${money(e.value)} <small>from ${money(e.cost)}</small></span></li>`).join('')}</ol>
+        <span class="hl-val">${money(e.value)} <small>from ${money(e.cost)}</small></span>${e.ids ? `<button type="button" class="link-btn hl-replay" data-replay="${i}">Replay</button>` : ''}</li>`).join('')}</ol>
     </div>`;
   }
   function guideHTML() {
@@ -2489,6 +2533,19 @@ L.wish = WISH;
     if (vo) { openStage(vo.dataset.vaultOpen, vo.dataset.kind, null, true); return; }
     const ft = e.target.closest('[data-thread]');
     if (ft) { const h = (col.history || [])[Number(ft.dataset.thread)]; if (h) showForum(h); return; }
+    const op = e.target.closest('[data-open]');
+    if (op) { openStage(op.dataset.open, op.dataset.kind || 'pack'); return; }
+    const bd = e.target.closest('[data-board]');
+    if (bd) { roomView.board = bd.dataset.board; renderRoom(); return; }
+    const bt = e.target.closest('[data-bthread]');
+    if (bt) { const [b, i] = bt.dataset.bthread.split('|'); showBoardThread(b, Number(i)); return; }
+    const rp = e.target.closest('[data-replay]');
+    if (rp) { const h = (col.history || [])[Number(rp.dataset.replay)]; if (h) showReplay(h); return; }
+    const sc = e.target.closest('[data-showcard]');
+    if (sc) { const c = cardIndex.get(sc.dataset.showcard); if (c) showZoom(c, setByCode(c.set || cardSet(c.id))); return; }
+    if (e.target.closest('#visit-again')) { roomView.visit = (roomView.visit || 0) + 1; renderRoom(); return; }
+    if (e.target.closest('#copy-wish')) { copyList(wishNames(), 'want list'); return; }
+    if (e.target.closest('#title-save')) { saveTitle(); return; }
     const sp = e.target.closest('[data-binder]');
     if (sp) { binder.set = sp.dataset.binder; binder.page = -1; savePrefs(); return; }
     const sl = e.target.closest('[data-slab]');
@@ -2627,11 +2684,13 @@ L.wish = WISH;
         <p class="ly-bubble"><em>${esc(lyle.hello)}</em> ${esc(lyle.done || lyle.say)}</p>
         ${still && !lyle.done ? `<div class="row ly-btns"><button type="button" class="ghost" id="ly-yes">Trade him the ${esc(c.n)}</button><button type="button" class="ghost" id="ly-no">No thanks</button></div>`
           : `<div class="row ly-btns"><button type="button" class="ghost" id="ly-again">See what Lyle wants now</button></div>`}
+        ${swapHTML()}
       </div></section>`;
   }
   function bindLyle() {
     const yes = $('#ly-yes'), no = $('#ly-no'), again = $('#ly-again');
     if (again) again.addEventListener('click', () => { newLyleOffer(); renderShop(); });
+    bindSwap();
     if (no) no.addEventListener('click', () => { lyle.done = pickOf(LYLE.no); renderShop(); });
     if (yes) yes.addEventListener('click', () => {
       const cards = setCache.get(lyle.code) || [];
@@ -2699,13 +2758,427 @@ L.wish = WISH;
     $('#zoom-close').focus({ preventScroll: true });
   }
   function forumListHTML() {
+    if (roomView.board && roomView.board !== 'pulls') return boardHTML(roomView.board);
     const list = (col.history || []).map((h, i) => [h, i]).filter(([h]) => h.best).slice(-15).reverse();
-    if (!list.length) return '<div class="empty"><p>The forum talks about your packs once you open some.</p></div>';
-    return `<div class="forum-list"><p class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Pulls and Trades</span></p><ul>${list.map(([h, i]) => {
+    const index = forumIndexHTML();
+    if (!list.length) return `${index}<div class="empty"><p>Pulls and Trades talks about your packs once you open some. The other boards are open now.</p></div>`;
+    return `${index}<div class="forum-list"><p class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Pulls and Trades</span></p><ul>${list.map(([h, i]) => {
       const th = forumThread(h);
       return `<li><button type="button" data-thread="${i}"><b>${esc(th.title)}</b><span>${th.posts.length - 1} replies · ${th.views.toLocaleString('en-US')} views · ${esc(shortDate(h.at))}</span></button></li>`;
     }).join('')}</ul></div>`;
   }
+
+  // ---------- Round 18: the showcase, the wrapper wall, stats, the hunt, the mailbag and more ----------
+  const shown = (id) => (col.show || []).includes(id);
+  const cardSet = (id) => cardSetOf.get(id);
+  function coverStyle(code) {
+    const c = COVERS[(col.covers || {})[code]];
+    return c ? ` style="--cv:${c[1]}"` : '';
+  }
+  // Copies lines of text, or shows them to copy by hand where the browser will not.
+  function copyList(lines, label) {
+    if (!lines.length) { toast(`The ${label} is empty.`); return; }
+    const text = lines.join('\n');
+    const fallback = () => {
+      zoomReturn = document.activeElement;
+      $('#zoom-card').innerHTML = `<div class="copy-box"><h3>Your ${esc(label)}</h3><textarea readonly rows="12">${esc(text)}</textarea><button type="button" class="ghost" id="zoom-close">Close</button></div>`;
+      zoom.hidden = false;
+      $('.copy-box textarea').select();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(`Copied the ${label}: ${lines.length} ${lines.length === 1 ? 'line' : 'lines'}.`), fallback);
+    else fallback();
+  }
+  function missingNames() {
+    const cards = setCache.get(binder.set) || [];
+    const st = setByCode(binder.set);
+    return cards.filter((c) => !col.cards[c.id] && !isBasicLand(c)).map((c) => `${c.n} (${st.short} #${c.cn}, ${c.r})`);
+  }
+  function wishNames() {
+    return (col.wish || []).map((id) => cardIndex.get(id)).filter(Boolean).map((c) => `${c.n} (${setByCode(cardSet(c.id)).short})`);
+  }
+
+  // Sniff it: three made-up scent notes and a verdict, before the rip.
+  function sniffPack(r) {
+    const box = $('#sniff');
+    if (!box || r !== run) return;
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const notes = [];
+    while (notes.length < 3) { const n = pick(SNIFF.notes); if (!notes.includes(n)) notes.push(n); }
+    box.innerHTML = `<p class="sn-h">The ${esc(r.set.short)} ${r.kind === 'starter' ? 'deck' : 'pack'}, sniffed</p>
+      <dl><dt>${esc(pick(SNIFF.top))}</dt><dd>${esc(notes[0])}</dd><dt>${esc(pick(SNIFF.heart))}</dt><dd>${esc(notes[1])}</dd><dt>${esc(pick(SNIFF.base))}</dt><dd>${esc(notes[2])}</dd></dl>
+      <p class="sn-v">${esc(pick(SNIFF.verdicts))}</p>`;
+    box.hidden = false;
+    col.sniffs = (col.sniffs || 0) + 1;
+    saveCollection(store, col);
+    stream.chat(SNIFF.chat, 6, 2500, {}, { caps: true });
+    checkBadges(0, true);
+  }
+
+  // Set milestones: 10, 25, 50, 75 and 100 percent of a set.
+  function checkMilestones(set) {
+    const p = progressFor(set.code);
+    if (!p || !p.total) return;
+    const hit = newMilestones(col, set.code, (p.owned / p.total) * 100);
+    if (!hit.length) return;
+    saveCollection(store, col);
+    const m = hit[hit.length - 1];
+    const line = MILESTONE[m][Math.floor(Math.random() * MILESTONE[m].length)];
+    toast(`${m}% of ${set.name} collected. ${line}`);
+    setTimeout(() => stream.chat(MILESTONE.chat, 8, 3000, {}, { caps: true }), 2500);
+    feedPush({ who: FEED_PEOPLE[Math.floor(Math.random() * FEED_PEOPLE.length)], html: `Someone just hit <b>${m}%</b> of ${esc(set.name)}. ${esc(line)}`, t: Date.now() });
+    checkBadges(0, true);
+  }
+
+  // Chat brings up a card from your showcase now and then.
+  function showcaseChat() {
+    const list = (col.show || []).map((id) => cardIndex.get(id)).filter(Boolean);
+    if (!list.length || Math.random() > 0.25) return;
+    const c = list[Math.floor(Math.random() * list.length)];
+    setTimeout(() => stream.chat(SHOW_CHAT, 2, 2500, { name: c.n }), 4000);
+  }
+
+  // Card of the day: one card you own, the same all day.
+  function cardOfTheDay() {
+    const owned = [];
+    for (const st of SETS) for (const c of setCache.get(st.code) || []) if (col.cards[c.id] && !isBasicLand(c)) owned.push([c, st]);
+    if (!owned.length) return null;
+    const rng = makeRng(dayNumber() * 7 + 11);
+    const [c, st] = owned[Math.floor(rng() * owned.length)];
+    const t = COTD[Math.floor(rng() * COTD.length)];
+    const since = (col.first || {})[c.id] ? shortDate(col.first[c.id] * 1000) : 'before records began';
+    const text = t.replace(/\{(\w+)\}/g, (m, k) => ({ name: c.n, set: st.name, n: col.cards[c.id], artist: c.a || 'someone', price: priceText(c) || 'no price', rarity: c.r, since }[k] ?? m));
+    return { c, st, text };
+  }
+
+  // The showcase frame: nine favourite cards, and a name for the collection.
+  function showcaseHTML() {
+    const list = (col.show || []).map((id) => cardIndex.get(id)).filter(Boolean);
+    const slots = Array.from({ length: SHOW_MAX }, (_, i) => list[i]);
+    const cotd = cardOfTheDay();
+    return `<div class="showcase">
+      <div class="sc-title"><label for="title-in">Your collection's name</label>
+        <div class="row"><input id="title-in" type="text" maxlength="${TITLE_MAX}" value="${esc(col.title || '')}" placeholder="The ${esc(DEFAULT_TITLE)} Collection"><button type="button" class="ghost" id="title-save">Save the name</button></div></div>
+      <h3 class="sc-name">${esc(col.title || `The ${DEFAULT_TITLE} Collection`)}</h3>
+      <div class="sc-frame">${slots.map((c) => c ? `<button type="button" class="sc-slot" data-showcard="${esc(c.id)}" aria-label="${esc(c.n)}">
+          <div class="card r-${c.r}${bk(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy"></div>
+          <span class="sc-plaque"><b>${esc(c.n)}</b><small>${esc(setByCode(cardSet(c.id)).short)} · ${priceText(c) || '—'}</small></span></button>`
+        : '<div class="sc-slot empty"><span>Empty spot</span></div>').join('')}</div>
+      <p class="src">${list.length ? `${list.length} of ${SHOW_MAX} spots filled.` : 'The frame is empty.'} Open any card you own and choose <b>Put in the showcase</b> to frame it here. Tap a framed card to look at it, or to take it out of the frame.</p>
+      ${cotd ? `<section class="cotd"><div class="card r-${cotd.c.r}${bk(cotd.c)}"><img src="${esc(imageUrl(cotd.c, 'normal'))}" alt="${esc(cotd.c.n)}" loading="lazy"></div>
+        <div><p class="vhg-h">Card of the day</p><p>${esc(cotd.text)}</p><button type="button" class="link-btn" data-showcard="${esc(cotd.c.id)}">Look at it</button></div></section>` : ''}
+    </div>`;
+  }
+  function saveTitle() {
+    const inp = $('#title-in');
+    if (!inp) return;
+    col.title = inp.value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, TITLE_MAX);
+    saveCollection(store, col);
+    toast(col.title ? `Your collection is now ${col.title}.` : 'Your collection has its old name back.');
+    checkBadges(0, true);
+    renderRoom();
+  }
+
+  // A friend drops by the Room and says something about it.
+  function visitorHTML() {
+    const rng = makeRng(Math.floor(Date.now() / 3600000) * 5 + (roomView.visit || 0) * 97);
+    const pick = (a) => a[Math.floor(rng() * a.length)];
+    const who = pick(VISITORS);
+    const show = (col.show || []).map((id) => cardIndex.get(id)).filter(Boolean);
+    const sets = SETS.map((st) => [st, setCache.get(st.code) && setProgress(col, setCache.get(st.code))]).filter(([, p]) => p && p.owned);
+    const wrappers = col.opened + deckCount();
+    const opts = [];
+    if (show.length) opts.push(pick(VISIT.show).replace('{name}', pick(show).n)); else opts.push(pick(VISIT.noShow));
+    if (sets.length) { const [st, p] = pick(sets); opts.push(pick(VISIT.binder).replace(/\{set\}/g, st.short).replace('{owned}', p.owned.toLocaleString('en-US'))); }
+    if (wrappers > 5) opts.push(pick(VISIT.wrappers).replace('{n}', wrappers.toLocaleString('en-US')));
+    if (col.slabs.length > 2) opts.push(pick(VISIT.slabs).replace('{n}', col.slabs.length));
+    opts.push(pick(who.n === 'Lyle' ? VISIT.lyle : VISIT.general));
+    const said = pick(opts);
+    return `<section class="visitor"><span class="fd-av" style="background:${who.c}" aria-hidden="true">${esc(who.n[0])}</span>
+      <p><b>${esc(who.n)}</b> dropped by. <q>${esc(said)}</q></p><button type="button" class="link-btn" id="visit-again">Someone else stops in</button></section>`;
+  }
+
+  // The wrapper wall: a torn wrapper pinned up for every set opened.
+  function wallHTML() {
+    const firstAt = {};
+    for (const e of col.history || []) if (!firstAt[e.s] || e.at < firstAt[e.s]) firstAt[e.s] = e.at;
+    const tiles = SETS.map((st) => {
+      const n = (col.packs[st.code] || 0) + ((col.decks || {})[st.code] || 0);
+      return n ? `<figure class="wall-tile"><div class="wall-pack" aria-hidden="true">${packHTML(st)}<i class="wall-tear"></i><i class="wall-pin"></i></div>
+        <figcaption><b>${esc(st.short)}</b><span>${n.toLocaleString('en-US')} torn</span>${firstAt[st.code] ? `<small>First on the wall ${esc(shortDate(firstAt[st.code]))}</small>` : ''}</figcaption></figure>`
+        : `<figure class="wall-tile empty"><div class="wall-pack ghosted" aria-hidden="true"></div><figcaption><b>${esc(st.short)}</b><span>No wrapper yet</span></figcaption></figure>`;
+    }).join('');
+    const sets = SETS.filter((st) => (col.packs[st.code] || 0) + ((col.decks || {})[st.code] || 0)).length;
+    return `<div class="wall"><p class="wall-head"><b>${sets} of ${SETS.length}</b> sets on the wall · ${(col.opened + deckCount()).toLocaleString('en-US')} wrappers in all</p><div class="wall-grid">${tiles}</div>
+      <p class="src">Every set gets one wrapper pinned up, with a count of how many you have torn.</p></div>`;
+  }
+
+  // Stats: what the collection is made of.
+  function statsHTML() {
+    const COLOR_NAMES = { W: ['White', '#e8e1c8'], U: ['Blue', '#5a8ac6'], B: ['Black', '#5a5560'], R: ['Red', '#c65a4a'], G: ['Green', '#5a9a5a'], M: ['Multicolour', '#c8a64a'], A: ['Artifact', '#9a9aa6'], L: ['Land', '#8a6a4a'] };
+    const colors = {}, rar = { common: 0, uncommon: 0, rare: 0 }, artists = new Map();
+    let unique = 0, copies = 0, most = null, dear = null, value = 0;
+    for (const st of SETS) for (const c of setCache.get(st.code) || []) {
+      const n = col.cards[c.id];
+      if (!n) continue;
+      unique++; copies += n;
+      const k = colorKey(c);
+      colors[k] = (colors[k] || 0) + 1;
+      if (!isBasicLand(c)) rar[c.r] = (rar[c.r] || 0) + 1;
+      if (c.a) artists.set(c.a, (artists.get(c.a) || 0) + 1);
+      if (!isBasicLand(c) && (!most || n > most.n)) most = { c, n, st };
+      if (typeof c.p === 'number') { value += c.p * n; if (!dear || c.p > dear.c.p) dear = { c, st }; }
+    }
+    if (!unique) return '<div class="empty"><p>Stats show up once there are cards in your binders.</p><a class="primary" href="#packs">Open a pack</a></div>';
+    const bars = (obj, names) => {
+      const max = Math.max(...Object.values(obj), 1);
+      return Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="st-bar"><span>${esc(names ? names[k][0] : k)}</span><div class="mini-bar"><i style="width:${((v / max) * 100).toFixed(1)}%;${names ? `background:${names[k][1]}` : ''}"></i></div><b>${v.toLocaleString('en-US')}</b></div>`).join('');
+    };
+    const topArt = [...artists.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const h = col.history || [];
+    const avg = h.length ? h.reduce((s, e) => s + e.value, 0) / h.length : 0;
+    return `<div class="stats-room">
+      <div class="binder-stats"><span class="big">${unique.toLocaleString('en-US')} different cards</span><span><b>${copies.toLocaleString('en-US')}</b> cards in all</span><span>Worth about <b>${money(value, false)}</b> at market</span></div>
+      <div class="st-grid">
+        <section><h4>By colour</h4>${bars(colors, COLOR_NAMES)}</section>
+        <section><h4>By rarity</h4>${bars(rar)}</section>
+        <section><h4>Favourite artists</h4>${topArt.map(([a, n]) => `<div class="st-bar"><span>${esc(a)}</span><b>${n}</b></div>`).join('')}</section>
+        <section><h4>Odds and ends</h4>
+          ${dear ? `<p>Dearest card: <button type="button" class="link-btn" data-showcard="${esc(dear.c.id)}">${esc(dear.c.n)}</button> (${esc(dear.st.short)}, ${priceText(dear.c)})</p>` : ''}
+          ${most ? `<p>Most copies: <button type="button" class="link-btn" data-showcard="${esc(most.c.id)}">${esc(most.c.n)}</button> × ${most.n}</p>` : ''}
+          ${h.length ? `<p>Average opening pulls ${money(avg)} in cards</p>` : ''}
+          <p>Packs sniffed: ${(col.sniffs || 0).toLocaleString('en-US')} · Swaps with Lyle: ${col.swaps || 0} · Replays watched: ${col.replays || 0}</p>
+          <p>Showcase: ${(col.show || []).length} of ${SHOW_MAX} · Wishlist: ${(col.wish || []).length}</p></section>
+      </div></div>`;
+  }
+
+  // The hunt board: wishlist cards with their pull odds and what it might take to find one.
+  function huntHTML() {
+    const list = (col.wish || []).map((id) => [cardIndex.get(id), cardSet(id)]).filter(([c, code]) => c && code);
+    if (!list.length) return `<div class="empty"><p>Nothing on the hunt yet. Open any card and choose <b>Add to wishlist</b>, or star cards on a binder's Missing page.</p></div>`;
+    const rows = list.map(([c, code]) => {
+      const st = setByCode(code);
+      const rate = pullRate(setCache.get(code), code, c);
+      const packs = rate > 0 ? Math.max(1, Math.round(1 / rate)) : 0;
+      const cost = packs * (st.sealed ? st.sealed.usd : 0);
+      return { c, st, rate, packs, cost };
+    }).sort((a, b) => (a.packs || 1e9) - (b.packs || 1e9));
+    return `<div class="hunt">
+      <p class="hunt-head"><b>${rows.length}</b> ${rows.length === 1 ? 'card' : 'cards'} on the hunt <button type="button" class="link-btn" id="copy-wish">Copy the want list</button></p>
+      <ul class="hunt-list">${rows.map((x) => `<li><button type="button" class="hunt-card" data-showcard="${esc(x.c.id)}"><div class="card r-${x.c.r}${bk(x.c)}"><img src="${esc(imageUrl(x.c, 'normal'))}" alt="" loading="lazy"></div></button>
+        <div><b>${esc(x.c.n)}</b><span>${esc(x.st.name)} · ${esc(x.c.r)} · ${priceText(x.c) || 'no price'}</span>
+        <span>${x.rate ? `${esc(oddsText(x.rate).replace(/^a/, 'A'))}. On average that is ${x.packs.toLocaleString('en-US')} ${x.packs === 1 ? 'pack' : 'packs'}${x.cost ? `, about ${money(x.cost, false)} at today's sealed price` : ''}.` : 'Not in boosters.'}</span>
+        ${col.cards[x.c.id] ? '<em>Already in your binder</em>' : ''}</div>
+        ${x.st.sealed ? `<button type="button" class="ghost" data-open="${x.st.code}" data-kind="pack">Open a ${esc(x.st.short)} pack</button>` : ''}</li>`).join('')}</ul>
+      <p class="src">Odds come from how the set's print sheets were laid out. Luck does not read the odds.</p></div>`;
+  }
+
+  // The mailbag: letters from made-up viewers about your openings.
+  function mailbagHTML() {
+    const h = (col.history || []).filter((e) => e.best && !e.r);
+    const recent = h.slice(-30).sort((a, b) => b.best.p - a.best.p).slice(0, 5);
+    const letters = recent.map((e) => {
+      const rng = makeRng(Math.floor(e.at / 1000) % 2147483647);
+      const pick = (a) => a[Math.floor(rng() * a.length)];
+      const st = setByCode(e.s);
+      const body = pick(MAIL.about).replace(/\{(\w+)\}/g, (m, k) => ({ set: st.short, kind: KIND_WORD[e.k].replace('pack from a box', 'box pack'), name: e.best.n, price: money(e.best.p), cost: money(e.cost) }[k] ?? m));
+      return { from: pick(MAIL.from), body, sign: pick(MAIL.sign), at: e.at };
+    });
+    const rng = makeRng(dayNumber() * 3 + 1);
+    const pick = (a) => a[Math.floor(rng() * a.length)];
+    letters.push({ from: pick(MAIL.from), body: pick(MAIL.general), sign: pick(MAIL.sign), at: Date.now() });
+    return `<div class="mailbag"><p class="src">Letters to ${esc(col.title || `the ${DEFAULT_TITLE} collection`)}. Everyone who writes in is made up.</p>
+      ${letters.map((l) => `<article class="letter"><p class="lt-date">${esc(shortDate(l.at))}</p><p>Dear ${esc(col.title || 'collector')},</p><p>${esc(l.body)}</p><p class="lt-sign">${esc(l.sign)},<br><b>${esc(l.from)}</b></p></article>`).join('')}
+      ${recent.length ? '' : '<p class="src">More letters come in once you open some packs.</p>'}</div>`;
+  }
+
+  // Pull history extras: today's haul and the five best rips.
+  function haulHTML() {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const today = (col.history || []).filter((e) => e.at >= start.getTime());
+    if (!today.length) return '';
+    const spent = today.reduce((s, e) => s + e.cost, 0), value = today.reduce((s, e) => s + e.value, 0);
+    const best = today.filter((e) => e.best).sort((a, b) => b.best.p - a.best.p)[0];
+    const word = HAUL[Math.min(HAUL.length - 1, Math.floor(Math.log2(today.length + 1) / 1.6))];
+    return `<section class="haul"><h4>Today's haul</h4><p>${esc(word)} ${today.length} ${today.length === 1 ? 'opening' : 'openings'}, ${money(spent, false)} at sealed prices, ${money(value, false)} in cards.${best ? ` Best pull: <b>${esc(best.best.n)}</b> at ${money(best.best.p)}.` : ''}</p></section>`;
+  }
+  function reelHTML() {
+    const top = (col.history || []).map((e, i) => [e, i]).filter(([e]) => e.ids && e.best).sort((a, b) => b[0].best.p - a[0].best.p).slice(0, 5);
+    if (!top.length) return '';
+    return `<section class="reel"><h4>Highlight reel</h4><ol>${top.map(([e, i]) => `<li><b>${esc(e.best.n)}</b><span>${money(e.best.p)} · ${esc(setByCode(e.s).short)} ${KIND_WORD[e.k]}, ${esc(shortDate(e.at))}</span><button type="button" class="ghost" data-replay="${i}">Replay</button></li>`).join('')}</ol></section>`;
+  }
+
+  // Replay: flip through an old opening again, card by card. Changes nothing in the binder.
+  let replayToken = 0;
+  function showReplay(h) {
+    const token = ++replayToken;
+    zoomReturn = document.activeElement;
+    const st = setByCode(h.s);
+    $('#zoom-card').innerHTML = `<div class="replay"><p class="rp-head">Loading the replay…</p><button type="button" class="ghost" id="zoom-close">Close</button></div>`;
+    zoom.hidden = false;
+    loadSet(h.s).then(() => {
+      if (token !== replayToken || zoom.hidden) return;
+      const cards = (h.ids || []).map((id) => cardIndex.get(id)).filter(Boolean);
+      if (!cards.length) { $('.rp-head').textContent = 'The cards in this opening could not be found.'; return; }
+      col.replays = (col.replays || 0) + 1;
+      saveCollection(store, col);
+      checkBadges(0, true);
+      let i = 0;
+      const bestId = h.best && h.best.c;
+      $('#zoom-card').innerHTML = `<div class="replay">
+        <p class="rp-head">Replay · ${esc(st.name)} ${KIND_WORD[h.k]}, ${esc(shortDate(h.at))}</p>
+        <div class="rp-stage" id="rp-stage"></div>
+        <p class="rp-info" id="rp-info" aria-live="polite"></p>
+        <div class="row"><button type="button" class="primary" id="rp-next">Next card</button><button type="button" class="ghost" id="rp-all">Show all ${cards.length}</button><button type="button" class="ghost" id="zoom-close">Close</button></div>
+        <div class="mini-chat" id="rp-chat" aria-hidden="true"></div></div>`;
+      const chat = $('#rp-chat');
+      stream.mini(chat, L.open, 3, 2000, { set: st.short }, { caps: true });
+      const showOne = () => {
+        const c = cards[i];
+        $('#rp-stage').innerHTML = `<div class="rp-card">${cardHTML(c, 'large')}</div>`;
+        $('#rp-info').innerHTML = `<b>${esc(c.n)}</b> <span class="chip ${c.r}">${c.r}</span> ${priceText(c) ? `<span class="chip">${priceText(c)}</span>` : ''} <small>${i + 1} of ${cards.length}</small>`;
+        if (c.id === bestId) stream.mini(chat, L.rareHit, 8, 2500, { card: c.n, name: c.n, price: priceText(c) || '' }, { caps: true });
+        else if (c.r !== 'common' && Math.random() < 0.5) stream.mini(chat, L.unc, 2, 1500, { card: c.n, name: c.n });
+        $('#rp-next').textContent = i === cards.length - 1 ? 'See them all' : 'Next card';
+      };
+      const showAll = () => {
+        $('#rp-stage').innerHTML = `<div class="rp-grid">${cards.map((c) => `<div class="rp-small${c.id === bestId ? ' best' : ''}">${cardHTML(c, 'normal')}</div>`).join('')}</div>`;
+        $('#rp-info').innerHTML = h.best ? `Best card: <b>${esc(h.best.n)}</b> at ${money(h.best.p)} · ${money(h.value)} in cards from ${money(h.cost)}` : '';
+        $('#rp-next').hidden = true; $('#rp-all').hidden = true;
+      };
+      $('#rp-next').addEventListener('click', () => { if (i >= cards.length - 1) showAll(); else { i++; showOne(); } });
+      $('#rp-all').addEventListener('click', showAll);
+      showOne();
+      $('#rp-next').focus({ preventScroll: true });
+    }, () => { if (token === replayToken) $('.rp-head').textContent = 'The set could not be fetched for the replay.'; });
+  }
+
+  // Lyle's swaps: one of your spares for a card you are missing from the same set.
+  let swapOffer = null;
+  function newSwap() {
+    const options = [];
+    for (const st of SETS) {
+      const cards = setCache.get(st.code);
+      if (!cards) continue;
+      const spares = cards.filter((c) => (col.cards[c.id] || 0) > 1 && !isBasicLand(c) && !(col.prot || {})[c.id] && !shown(c.id));
+      const missing = cards.filter((c) => !col.cards[c.id] && !isBasicLand(c));
+      if (spares.length && missing.length) options.push({ st, spares, missing });
+    }
+    if (!options.length) { swapOffer = { none: pickOf(SWAP.none) }; return; }
+    const o = pickOf(options);
+    const have = pickOf(o.spares);
+    // Lyle wants a fair swap: a missing card that is close in price to the spare
+    const near = o.missing.slice().sort((a, b) => Math.abs((a.p || 0) - (have.p || 0)) - Math.abs((b.p || 0) - (have.p || 0))).slice(0, 4);
+    const want = pickOf(near);
+    swapOffer = { code: o.st.code, have: have.id, want: want.id, say: pickOf(SWAP.ask).replace(/\{have\}/g, have.n).replace(/\{want\}/g, want.n) };
+  }
+  function swapHTML() {
+    if (!swapOffer) return `<div class="row ly-btns ly-swap"><button type="button" class="ghost" id="ly-swap">Ask Lyle about a swap</button></div>`;
+    const cards = setCache.get(swapOffer.code) || [];
+    const have = cards.find((c) => c.id === swapOffer.have), want = cards.find((c) => c.id === swapOffer.want);
+    const ok = have && want && (col.cards[have.id] || 0) > 1 && !col.cards[want.id];
+    return `<div class="ly-swapbox"><p class="ly-bubble">${esc(swapOffer.done || swapOffer.none || swapOffer.say)}</p>
+      ${ok && !swapOffer.done ? `<div class="ly-pair"><span>${cardHTML(have, 'normal')}<small>Your spare ${esc(have.n)}</small></span><b aria-hidden="true">⇄</b><span>${cardHTML(want, 'normal')}<small>Lyle's ${esc(want.n)}</small></span></div>
+      <div class="row ly-btns"><button type="button" class="ghost" id="ly-swap-yes">Swap</button><button type="button" class="ghost" id="ly-swap-no">No thanks</button></div>`
+      : `<div class="row ly-btns"><button type="button" class="ghost" id="ly-swap">Ask about another swap</button></div>`}</div>`;
+  }
+  function bindSwap() {
+    const ask = $('#ly-swap'), yes = $('#ly-swap-yes'), no = $('#ly-swap-no');
+    if (ask) ask.addEventListener('click', () => { loadOwnedSets(() => {}); newSwap(); renderShop(); });
+    if (no) no.addEventListener('click', () => { swapOffer.done = pickOf(SWAP.no); renderShop(); });
+    if (yes) yes.addEventListener('click', () => {
+      const cards = setCache.get(swapOffer.code) || [];
+      const have = cards.find((c) => c.id === swapOffer.have), want = cards.find((c) => c.id === swapOffer.want);
+      if (!have || !want || (col.cards[have.id] || 0) < 2 || col.cards[want.id]) return;
+      col.cards[have.id]--;
+      col.cards[want.id] = 1;
+      markFirst(col, [want.id]);
+      col.swaps = (col.swaps || 0) + 1;
+      saveCollection(store, col);
+      swapOffer.done = pickOf(SWAP.yes).replace(/\{have\}/g, have.n);
+      toast(`${want.n} is in your ${setByCode(swapOffer.code).short} binder now.`);
+      checkBadges(0, true);
+      checkMilestones(setByCode(swapOffer.code));
+      renderShop();
+    });
+  }
+
+  // The forum's other boards.
+  function forumIndexHTML() {
+    return `<div class="forum-list fm-index"><p class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Forum index</span></p><ul>
+      <li><button type="button" data-board="pulls"${!roomView.board || roomView.board === 'pulls' ? ' aria-current="true"' : ''}><b>Pulls and Trades</b><span>What came out of your packs, and what everyone thinks of it.</span></button></li>
+      ${BOARDS.map((b) => `<li><button type="button" data-board="${b.id}"${roomView.board === b.id ? ' aria-current="true"' : ''}><b>${esc(b.name)}</b><span>${esc(b.desc)} · ${b.threads.length} threads</span></button></li>`).join('')}</ul></div>`;
+  }
+  function boardHTML(id) {
+    const b = BOARDS.find((x) => x.id === id);
+    if (!b) { roomView.board = 'pulls'; return forumListHTML(); }
+    return `${forumIndexHTML()}<div class="forum-list"><p class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>${esc(b.name)}</span></p><ul>${b.threads.map((t, i) => {
+      const r = makeRng(id.length * 101 + i * 7 + 3);
+      return `<li><button type="button" data-bthread="${b.id}|${i}"><b>${esc(t.t)}</b><span>${t.posts.length - 1} replies · ${(60 + Math.floor(r() * 3000)).toLocaleString('en-US')} views</span></button></li>`;
+    }).join('')}</ul></div>`;
+  }
+  function showBoardThread(id, i) {
+    const b = BOARDS.find((x) => x.id === id);
+    const t = b && b.threads[i];
+    if (!t) return;
+    const rng = makeRng(id.length * 31 + i * 17 + 5);
+    const users = FORUM_USERS.slice().sort(() => rng() - 0.5);
+    const at = new Date(1997, Math.floor(rng() * 12), 1 + Math.floor(rng() * 27), 20).getTime();
+    zoomReturn = document.activeElement;
+    $('#zoom-card').innerHTML = `<div class="forum">
+      <div class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Est. 1995 · Best viewed at 800 x 600</span></div>
+      <p class="fm-crumbs">Forum index › ${esc(b.name)} › <b>${esc(t.t)}</b></p>
+      <table class="fm-table"><tbody>${t.posts.map((p, k) => { const u = /^Moderator/.test(p) ? FORUM_USERS.find((x) => x.n === 'ModeratorMo') || users[0] : users[k % users.length]; return `<tr class="${u.n === 'ModeratorMo' ? 'fm-mod' : ''}">
+        <td class="fm-user"><b>${esc(u.n)}</b><small>${u.n === 'ModeratorMo' ? 'Moderator' : u.p > 5000 ? 'Elder Dragon' : u.p > 1000 ? 'Regular' : 'Newbie'}</small><small>Joined: ${esc(u.j)}</small><small>Posts: ${u.p.toLocaleString('en-US')}</small></td>
+        <td class="fm-post"><p class="fm-meta">Posted: ${esc(forumDate(at, k))}${k ? ` · Re: ${esc(t.t)}` : ''}</p><p>${esc(p.replace(/^Moderator( note)?: /, ''))}</p><p class="fm-sig">${esc(u.sig)}</p></td></tr>`; }).join('')}</tbody></table>
+      <p class="fm-foot">All times are made up · Everyone here is made up too</p>
+      <button type="button" class="ghost" id="zoom-close">Close</button></div>`;
+    zoom.hidden = false;
+    $('#zoom-close').focus({ preventScroll: true });
+  }
+
+  // Hearsay: tap a post to read the replies under it.
+  if (feedList) feedList.addEventListener('click', (e) => {
+    const li = e.target.closest('.fd-post');
+    if (!li || e.target.closest('a, button')) return;
+    const open = li.querySelector('.fd-replies');
+    if (open) { open.remove(); li.classList.remove('fd-open'); return; }
+    const rng = makeRng(Number(li.dataset.t) % 2147483647 || 7);
+    const n = 2 + Math.floor(rng() * 3);
+    const used = new Set();
+    const rows = [];
+    for (let k = 0; k < n; k++) {
+      let t = HEARSAY_REPLIES[Math.floor(rng() * HEARSAY_REPLIES.length)];
+      for (let j = 0; j < 5 && used.has(t); j++) t = HEARSAY_REPLIES[Math.floor(rng() * HEARSAY_REPLIES.length)];
+      used.add(t);
+      const who = FEED_PEOPLE[Math.floor(rng() * FEED_PEOPLE.length)];
+      rows.push(`<li><b>${esc(who.n)}</b> <span>${esc(t)}</span></li>`);
+    }
+    li.querySelector('.fd-body').insertAdjacentHTML('beforeend', `<ul class="fd-replies">${rows.join('')}</ul>`);
+    li.classList.add('fd-open');
+  });
+
+  // The attic pack on the Packs page: free, once a day.
+  function renderAttic() {
+    const box = $('#attic');
+    if (!box) return;
+    if (prefs.shelf !== 'packs') { box.hidden = true; return; }
+    box.hidden = false;
+    const st = atticSet();
+    if (!atticReady(col)) { box.innerHTML = `<p class="attic-done">You opened today's attic pack. Someone will find another one tomorrow.</p>`; return; }
+    const rng = makeRng(dayNumber() * 3 + 7);
+    const find = ATTIC.finds[Math.floor(rng() * ATTIC.finds.length)], who = ATTIC.who[Math.floor(rng() * ATTIC.who.length)];
+    box.innerHTML = `<div class="attic-card"><span class="attic-icon" aria-hidden="true">⌂</span><p><b>Found in the attic:</b> ${esc(who)} found a sealed ${esc(st.name)} pack ${esc(find)} and gave it to you. It is free. One a day.</p>
+      <button type="button" class="primary" id="attic-open" data-find="${esc(`${who} found it ${find}`)}">Open the attic pack</button></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#attic-open');
+    if (!b || !atticReady(col)) return;
+    atticNext = true;
+    openStage(atticSet().code, 'pack');
+    if (run && run.attic) { run.atticFind = b.dataset.find; const l = $('.attic-label'); if (l) l.textContent = `Free from the attic: ${b.dataset.find}`; }
+    renderAttic();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'title-in') saveTitle(); });
 
   // ---------- routing and keys ----------
   const VIEWS = ['packs', 'binder', 'slabs', 'room', 'shop', 'badges'];
@@ -2943,6 +3416,9 @@ L.wish = WISH;
       misprints: col.mp || 0, cracked: col.cracked || 0, upgrades: col.upgrades || 0, express: col.slabs.filter((x) => x.t === 'express').length,
       fakes: (col.shady || []).filter((x) => x.o === 'fake').length, proxies: (col.shady || []).filter((x) => x.o === 'proxy').length,
       realShady: (col.shady || []).filter((x) => x.o === 'real').length, history: (col.history || []).length,
+      show: (col.show || []).length, attic: col.attic ? 1 : 0, sniffs: col.sniffs || 0, swaps: col.swaps || 0, replays: col.replays || 0,
+      half: Object.values(col.miles || {}).filter((m) => m >= 50).length,
+      wallSets: SETS.filter((st) => (col.packs[st.code] || 0) + ((col.decks || {})[st.code] || 0) > 0).length, named: col.title ? 1 : 0,
     };
   }
   function checkBadges(best = 0, quiet = false) {
@@ -3026,7 +3502,7 @@ L.wish = WISH;
   })();
 
   // Expose a tiny hook for automated tests.
-  window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
+  window.__packRitual = { get collection() { return col; }, setCache, attic: () => { atticNext = true; }, renderRoom, roomView, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
     shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col) };
 }

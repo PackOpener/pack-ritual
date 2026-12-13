@@ -5,19 +5,19 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=62', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=63', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=62', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=63', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=62', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=63', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=62', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=63', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
   // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
@@ -515,7 +515,7 @@ export function buildBox(cards, setCode, rng = Math.random) {
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0, first: {}, show: [], covers: {}, attic: 0, miles: {}, sniffs: 0, swaps: 0, replays: 0, title: '', visits: 0 };
 }
 
 export function sanitizeCollection(raw) {
@@ -615,7 +615,69 @@ export function sanitizeCollection(raw) {
   }
   col.vaultAt = Number(raw.vaultAt) || 0;
   col.trades = Math.floor(num(raw.trades));
+  // Round 18: first pulls, the showcase, binder covers, attic packs, set milestones and the rest
+  if (raw.first && typeof raw.first === 'object') {
+    for (const [id, t] of Object.entries(raw.first)) { const n = Math.floor(Number(t)); if (uuid(id) && n > 0) col.first[id] = n; }
+  }
+  if (Array.isArray(raw.show)) for (const id of raw.show) if (uuid(id) && !col.show.includes(id) && col.show.length < SHOW_MAX) col.show.push(String(id));
+  if (raw.covers && typeof raw.covers === 'object') {
+    for (const st of SETS) if (COVERS[raw.covers[st.code]]) col.covers[st.code] = raw.covers[st.code];
+  }
+  col.attic = Math.floor(num(raw.attic));
+  if (raw.miles && typeof raw.miles === 'object') {
+    for (const st of SETS) { const m = Math.floor(Number(raw.miles[st.code])); if (MILESTONES.includes(m)) col.miles[st.code] = m; }
+  }
+  for (const k of ['sniffs', 'swaps', 'replays', 'visits']) col[k] = Math.floor(num(raw[k]));
+  if (typeof raw.title === 'string') col.title = raw.title.replace(/[\u0000-\u001f]/g, '').trim().slice(0, TITLE_MAX);
   return col;
+}
+
+// ---- Round 18 helpers -------------------------------------------------------
+export const SHOW_MAX = 9;
+export const TITLE_MAX = 40;
+export const MILESTONES = [10, 25, 50, 75, 100];
+// Binder cover colours: a name and the CSS colour.
+export const COVERS = { black: ['Black', '#1d1f24'], oxblood: ['Oxblood', '#5a1f22'], navy: ['Navy', '#1f2c4a'], forest: ['Forest', '#203a2a'], tan: ['Tan', '#a8885a'], purple: ['Purple', '#3d2752'], teal: ['Teal', '#1f4a4a'], cream: ['Cream', '#e6dcc4'] };
+// Writes down when each card in `ids` first came into the collection. Cards already noted keep their date.
+export function markFirst(col, ids, now = Date.now()) {
+  col.first = col.first || {};
+  const at = Math.floor(now / 1000);
+  for (const id of ids) if (id && !col.first[id]) col.first[id] = at;
+}
+// Puts a card in the showcase frame or takes it out. Returns true when it is in, false when out,
+// and null when the frame is full.
+export function toggleShow(col, id) {
+  col.show = col.show || [];
+  const i = col.show.indexOf(id);
+  if (i >= 0) { col.show.splice(i, 1); return false; }
+  if (col.show.length >= SHOW_MAX) return null;
+  col.show.push(id);
+  return true;
+}
+// A set's completion milestones newly passed. `pct` is 0 to 100.
+export function newMilestones(col, code, pct) {
+  col.miles = col.miles || {};
+  const had = col.miles[code] || 0;
+  const hit = MILESTONES.filter((m) => m > had && pct >= m);
+  if (hit.length) col.miles[code] = hit[hit.length - 1];
+  return hit;
+}
+// The local calendar day as a number, for once-a-day things.
+export const dayNumber = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+// True when today's free attic pack has not been opened yet.
+export const atticReady = (col, now = Date.now()) => (col.attic || 0) !== dayNumber(now);
+// The set for today's attic pack: the same all day.
+export function atticSet(now = Date.now()) {
+  const r = makeRng(dayNumber(now) * 13 + 5);
+  return SETS[Math.floor(r() * SETS.length)];
+}
+// Drops the card lists from older history lines so the save stays small: the newest
+// REPLAY_KEEP lines and the five best openings keep theirs.
+export const REPLAY_KEEP = 40;
+export function trimReplays(col) {
+  const h = col.history || [];
+  const best = h.map((e, i) => [e, i]).filter(([e]) => e.ids && e.best).sort((a, b) => b[0].best.p - a[0].best.p).slice(0, 5).map(([, i]) => i);
+  for (let i = 0; i < h.length - REPLAY_KEEP; i++) if (h[i].ids && !best.includes(i)) delete h[i].ids;
 }
 
 export function loadCollection(storage) {
@@ -1149,6 +1211,7 @@ export function addHistory(col, entry) {
   if (!col.history) col.history = [];
   col.history.push(entry);
   if (col.history.length > HISTORY_MAX) col.history.splice(0, col.history.length - HISTORY_MAX);
+  trimReplays(col);
   return entry;
 }
 // Totals for the history page: spent and pulled, the best card, the luckiest and worst opens.
@@ -1176,6 +1239,7 @@ function cleanHistory(raw, num) {
     if (e.e && misprintKind(e.e)) x.e = e.e;
     const n = Math.floor(Number(e.n));
     if (n > 1 && n <= 100) x.n = n;
+    if (Array.isArray(e.ids) && e.ids.length && e.ids.length <= 80 && e.ids.every((id) => /^[0-9a-f-]{36}$/i.test(String(id)))) x.ids = e.ids.map(String);
     out.push(x);
   }
   return out;
@@ -1221,6 +1285,15 @@ export const BADGES = [
   { id: 'proxy', name: 'Printed at home', desc: 'Buy a card from a stranger that turns out to be a proxy.', test: (s) => s.proxies >= 1 },
   { id: 'real-deal', name: 'It was real?!', desc: 'Buy a cheap card from a stranger that turns out real.', test: (s) => s.realShady >= 1 },
   { id: 'history-100', name: 'Keeping records', desc: 'Have 100 openings in your pull history.', test: (s) => s.history >= 100 },
+  { id: 'showcase', name: 'Proud of these', desc: 'Fill all nine spots in the showcase frame.', test: (s) => s.show >= SHOW_MAX },
+  { id: 'attic', name: 'Found in the attic', desc: 'Open a free attic pack.', test: (s) => s.attic >= 1 },
+  { id: 'sniff', name: 'Smells like 1994', desc: 'Sniff a pack before you open it.', test: (s) => s.sniffs >= 1 },
+  { id: 'sniff-25', name: 'Professional sniffer', desc: 'Sniff 25 packs.', test: (s) => s.sniffs >= 25 },
+  { id: 'swap', name: 'Fair trade', desc: 'Swap a spare card with Lyle for one you were missing.', test: (s) => s.swaps >= 1 },
+  { id: 'replay', name: 'Instant replay', desc: 'Watch one of your openings again.', test: (s) => s.replays >= 1 },
+  { id: 'half-set', name: 'Halfway there', desc: 'Collect half of any set.', test: (s) => s.half >= 1 },
+  { id: 'wall-5', name: 'Wrapper wall', desc: 'Pin wrappers from five different sets on the wall.', test: (s) => s.wallSets >= 5 },
+  { id: 'named', name: 'It needed a name', desc: 'Give your collection a name.', test: (s) => s.named >= 1 },
   { id: 'homelands', name: 'Finally, Homelands', desc: 'Open a Homelands pack. Someone in chat is very happy.', test: (s) => s.hml >= 1 },
 ];
 // A badge's name or description with its amounts, written {$1000}, in the chosen currency.
