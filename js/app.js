@@ -13,10 +13,10 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet,
-} from './core.js?v=63';
-import { createStream } from './stream.js?v=63';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=63';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=63';
+} from './core.js?v=64';
+import { createStream } from './stream.js?v=64';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=64';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=64';
 L.wish = WISH;
 
 {
@@ -96,6 +96,7 @@ L.wish = WISH;
       for (const c of sorted) { cardIndex.set(c.id, c); cardSetOf.set(c.id, code); }
       if ((setByCode(code) || {}).black) for (const c of sorted) blackIds.add(c.id);
       setCache.set(code, sorted);
+      setTimeout(pinCotd, 0);
       return sorted;
     };
     const p = (async () => {
@@ -358,7 +359,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=63` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=64` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -2077,9 +2078,15 @@ L.wish = WISH;
     if (MARKET.on) posts.push({ who: FEED_PRICES, html: `Today's set moves${feedSetsHTML(day)}`, t: now - 24 * 60000, kind: 'prices' });
     for (let i = 0; i < 12; i++) posts.push(feedRandomPost(rng, now - (35 + i * (8 + Math.floor(rng() * 14))) * 60000));
     posts.sort((x, y) => y.t - x.t);
-    const cotd = cardOfTheDay();
-    if (cotd) posts.unshift({ who: FEED_NEWS[0], html: `<b class="fd-flag">Pinned</b> ${esc(cotd.text)}`, t: now - 3 * 3600000, kind: 'pin' });
     feedList.innerHTML = posts.map((o) => feedPostHTML(o, rng)).join('');
+    pinCotd();
+  }
+  // The card of the day stays pinned at the top of Hearsay once a set has loaded.
+  function pinCotd() {
+    if (!feedList || feedList.querySelector('.fd-pin')) return;
+    const cotd = cardOfTheDay();
+    if (!cotd) return;
+    feedList.insertAdjacentHTML('afterbegin', feedPostHTML({ who: FEED_NEWS[0], html: `<b class="fd-flag">Pinned</b> ${esc(cotd.text)}`, t: Date.now() - 3 * 3600000, kind: 'pin' }));
   }
   function feedRefreshTimes() {
     feedList.querySelectorAll('.fd-post').forEach((li) => { const tm = li.querySelector('time'); if (tm) tm.textContent = feedAgo(Number(li.dataset.t)); });
@@ -2097,8 +2104,10 @@ L.wish = WISH;
   // Adds one new post at the top. A gentle slide, never a flash.
   function feedPush(o = feedRandomPost()) {
     if (!feedList) return;
-    feedList.insertAdjacentHTML('afterbegin', feedPostHTML(o));
-    const li = feedList.firstElementChild;
+    const pin = feedList.firstElementChild && feedList.firstElementChild.classList.contains('fd-pin') ? feedList.firstElementChild : null;
+    if (pin) pin.insertAdjacentHTML('afterend', feedPostHTML(o));
+    else feedList.insertAdjacentHTML('afterbegin', feedPostHTML(o));
+    const li = pin ? pin.nextElementSibling : feedList.firstElementChild;
     li.classList.add('fd-new');
     setTimeout(() => li.classList.remove('fd-new'), 2500);
     while (feedList.children.length > 40) feedList.lastElementChild.remove();
