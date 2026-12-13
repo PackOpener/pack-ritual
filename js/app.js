@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=56';
-import { createStream } from './stream.js?v=56';
-import { L, TICKER, GUIDE } from './chatlines.js?v=56';
+} from './core.js?v=57';
+import { createStream } from './stream.js?v=57';
+import { L, TICKER, GUIDE } from './chatlines.js?v=57';
 
 {
   // ---------- small helpers ----------
@@ -351,7 +351,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=56';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=56` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=57` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -564,10 +564,28 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=56';
     // the chat poll voted to open another: press the button that does it
     onMore: () => { const b = $('#again') || $('#box-next'); if (b) b.click(); },
     memory: () => memory(),
+    // chat for grading, mail day and sellers goes to the side panel of the zoom view
+    miniTarget: (b) => {
+      if (b.closest && b.closest('#zoom')) { $('#zoom').classList.add('chatting'); return $('#zoom-chat'); }
+      if (!stage.hidden && stage.querySelector('.st-log')) return stage.querySelector('.st-log');
+      return b;
+    },
+    onChange: () => syncStreamControls(),
   });
   const streamToggle = $('#stream-toggle');
-  streamToggle.checked = stream.on;
+  const zoomStreamToggle = $('#zoom-stream-toggle');
+  function syncStreamControls() {
+    streamToggle.checked = stream.on;
+    zoomStreamToggle.checked = stream.on;
+    document.querySelectorAll('.zoom-stream .st-size button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === stream.size)));
+    if (!stream.on) { $('#zoom').classList.remove('chatting'); $('#zoom-chat').innerHTML = ''; }
+  }
+  syncStreamControls();
   streamToggle.addEventListener('change', () => stream.setOn(streamToggle.checked));
+  zoomStreamToggle.addEventListener('change', () => stream.setOn(zoomStreamToggle.checked));
+  document.querySelectorAll('.zoom-stream .st-size button').forEach((b) => b.addEventListener('click', () => stream.setSize(b.dataset.size)));
+  // the stream switch shows in the zoom view for slabs, grading, mail and sellers
+  new MutationObserver(() => { $('#zoom').classList.toggle('chatty', !!$('#zoom-card .mini-chat, #zoom-card .slab, #zoom-card #zoom-vhg, #zoom-card .mail')); }).observe($('#zoom-card'), { childList: true });
 
   valueToggle.addEventListener('change', () => {
     prefs.packValue = valueToggle.checked;
@@ -1430,6 +1448,8 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=56';
     gradeToken++;
     zoom.hidden = true;
     $('#zoom-card').innerHTML = '';
+    zoom.classList.remove('chatting');
+    $('#zoom-chat').innerHTML = '';
     if (zoomReturn && zoomReturn.focus) zoomReturn.focus({ preventScroll: true });
   }
   zoom.addEventListener('click', (e) => {

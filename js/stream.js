@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=56';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=57';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -41,7 +41,7 @@ const BIG = (cost) => Math.max(100, Math.min(cost * 0.15, 300));
 const GOOD = (cost) => Math.max(15, Math.min(cost * 0.03, 60));
 const BAD = (cost) => Math.max(3, Math.min(cost * 0.01, 150));
 
-export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore, memory = () => null }) {
+export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore, memory = () => null, miniTarget = (b) => b, onChange = () => {} }) {
   const saved = (() => { try { return JSON.parse(store.getItem(KEY)) || {}; } catch { return {}; } })();
   const st = {
     on: saved.on === true,
@@ -567,6 +567,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     hud();
     idle();
     if (current) homieLoop();
+    onChange();
   }));
 
   function apply() {
@@ -581,7 +582,10 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       st.on = !!on; save();
       if (st.on) { log.innerHTML = ''; line('Stream started', { cls: 'sys' }); burst(L.hello, 5, 2500); }
       apply();
+      onChange();
     },
+    get size() { return st.size; },
+    setSize(k) { const b = panel.querySelector(`.st-size button[data-size="${k}"]`); if (b) b.click(); },
     // the stage was shown, or hidden
     visible() { if (st.on) apply(); },
     close() { endPoll(); clearTimeout(idleTimer); clearTimeout(homieTimer); clearTimeout(moodTimer); mood = 1; fx.innerHTML = ''; current = null; },
@@ -731,11 +735,13 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     // a delivery box arrived; customs may want a fee
     mail() { if (st.on && !stage.hidden) burst(L.mail, 5, 2500, {}, { caps: true }); },
     customs(fee) { if (st.on && !stage.hidden) { burst(L.customs, 6, 2500, { fee: money(fee) }, { caps: true }); play('boo'); } },
-    // a small chat that lives inside a box on screen (grading, cracking, the seller's message):
-    // it runs whether or not the stream is on
-    mini(box, pool, n, ms, vars = {}, opts = {}) {
-      if (!box || !pool || !pool.length) return;
-      const count = Math.max(1, Math.round(n * rnd(0.8, 1.3)));
+    // chat for a moment outside the pack stage (grading, cracking, mail day, the seller's message).
+    // It follows the stream switch and size, and app.js decides where it shows (the side panel).
+    mini(box0, pool, n, ms, vars = {}, opts = {}) {
+      if (!st.on || !box0 || !pool || !pool.length) return;
+      const box = miniTarget(box0);
+      if (!box) return;
+      const count = Math.max(1, Math.round(n * Math.sqrt(S().vol / 10) * rnd(0.8, 1.3)));
       for (let i = 0; i < count; i++) {
         setTimeout(() => {
           if (!box.isConnected) return;
@@ -750,7 +756,8 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
           el.className = 'mc-msg';
           el.innerHTML = `<b style="color:${COLORS[hash(user) % COLORS.length]}">${esc(user)}</b> <span>${rich(text)}</span>`;
           box.appendChild(el);
-          while (box.children.length > 40) box.firstChild.remove();
+          const cap = box === log ? 140 : 40;
+          while (box.children.length > cap) box.firstChild.remove();
           box.scrollTop = box.scrollHeight;
         }, i === 0 ? rnd(0, 300) : rnd(0, ms));
       }

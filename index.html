@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=56">
+  <link rel="stylesheet" href="styles.css?v=57">
 </head>
 <body>
   <header class="top">
@@ -129,6 +129,14 @@
 
   <!-- Card zoom -->
   <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Card details">
+    <div class="zoom-tools">
+      <label class="switch stage-switch"><input type="checkbox" id="zoom-stream-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Streamer mode</span><span class="lbl-s">Stream</span></label>
+    </div>
+    <aside class="zoom-stream" aria-label="Pretend live chat">
+      <div class="zs-head"><span class="st-live">Live</span><span class="zs-title">Chat</span>
+        <span class="st-size" role="group" aria-label="Stream size"><button type="button" data-size="small" aria-label="Small"><span class="lg">Small</span><span class="sm">S</span></button><button type="button" data-size="medium" aria-label="Medium"><span class="lg">Medium</span><span class="sm">M</span></button><button type="button" data-size="large" aria-label="Large"><span class="lg">Large</span><span class="sm">L</span></button><button type="button" data-size="chaos" aria-label="Chaos"><span class="lg">Chaos</span><span class="sm">Chaos</span></button></span></div>
+      <div class="zs-log" id="zoom-chat" aria-hidden="true"></div>
+    </aside>
     <div class="zoom-card" id="zoom-card"></div>
   </div>
 
@@ -156,6 +164,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=56"></script>
+  <script type="module" src="js/app.js?v=57"></script>
 </body>
 </html>
