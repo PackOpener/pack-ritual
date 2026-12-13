@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=55';
-import { createStream } from './stream.js?v=55';
-import { L, TICKER, GUIDE } from './chatlines.js?v=55';
+} from './core.js?v=56';
+import { createStream } from './stream.js?v=56';
+import { L, TICKER, GUIDE } from './chatlines.js?v=56';
 
 {
   // ---------- small helpers ----------
@@ -351,7 +351,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=55';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=55` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=56` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -1217,7 +1217,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=55';
       <b>${TIERS[t].name}</b><span>${money(tierFee(card, t), false)}</span><small>${esc(TIERS[t].note)}</small></button>`).join('');
   }
   function gradeCard(card, set, tier = 'regular', cracked = 0) {
-    const slab = sendToVHG(col, card, set.code, Math.random, Date.now(), tier);
+    const slab = sendToVHG(col, card, set.code, Math.random, Date.now(), tier, cracked);
     if (!slab) { toast('That card is no longer in your binder.'); return; }
     if (cracked) {
       slab.was = cracked;
@@ -1396,7 +1396,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=55';
         <div class="vhg-offer crack-offer">
           <p class="vhg-h">Crack it and resubmit</p>
           <div class="tiers">${tierButtons(card, 'zoom-crack')}</div>
-          <p class="src">The slab is broken open and the card goes back to VHG for a new grade. It can go up, down or stay the same.</p>
+          <p class="src">The slab is broken open and the card goes back to VHG for a new grade. It comes back one grade up, the same, or one grade down.</p>
         </div>
         <div class="row left">
           ${pays > 0 ? `<button type="button" class="ghost" id="zoom-sell-slab">Sell to the shop for ${money(pays)}</button>` : ''}
