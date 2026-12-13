@@ -13,10 +13,10 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet,
-} from './core.js?v=64';
-import { createStream } from './stream.js?v=64';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=64';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=64';
+} from './core.js?v=65';
+import { createStream } from './stream.js?v=65';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=65';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=65';
 L.wish = WISH;
 
 {
@@ -359,7 +359,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=64` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=65` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -2086,7 +2086,7 @@ L.wish = WISH;
     if (!feedList || feedList.querySelector('.fd-pin')) return;
     const cotd = cardOfTheDay();
     if (!cotd) return;
-    feedList.insertAdjacentHTML('afterbegin', feedPostHTML({ who: FEED_NEWS[0], html: `<b class="fd-flag">Pinned</b> ${esc(cotd.text)}`, t: Date.now() - 3 * 3600000, kind: 'pin' }));
+    feedList.insertAdjacentHTML('afterbegin', feedPostHTML({ who: FEED_NEWS[0], html: `<b class="fd-flag">Card of the day</b> ${esc(cotd.text.replace(/^Card of the day(: | is )/, ''))}`, t: Date.now() - 3 * 3600000, kind: 'pin' }));
   }
   function feedRefreshTimes() {
     feedList.querySelectorAll('.fd-post').forEach((li) => { const tm = li.querySelector('time'); if (tm) tm.textContent = feedAgo(Number(li.dataset.t)); });
@@ -2475,7 +2475,7 @@ L.wish = WISH;
         <span class="hl-when">${esc(shortDate(e.at))}</span>
         <span class="hl-what">${esc(setByCode(e.s).short)} ${KIND_WORD[e.k]}${e.n ? ` (${e.n} packs)` : ''}${e.r ? ' · <em>resealed</em>' : ''}${e.e ? ' · <em>misprint</em>' : ''}</span>
         <span class="hl-best">${e.best ? `${esc(e.best.n)} <small>${money(e.best.p)}</small>` : '—'}</span>
-        <span class="hl-val">${money(e.value)} <small>from ${money(e.cost)}</small></span>${e.ids ? `<button type="button" class="link-btn hl-replay" data-replay="${i}">Replay</button>` : ''}</li>`).join('')}</ol>
+        <span class="hl-val">${money(e.value)} <small>${e.cost > 0 ? `from ${money(e.cost)}` : 'free from the attic'}</small></span>${e.ids ? `<button type="button" class="link-btn hl-replay" data-replay="${i}">Replay</button>` : ''}</li>`).join('')}</ol>
     </div>`;
   }
   function guideHTML() {
@@ -2733,7 +2733,8 @@ L.wish = WISH;
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
     const v = forumVars(h);
     const users = FORUM_USERS.slice().sort(() => rng() - 0.5);
-    const posts = [{ u: users[0], t: fillIn(pick(FORUM.op), v) }];
+    const free = !(h.cost > 0);
+    const posts = [{ u: users[0], t: free ? fillIn('A cousin found a sealed {set} pack in the attic and gave it away for free. It got opened. Best card was {name}. Free is the best price.', v) : fillIn(pick(FORUM.op), v) }];
     const n = 5 + Math.floor(rng() * 5);
     const used = new Set();
     for (let i = 1; i < n; i++) {
@@ -2743,7 +2744,8 @@ L.wish = WISH;
       posts.push({ u: users[1 + ((i - 1) % (users.length - 1))], t: fillIn(t, v), q: i > 2 && rng() < 0.3 ? posts[Math.floor(rng() * posts.length)] : null });
     }
     if (rng() < 0.5) posts.push({ u: FORUM_USERS.find((x) => x.n === 'ModeratorMo'), t: fillIn(pick(FORUM.mod), v), mod: true });
-    return { title: fillIn(pick(FORUM.title), v), posts, views: 40 + Math.floor(rng() * 4000) };
+    const title = fillIn(pick(FORUM.title), v);
+    return { title: free ? fillIn('Attic find: a sealed {set} pack, opened for free', v) : title, posts, views: 40 + Math.floor(rng() * 4000) };
   }
   function forumDate(at, i) {
     const d = new Date(at || Date.now());
@@ -2940,7 +2942,7 @@ L.wish = WISH;
     if (!unique) return '<div class="empty"><p>Stats show up once there are cards in your binders.</p><a class="primary" href="#packs">Open a pack</a></div>';
     const bars = (obj, names) => {
       const max = Math.max(...Object.values(obj), 1);
-      return Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="st-bar"><span>${esc(names ? names[k][0] : k)}</span><div class="mini-bar"><i style="width:${((v / max) * 100).toFixed(1)}%;${names ? `background:${names[k][1]}` : ''}"></i></div><b>${v.toLocaleString('en-US')}</b></div>`).join('');
+      return Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="sx-row"><span>${esc(names ? names[k][0] : k)}</span><div class="mini-bar"><i style="width:${((v / max) * 100).toFixed(1)}%;${names ? `background:${names[k][1]}` : ''}"></i></div><b>${v.toLocaleString('en-US')}</b></div>`).join('');
     };
     const topArt = [...artists.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
     const h = col.history || [];
@@ -2950,7 +2952,7 @@ L.wish = WISH;
       <div class="st-grid">
         <section><h4>By colour</h4>${bars(colors, COLOR_NAMES)}</section>
         <section><h4>By rarity</h4>${bars(rar)}</section>
-        <section><h4>Favourite artists</h4>${topArt.map(([a, n]) => `<div class="st-bar"><span>${esc(a)}</span><b>${n}</b></div>`).join('')}</section>
+        <section><h4>Favourite artists</h4>${topArt.map(([a, n]) => `<div class="sx-row"><span>${esc(a)}</span><b>${n}</b></div>`).join('')}</section>
         <section><h4>Odds and ends</h4>
           ${dear ? `<p>Dearest card: <button type="button" class="link-btn" data-showcard="${esc(dear.c.id)}">${esc(dear.c.n)}</button> (${esc(dear.st.short)}, ${priceText(dear.c)})</p>` : ''}
           ${most ? `<p>Most copies: <button type="button" class="link-btn" data-showcard="${esc(most.c.id)}">${esc(most.c.n)}</button> × ${most.n}</p>` : ''}
@@ -3040,19 +3042,23 @@ L.wish = WISH;
         <div class="row"><button type="button" class="primary" id="rp-next">Next card</button><button type="button" class="ghost" id="rp-all">Show all ${cards.length}</button><button type="button" class="ghost" id="zoom-close">Close</button></div>
         <div class="mini-chat" id="rp-chat" aria-hidden="true"></div></div>`;
       const chat = $('#rp-chat');
-      stream.mini(chat, L.open, 3, 2000, { set: st.short }, { caps: true });
+      stream.mini(chat, L.open, 6, 1400, { set: st.short }, { caps: true });
+      let bestSeen = false;
+      const cheerBest = (c) => { if (bestSeen) return; bestSeen = true; stream.mini(chat, L.rareHit, 10, 2500, { card: c.n, name: c.n, price: priceText(c) || '' }, { caps: true }); };
       const showOne = () => {
         const c = cards[i];
         $('#rp-stage').innerHTML = `<div class="rp-card">${cardHTML(c, 'large')}</div>`;
         $('#rp-info').innerHTML = `<b>${esc(c.n)}</b> <span class="chip ${c.r}">${c.r}</span> ${priceText(c) ? `<span class="chip">${priceText(c)}</span>` : ''} <small>${i + 1} of ${cards.length}</small>`;
-        if (c.id === bestId) stream.mini(chat, L.rareHit, 8, 2500, { card: c.n, name: c.n, price: priceText(c) || '' }, { caps: true });
+        if (c.id === bestId) cheerBest(c);
         else if (c.r !== 'common' && Math.random() < 0.5) stream.mini(chat, L.unc, 2, 1500, { card: c.n, name: c.n });
         $('#rp-next').textContent = i === cards.length - 1 ? 'See them all' : 'Next card';
       };
       const showAll = () => {
         $('#rp-stage').innerHTML = `<div class="rp-grid">${cards.map((c) => `<div class="rp-small${c.id === bestId ? ' best' : ''}">${cardHTML(c, 'normal')}</div>`).join('')}</div>`;
-        $('#rp-info').innerHTML = h.best ? `Best card: <b>${esc(h.best.n)}</b> at ${money(h.best.p)} · ${money(h.value)} in cards from ${money(h.cost)}` : '';
+        $('#rp-info').innerHTML = h.best ? `Best card: <b>${esc(h.best.n)}</b> at ${money(h.best.p)} · ${money(h.value)} in cards ${h.cost > 0 ? `from ${money(h.cost)}` : 'from a free attic pack'}` : '';
         $('#rp-next').hidden = true; $('#rp-all').hidden = true;
+        const b = cards.find((c) => c.id === bestId);
+        if (b) cheerBest(b);
       };
       $('#rp-next').addEventListener('click', () => { if (i >= cards.length - 1) showAll(); else { i++; showOne(); } });
       $('#rp-all').addEventListener('click', showAll);
@@ -3122,7 +3128,7 @@ L.wish = WISH;
     if (!b) { roomView.board = 'pulls'; return forumListHTML(); }
     return `${forumIndexHTML()}<div class="forum-list"><p class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>${esc(b.name)}</span></p><ul>${b.threads.map((t, i) => {
       const r = makeRng(id.length * 101 + i * 7 + 3);
-      return `<li><button type="button" data-bthread="${b.id}|${i}"><b>${esc(t.t)}</b><span>${t.posts.length - 1} replies · ${(60 + Math.floor(r() * 3000)).toLocaleString('en-US')} views</span></button></li>`;
+      return `<li><button type="button" data-bthread="${b.id}|${i}"><b>${esc(t.t)}</b><span>${t.posts.length} ${t.posts.length === 1 ? "reply" : "replies"} · ${(60 + Math.floor(r() * 3000)).toLocaleString('en-US')} views</span></button></li>`;
     }).join('')}</ul></div>`;
   }
   function showBoardThread(id, i) {
@@ -3136,7 +3142,7 @@ L.wish = WISH;
     $('#zoom-card').innerHTML = `<div class="forum">
       <div class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Est. 1995 · Best viewed at 800 x 600</span></div>
       <p class="fm-crumbs">Forum index › ${esc(b.name)} › <b>${esc(t.t)}</b></p>
-      <table class="fm-table"><tbody>${t.posts.map((p, k) => { const u = /^Moderator/.test(p) ? FORUM_USERS.find((x) => x.n === 'ModeratorMo') || users[0] : users[k % users.length]; return `<tr class="${u.n === 'ModeratorMo' ? 'fm-mod' : ''}">
+      <table class="fm-table"><tbody>${[t.t, ...t.posts].map((p, k) => { const u = /^Moderator/.test(p) ? FORUM_USERS.find((x) => x.n === 'ModeratorMo') || users[0] : users[k % users.length]; return `<tr class="${u.n === 'ModeratorMo' ? 'fm-mod' : ''}">
         <td class="fm-user"><b>${esc(u.n)}</b><small>${u.n === 'ModeratorMo' ? 'Moderator' : u.p > 5000 ? 'Elder Dragon' : u.p > 1000 ? 'Regular' : 'Newbie'}</small><small>Joined: ${esc(u.j)}</small><small>Posts: ${u.p.toLocaleString('en-US')}</small></td>
         <td class="fm-post"><p class="fm-meta">Posted: ${esc(forumDate(at, k))}${k ? ` · Re: ${esc(t.t)}` : ''}</p><p>${esc(p.replace(/^Moderator( note)?: /, ''))}</p><p class="fm-sig">${esc(u.sig)}</p></td></tr>`; }).join('')}</tbody></table>
       <p class="fm-foot">All times are made up · Everyone here is made up too</p>
@@ -3196,6 +3202,7 @@ L.wish = WISH;
     const h = location.hash.slice(1);
     const was = view;
     view = VIEWS.includes(h) ? h : 'packs';
+    if (was !== view && !zoom.hidden) { zoomReturn = null; closeZoom(); }
     if (was !== view && document.documentElement.scrollTop > 0) document.documentElement.scrollTop = 0;
     for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
     $$('.tabs a').forEach((a) => {

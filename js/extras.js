@@ -107,9 +107,9 @@ export const VISIT = {
 
 // Card of the day: a pinned post about one card from your binder.
 export const COTD = [
-  'Today\'s card of the day is {name} from {set}. You own {n}. Somewhere, someone is looking for one.',
+  '{name} from {set}. You own {n}. Somewhere, someone is looking for one.',
   'Card of the day: {name}. Art by {artist}. Look at it for a while. Really look.',
-  'Pinned: {name} ({set}). Worth {price} today. Worth more to you, probably.',
+  'Card of the day: {name} ({set}). Worth {price} today. Worth more to you, probably.',
   'Today we honour {name}, a {rarity} from {set}. It has been in your binder since {since}.',
   'Card of the day is {name}. Fun fact: it is a card. That is the whole fact.',
 ];
