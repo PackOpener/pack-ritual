@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=58';
-import { createStream } from './stream.js?v=58';
-import { L, TICKER, GUIDE } from './chatlines.js?v=58';
+} from './core.js?v=59';
+import { createStream } from './stream.js?v=59';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './chatlines.js?v=59';
 
 {
   // ---------- small helpers ----------
@@ -52,6 +52,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
   const euroK = new Map();
   const cardIndex = new Map();
   let turnDir = 0;
+  let lastSpread = null; // the pages shown last, so a turn can flip the old page over
   const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true };
   const setCache = new Map();
   // Alpha and Beta have black borders, so their card corners are drawn black too
@@ -351,7 +352,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=58` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=59` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -1474,7 +1475,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
   try {
     const p = JSON.parse(store.getItem(PREFS_KEY) || '{}');
     if (setByCode(p.set)) binder.set = p.set;
-    if (p.layout === 'grid' || p.layout === 'pages' || p.layout === 'missing') binder.layout = p.layout;
+    if (['grid', 'pages', 'missing', 'list'].includes(p.layout)) binder.layout = p.layout;
     prefs.packValue = p.packValue === true;
     prefs.binderValue = p.binderValue === true;
     if (p.shelf === 'starters' || p.shelf === 'boxes') prefs.shelf = p.shelf;
@@ -1584,7 +1585,9 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
       <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''}${(col.boxes || {})[set.code] ? ` and <b>${col.boxes[set.code]}</b> booster ${col.boxes[set.code] === 1 ? 'box' : 'boxes'}` : ''} opened</span>
       ${binderValueHTML(set, cards)}`;
 
+    if (binder.layout !== 'pages') lastSpread = null;
     if (binder.layout === 'missing') { body.innerHTML = missingHTML(set, cards); return; }
+    if (binder.layout === 'list') { body.innerHTML = checklistHTML(set, cards, p); return; }
     const list = filtered(cards);
     if (!list.length) {
       body.innerHTML = `<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
@@ -1604,6 +1607,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
     turnDir = 0;
     let inner;
     let label;
+    let leaf = null;
     if (binder.page === -1) {
       inner = `<div class="bcover front${dir ? ' swing' : ''}" id="cover" role="button" tabindex="0" aria-label="Open the ${esc(set.short)} binder">
         <div class="bc-face"><b class="bc-logo">Magic</b><span class="bc-tg">The Gathering</span><span class="bc-set">${esc(set.name)}</span><small>${p.owned} of ${p.total} cards</small><em>Tap to open</em></div></div>`;
@@ -1623,8 +1627,12 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
       const firstPage = binder.page * pagesPerSpread + 1;
       const totalPages = Math.ceil(list.length / perPage);
       label = pagesPerSpread === 2 ? `Pages ${firstPage}–${Math.min(firstPage + 1, totalPages)} of ${totalPages}` : `Page ${firstPage} of ${totalPages}`;
-      inner = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}${dir > 0 ? ' turn-f' : dir < 0 ? ' turn-b' : ''}">${pages.join('')}</div></div>`;
+      const prev = lastSpread;
+      lastSpread = { set: set.code, page: binder.page, pages, single: pagesPerSpread === 1, n: list.length };
+      leaf = dir && prev && prev.set === set.code && prev.page === binder.page - dir && prev.single === lastSpread.single && prev.n === list.length && !reduceMotion() ? { dir, old: prev.pages } : null;
+      inner = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}${leaf ? '' : dir > 0 ? ' turn-f' : dir < 0 ? ' turn-b' : ''}">${pages.join('')}</div></div>`;
     }
+    if (binder.page < 0 || binder.page >= spreads) lastSpread = null;
     body.innerHTML = `${inner}
       <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === -1 ? 'disabled' : ''}>‹</button>
       <span>${label}</span>
@@ -1632,6 +1640,55 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
     $('#pg-prev').addEventListener('click', () => turn(-1));
     $('#pg-next').addEventListener('click', () => turn(1));
     bindSwipe($('#cover'));
+    if (leaf) flipLeaf(leaf.dir, leaf.old, lastSpread.pages, lastSpread.single);
+  }
+
+  const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // A page turn like a real binder: the sheet lifts at the rings and swings over to the other side.
+  // The old page stays under it until the sheet lands, then the new pages are just there.
+  function flipLeaf(dir, oldPages, newPages, single) {
+    const spread = $('#cover .spread');
+    if (!spread) return;
+    const face = (h, cls) => `<div class="lf-face ${cls}">${h}</div>`;
+    const blank = '<div class="page sheet-back" aria-hidden="true"></div>';
+    let html;
+    if (single) {
+      html = dir > 0
+        ? `<div class="leaf one fwd" aria-hidden="true">${face(oldPages[0], 'front')}${face(blank, 'back')}</div>`
+        : `<div class="under one" aria-hidden="true">${oldPages[0]}</div><div class="leaf one bwd" aria-hidden="true">${face(newPages[0], 'front')}${face(blank, 'back')}</div>`;
+    } else {
+      html = dir > 0
+        ? `<div class="under left" aria-hidden="true">${oldPages[0]}</div><div class="leaf right" aria-hidden="true">${face(oldPages[1], 'front')}${face(newPages[0], 'back')}</div>`
+        : `<div class="under right" aria-hidden="true">${oldPages[1]}</div><div class="leaf left" aria-hidden="true">${face(oldPages[0], 'front')}${face(newPages[1], 'back')}</div>`;
+    }
+    spread.insertAdjacentHTML('beforeend', html);
+    spread.classList.add('flipping');
+    const done = () => { spread.querySelectorAll('.leaf, .under').forEach((x) => x.remove()); spread.classList.remove('flipping'); };
+    const lf = spread.querySelector('.leaf');
+    lf.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 1400);
+  }
+
+  // The set's checklist, printed like the folded sheet that came in a starter deck.
+  // A box is ticked for every card you own.
+  function checklistHTML(set, cards, p) {
+    const num = (c) => parseInt(c.cn, 10) || 0;
+    const list = cards.slice().sort((a, b) => num(a) - num(b) || String(a.cn).localeCompare(String(b.cn)) || a.n.localeCompare(b.n));
+    const R = { rare: 'R', uncommon: 'U', common: 'C' };
+    const items = list.map((c) => {
+      const n = col.cards[c.id] || 0;
+      const inner = `<span class="ps-box" aria-hidden="true">${n ? '✓' : ''}</span><span class="ps-n">${esc(c.cn)}</span><span class="ps-name">${esc(c.n)}</span>${n > 1 ? `<span class="ps-x">×${n}</span>` : ''}<span class="ps-r">${R[c.r] || ''}</span>`;
+      return n
+        ? `<li><button type="button" class="ps-item owned" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, owned">${inner}</button></li>`
+        : `<li><span class="ps-item" aria-label="${esc(c.n)}, missing">${inner}</span></li>`;
+    }).join('');
+    return `<article class="poster" aria-label="${esc(set.name)} checklist">
+      <header class="ps-head"><p class="ps-kicker">Card checklist</p><h2>${esc(set.name)}</h2>
+        <p class="ps-sub">${p.total} cards · ${esc(String(set.year || ''))}</p>
+        <p class="ps-got">You have <b>${p.owned}</b> of <b>${p.total}</b>${p.owned === p.total ? ' · every box is ticked' : ''}</p></header>
+      <ol class="ps-list">${items}</ol>
+      <footer class="ps-foot"><span>R rare · U uncommon · C common</span><button type="button" class="ghost" id="ps-print">Print it</button></footer>
+    </article>`;
   }
 
   // Every card still missing from the set, rarest first, with what it would cost to finish.
@@ -1686,7 +1743,8 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
     if (open) { openStage(open.dataset.open); return; }
     const cov = e.target.closest('.bcover');
     if (cov) { turn(cov.classList.contains('front') ? 1 : -1); return; }
-    const p = e.target.closest('.pocket.owned');
+    if (e.target.closest('#ps-print')) { window.print(); return; }
+    const p = e.target.closest('.pocket.owned, .ps-item.owned');
     const cards = setCache.get(binder.set);
     const c = p && cards && cards.find((x) => x.id === p.dataset.id);
     if (c) showZoom(c, setByCode(binder.set));
@@ -1777,7 +1835,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
     if (fn) fn();
   });
 
-  // ---------- Market swings and the news ticker ----------
+  // ---------- Market swings ----------
   const pct = (x) => `${x >= 0 ? '▲' : '▼'} ${Math.abs(x * 100).toFixed(1)}%`;
   function marketNote(code) {
     if (!MARKET.on) return '';
@@ -1791,21 +1849,111 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
     for (const [code, cards] of setCache) applyMarket(cards, code, marketDay());
     renderTicker();
   }
+  // ---------- Hearsay: a made-up hobby feed on the left ----------
+  // Headlines and the day's price moves sit beside posts from pretend collectors.
+  // New posts pop in at the top now and then. Nothing scrolls on its own, so nothing stops on hover.
+  const feedEl = $('#feed');
+  const feedList = $('#feed-list');
+  const feedTab = $('#feed-tab');
+  const feedPop = $('#feed-pop');
+  const feedWide = window.matchMedia('(min-width: 1180px)');
+  let feedOpen = feedWide.matches && prefs.feed !== false;
+  let feedUnread = 0;
+  let feedTimer = 0;
+  let popTimer = 0;
+  let feedSeq = 0;
+  const feedPick = (arr, r = Math.random) => arr[Math.floor(r() * arr.length)];
+  function feedAgo(t) {
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (m < 1) return 'now';
+    if (m < 60) return `${m}m`;
+    return `${Math.floor(m / 60)}h`;
+  }
+  function feedCounts(r) {
+    const n = (k) => Math.floor(r() * r() * k);
+    return `<span title="Replies">💬 ${n(40)}</span><span title="Passed on">⟳ ${n(90)}</span><span title="Hearts">♥ ${n(400)}</span>`;
+  }
+  // A post: who wrote it, when, and its body (already escaped HTML).
+  function feedPostHTML(o, r = Math.random) {
+    const who = o.who;
+    return `<li class="fd-post${o.kind ? ` fd-${o.kind}` : ''}" data-t="${o.t}">
+      <span class="fd-av" style="background:${who.c}" aria-hidden="true">${esc(who.n[0])}</span>
+      <div class="fd-body"><p class="fd-by"><b>${esc(who.n)}</b><span>@${esc(who.h)}</span><time>${feedAgo(o.t)}</time></p>
+      <p class="fd-text">${o.html}</p>
+      <p class="fd-counts">${feedCounts(r)}</p></div></li>`;
+  }
+  function feedRandomPost(r = Math.random, t = Date.now()) {
+    if (r() < 0.3) return { who: feedPick(FEED_NEWS, r), html: esc(feedPick(TICKER, r)), t, kind: 'news' };
+    return { who: feedPick(FEED_PEOPLE, r), html: esc(feedPick(FEED, r)), t };
+  }
+  function feedSetsHTML(day) {
+    return `<span class="fd-sets">${SETS.map((s) => { const c = setChange(s.code, day); return `<span class="${c >= 0 ? 'up' : 'down'}">${esc(s.short)} ${pct(c)}</span>`; }).join('')}</span>`;
+  }
   function renderTicker() {
-    const track = $('#tk-track');
-    if (!track) return;
+    if (!feedList) return;
     const day = marketDay();
+    const now = Date.now();
     const news = MARKET.on ? marketNews(day) : null;
     const rng = makeRng(day * 7 + 3);
-    const silly = TICKER.slice().sort(() => rng() - 0.5).slice(0, 10);
-    const items = [];
-    if (news) items.push(`<span class="tk-news"><b>Market</b> ${esc(news.head)}</span>`);
-    if (MARKET.on) items.push(`<span class="tk-sets">${SETS.map((s) => { const c = setChange(s.code, day); return `<span class="${c >= 0 ? 'up' : 'down'}">${esc(s.short)} ${pct(c)}</span>`; }).join('')}</span>`);
-    for (const t of silly) items.push(`<span>${esc(t)}</span>`);
-    const run = items.join('<i aria-hidden="true">•</i>');
-    track.innerHTML = `<div class="tk-run">${run}<i aria-hidden="true">•</i></div><div class="tk-run" aria-hidden="true">${run}<i>•</i></div>`;
-    track.style.setProperty('--tk-time', `${Math.max(40, items.length * 9)}s`);
+    const posts = [];
+    if (news) posts.push({ who: FEED_NEWS[0], html: `<b class="fd-flag">Market</b> ${esc(news.head)}`, t: now - 9 * 60000, kind: 'news' });
+    if (MARKET.on) posts.push({ who: FEED_PRICES, html: `Today's set moves${feedSetsHTML(day)}`, t: now - 24 * 60000, kind: 'prices' });
+    for (let i = 0; i < 12; i++) posts.push(feedRandomPost(rng, now - (35 + i * (8 + Math.floor(rng() * 14))) * 60000));
+    posts.sort((x, y) => y.t - x.t);
+    feedList.innerHTML = posts.map((o) => feedPostHTML(o, rng)).join('');
   }
+  function feedRefreshTimes() {
+    feedList.querySelectorAll('.fd-post').forEach((li) => { const tm = li.querySelector('time'); if (tm) tm.textContent = feedAgo(Number(li.dataset.t)); });
+  }
+  function feedShowing() { return feedOpen; }
+  function feedBusy() { return !$('#stage').hidden || !$('#zoom').hidden || document.body.classList.contains('locked'); }
+  function feedPopUp(o) {
+    if (!feedPop || feedShowing() || feedBusy()) return;
+    feedPop.innerHTML = `<span class="fd-av" style="background:${o.who.c}" aria-hidden="true">${esc(o.who.n[0])}</span><span><b>${esc(o.who.n)}</b> ${o.html}</span>`;
+    feedPop.hidden = false;
+    requestAnimationFrame(() => feedPop.classList.add('show'));
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => { feedPop.classList.remove('show'); setTimeout(() => { if (!feedPop.classList.contains('show')) feedPop.hidden = true; }, 400); }, 6500);
+  }
+  // Adds one new post at the top. A gentle slide, never a flash.
+  function feedPush(o = feedRandomPost()) {
+    if (!feedList) return;
+    feedList.insertAdjacentHTML('afterbegin', feedPostHTML(o));
+    const li = feedList.firstElementChild;
+    li.classList.add('fd-new');
+    setTimeout(() => li.classList.remove('fd-new'), 2500);
+    while (feedList.children.length > 40) feedList.lastElementChild.remove();
+    feedRefreshTimes();
+    if (!feedShowing()) { feedUnread++; syncFeed(); feedPopUp(o); }
+    feedSeq++;
+  }
+  function feedLoop() {
+    clearTimeout(feedTimer);
+    feedTimer = setTimeout(() => { if (!document.hidden) feedPush(); feedLoop(); }, 16000 + Math.random() * 16000);
+  }
+  function syncFeed() {
+    document.body.classList.toggle('feed-open', feedOpen);
+    document.body.classList.toggle('feed-wide', feedWide.matches);
+    feedTab.setAttribute('aria-expanded', String(feedOpen));
+    $('#feed-count').textContent = feedUnread ? String(feedUnread) : '';
+    const head = $('header.top');
+    if (head) document.documentElement.style.setProperty('--head-h', `${head.offsetHeight}px`);
+  }
+  function setFeed(open) {
+    feedOpen = !!open;
+    if (feedOpen) { feedUnread = 0; feedPop.classList.remove('show'); feedPop.hidden = true; feedRefreshTimes(); }
+    if (feedWide.matches) { prefs.feed = feedOpen; savePrefs(); }
+    syncFeed();
+  }
+  feedTab.addEventListener('click', () => setFeed(true));
+  $('#feed-close').addEventListener('click', () => setFeed(false));
+  feedPop.addEventListener('click', () => setFeed(true));
+  const onFeedWide = () => { feedOpen = feedWide.matches && prefs.feed !== false; syncFeed(); };
+  if (feedWide.addEventListener) feedWide.addEventListener('change', onFeedWide);
+  window.addEventListener('resize', () => syncFeed());
+  syncFeed();
+  feedLoop();
+  setInterval(() => { if (!document.hidden && feedShowing()) feedRefreshTimes(); }, 60000);
 
   // ---------- Mail day ----------
   // Booster boxes, slabs back from VHG and parcels from strangers come in a box to open.
@@ -2532,7 +2680,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=58';
   // Expose a tiny hook for automated tests.
   window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
-    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom };
+    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; } };
 }
 function rmBoxTint(s) {
   const bg = s.bg || (s.code === 'rev' || s.code === '3ed' ? ['#c99a3e', '#8a6420'] : ['#8a4f2e', '#5a2f18']);

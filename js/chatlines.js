@@ -4151,3 +4151,91 @@ export const GUIDE = {
     Corrections: last month we said bulk was worthless. It is worth a smile.
   `),
 };
+
+// ---- Hearsay, the made-up feed on the left ---------------------------------------
+// Pretend accounts and posts. None of them are real people or real news.
+export const FEED_NEWS = [
+  { n: 'Hearsay Desk', h: 'hearsaydesk', c: '#c0392b' },
+  { n: 'Kitchen Table Times', h: 'kttimes', c: '#8e5a2b' },
+  { n: 'Bulk Bin Gazette', h: 'bulkbingazette', c: '#2f6f8f' },
+  { n: 'Old Border Bulletin', h: 'oldborderbulletin', c: '#6b4f8f' },
+];
+export const FEED_PRICES = { n: 'Price Weather', h: 'priceweather', c: '#2e7d5b' };
+export const FEED_PEOPLE = [
+  { n: 'Binder Baron', h: 'binderbaron', c: '#b8862f' },
+  { n: 'Sleeve Goblin', h: 'sleevegoblin', c: '#4f8a3a' },
+  { n: 'Pack Sniffer', h: 'packsniffer', c: '#a5523d' },
+  { n: 'Toploader Tina', h: 'toploadertina', c: '#3d6fa5' },
+  { n: 'Common Sense', h: 'commonsense93', c: '#7a7a7a' },
+  { n: 'Mana Burn Mel', h: 'manaburnmel', c: '#b03a5b' },
+  { n: 'The Fallen Fan', h: 'fallenfan', c: '#5b6b3a' },
+  { n: 'Homelands Hopeful', h: 'homelandshopeful', c: '#3a8a86' },
+  { n: 'Peanut Packer', h: 'peanutpacker', c: '#9a7b3a' },
+  { n: 'Grade Nine Gwen', h: 'gradeninegwen', c: '#5b4fa5' },
+  { n: 'Basic Land Fan', h: 'basiclandfan', c: '#6f8f2f' },
+  { n: 'Wrapper Keeper', h: 'wrapperkeeper', c: '#8f2f6f' },
+  { n: 'Shoebox Sam', h: 'shoeboxsam', c: '#a56f3d' },
+  { n: 'Kitchen Table Kit', h: 'kitchentablekit', c: '#3d8f5b' },
+];
+export const FEED = lines(`
+  Opened one pack tonight. Smelled it first. No regrets.
+  Sorted my commons by colour, then by art, then gave up and had a snack
+  Hot take: the land in every pack is the real chase card
+  My binder has a page just for cards I like the art on. It is the best page.
+  Pulled a rare I had never heard of. Looked it up. Still never heard of it.
+  Somebody please tell me why I keep buying packs of the set I have the most of
+  Just alphabetized my bulk. Do not ask me how long it took.
+  New sleeves smell like hope
+  If you open packs at the kitchen table you are legally a historian
+  Traded a common for a common. Both of us left happy. This is the hobby.
+  My cat sat on the binder again. Grading it a 10 for comfort.
+  Every pack is a tiny time machine and I will not be taking questions
+  Today I learned the wrapper is half the fun
+  Pulled the same uncommon three packs in a row. It wants to be friends.
+  Anyone else keep the empty wrappers? Asking for my drawer.
+  My hit list is 40 cards long and I have pulled zero of them. Living the dream.
+  Small win: finally finished a full page of one set
+  The quiet part of a pack is the commons and I love them anyway
+  Binder pages are the slowest, happiest kind of puzzle
+  Rip, sort, sleeve, repeat. Weekend sorted.
+  Showed my binder to a friend. They said wow. I am framing that moment.
+  I do not need another booster box. Me, ordering another booster box.
+  Pulled a basic land with a lovely sky on it. Top three pull of the night.
+  Someone made a playlist for opening packs and it is perfect
+  Fallen Empires again tonight. Thrulls everywhere. Happy anyway.
+  Homelands pack tonight. Somebody in chat would be proud.
+  My slab came back a 7. I am choosing to love it.
+  Sent a card off to be graded and now I check the mailbox like it owes me money
+  Reminder that the best card is the one that makes you smile
+  The rare slot is a slot machine for joy
+  Bought a box. Opened it slowly. Made it last all week.
+  Fun fact: nobody has ever finished sorting their bulk
+  My toploaders have toploaders now
+  The more packs I open the more I like the art and the less I check prices
+  First pack ever was a Revised booster. Still remember the smell.
+  Today's goal: one full page in the binder. Today's result: two pages and a nap.
+  Hearing the wrapper crinkle is half the reason I open packs
+  Who else reads the flavour text out loud?
+  Hit of the night was a common I had wanted for years. Feels great.
+  I would like to thank the pack for the land. It was a nice land.
+  Collecting tip: put the card you love most on page one
+  Starter deck opened. Rulebook read. Feeling like a kid again.
+  Somebody pulled a big one in the store today and the whole room cheered
+  My binder is full. Time for a second binder. This is how it starts.
+  If you hear a cheer from my place it is just a foil-free rare
+  Weighed a pack today just for fun. It weighed exactly one pack.
+  The wrappers from 1994 have the best colours, do not argue with me
+  Opening a pack with friends beats opening ten alone
+  My grading strategy is hoping
+  I keep one pack sealed in a drawer just to look at
+  Pulled a card with a typo once. Never felt so lucky.
+  If a pack has three of the same common is it a set or a sign
+  Spent the evening reading old card text. Ten out of ten evening.
+  The art on old cards looks like it was painted by someone having fun
+  I sleeve my basic lands. I regret nothing.
+  My hobby is the five seconds before the rare is shown
+  Just found a card I forgot I owned. Christmas came early.
+  Not a single rare in my last five packs that I wanted. Still smiling.
+  Sorted cards with my niece today. Best helper ever.
+  My shop let me open a pack on the counter. Whole line watched.
+`);
