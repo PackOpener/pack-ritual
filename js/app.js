@@ -10,9 +10,9 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=54';
-import { createStream } from './stream.js?v=54';
-import { L, TICKER, GUIDE } from './chatlines.js?v=54';
+} from './core.js?v=55';
+import { createStream } from './stream.js?v=55';
+import { L, TICKER, GUIDE } from './chatlines.js?v=55';
 
 {
   // ---------- small helpers ----------
@@ -351,7 +351,7 @@ import { L, TICKER, GUIDE } from './chatlines.js?v=54';
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=54` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=55` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
