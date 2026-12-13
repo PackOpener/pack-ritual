@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=60';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=61';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -32,7 +32,7 @@ const GOALS = [
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const chance = (p) => Math.random() < p;
-const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : '')).replace(/\b1 packs\b/g, '1 pack');
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : '')).replace(/\b1 packs\b/g, '1 pack').replace(/\b([Aa]) (?=[AEIOU])/g, '$1n ');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // what counts as a hit grows with the pack's price, up to a cap, so a $500 card

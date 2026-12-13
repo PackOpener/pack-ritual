@@ -12,9 +12,9 @@ import {
   historyEntry, addHistory, historyStats, HISTORY_MAX,
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
-} from './core.js?v=60';
-import { createStream } from './stream.js?v=60';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=60';
+} from './core.js?v=61';
+import { createStream } from './stream.js?v=61';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=61';
 L.wish = WISH;
 
 {
@@ -355,7 +355,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=60` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=61` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -697,7 +697,7 @@ L.wish = WISH;
         if (r.opened) startBox(r);
         return;
       }
-      if (r.resealed === undefined) r.resealed = !r.box && (forceReseal || rollResealed(r.kind));
+      if (r.resealed === undefined) r.resealed = !r.box && forceReseal !== 'never' && (forceReseal === true || rollResealed(r.kind));
       if (r.box) {
         // already cut when the box was opened
       } else if (r.resealed) {
@@ -2431,7 +2431,7 @@ L.wish = WISH;
     const issue = (now.getFullYear() - 1994) * 12 + now.getMonth() + 1;
     const rng = makeRng(issue * 13 + 5);
     const pickR = (a) => a[Math.floor(rng() * a.length)];
-    const fillR = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ''));
+    const fillR = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : '')).replace(/\b([Aa]) (?=[AEIOU])/g, '$1n ');
     // the month's movers, from each card's market price now and thirty days ago
     const rows = [];
     for (const [code, cards] of setCache) {
@@ -2659,7 +2659,7 @@ L.wish = WISH;
     const st = setByCode(h.s) || SETS[0];
     return { set: st.short, name: (h.best && h.best.n) || 'a common', price: money((h.best && h.best.p) || 0), value: money(h.value || 0), cost: money(h.cost || 0, false) };
   }
-  const fillIn = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+  const fillIn = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)).replace(/\b([Aa]) (?=[AEIOU])/g, '$1n ');
   function forumThread(h) {
     const rng = makeRng(Math.floor((h.at || 1) / 1000) % 2147483647);
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
