@@ -13,10 +13,10 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet,
-} from './core.js?v=65';
-import { createStream } from './stream.js?v=65';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=65';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=65';
+} from './core.js?v=66';
+import { createStream } from './stream.js?v=66';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=66';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=66';
 L.wish = WISH;
 
 {
@@ -359,7 +359,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=65` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=66` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -2876,7 +2876,7 @@ L.wish = WISH;
         : '<div class="sc-slot empty"><span>Empty spot</span></div>').join('')}</div>
       <p class="src">${list.length ? `${list.length} of ${SHOW_MAX} spots filled.` : 'The frame is empty.'} Open any card you own and choose <b>Put in the showcase</b> to frame it here. Tap a framed card to look at it, or to take it out of the frame.</p>
       ${cotd ? `<section class="cotd"><div class="card r-${cotd.c.r}${bk(cotd.c)}"><img src="${esc(imageUrl(cotd.c, 'normal'))}" alt="${esc(cotd.c.n)}" loading="lazy"></div>
-        <div><p class="vhg-h">Card of the day</p><p>${esc(cotd.text)}</p><button type="button" class="link-btn" data-showcard="${esc(cotd.c.id)}">Look at it</button></div></section>` : ''}
+        <div><p class="vhg-h">Card of the day</p><p>${esc(cotd.text.replace(/^Card of the day(: | is )/, ""))}</p><button type="button" class="link-btn" data-showcard="${esc(cotd.c.id)}">Look at it</button></div></section>` : ''}
     </div>`;
   }
   function saveTitle() {
