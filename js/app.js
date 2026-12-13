@@ -10,9 +10,12 @@ import {
   MISPRINTS, misprintKind, rollMisprint, misprintPack, misprintValue, sellMisprint, packWeight,
   TIERS, TIER_IDS, tierFee, crackSlab, SHADY, shadyOffer, buyShady, customsFee, payCustoms,
   historyEntry, addHistory, historyStats, HISTORY_MAX,
-} from './core.js?v=59';
-import { createStream } from './stream.js?v=59';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './chatlines.js?v=59';
+  PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
+  PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
+} from './core.js?v=60';
+import { createStream } from './stream.js?v=60';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=60';
+L.wish = WISH;
 
 {
   // ---------- small helpers ----------
@@ -45,7 +48,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   // Card lists cached before prices were added are no longer used.
   for (const sc of SETS.map((x) => x.code)) { for (const v of ['v1', 'v2', 'v3']) { try { store.removeItem(`packritual:set:${sc}:${v}`); } catch { /* ignore */ } } }
   let col = loadCollection(store);
-  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: -1 };
+  const binder = { set: 'lea', q: '', owned: 'all', rarity: '', colors: new Set(), layout: 'pages', page: -1, sort: 'number', artist: '', artistPage: '' };
   const slabView = { box: -1 };
   // when each set's card prices were fetched, and the factor its euro-only prices were scaled by
   const priceAt = new Map();
@@ -53,7 +56,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   const cardIndex = new Map();
   let turnDir = 0;
   let lastSpread = null; // the pages shown last, so a turn can flip the old page over
-  const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true };
+  const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true, feed: true };
   const setCache = new Map();
   // Alpha and Beta have black borders, so their card corners are drawn black too
   const blackIds = new Set();
@@ -352,7 +355,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=59` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=60` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -402,7 +405,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     const bankText = `Bank <b class="${bank < 0 ? 'neg' : 'pos'}">${bank < 0 ? '−' : ''}${money(Math.abs(bank), false)}</b>`;
     $('#tally').innerHTML = parts.length
       ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards · ${bankText}`
-      : `Nothing opened yet${col.sold || col.fees ? ` · ${bankText}` : ''}`;
+      : `Nothing opened yet${col.sold || col.fees || col.gifts ? ` · ${bankText}` : ''}`;
   }
 
   function progressFor(code) {
@@ -439,6 +442,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
         <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
         <div class="mini-bar" aria-hidden="true"><i data-bar style="width:0"></i></div>
         <button type="button" class="primary" data-open="${s.code}" data-kind="${sh.kind}">${sh.open}</button>
+        ${sh.kind !== 'box' ? `<button type="button" class="link-btn vault-btn" data-vault="${s.code}" data-kind="${sh.kind}">Keep one sealed in the vault</button>` : ''}
       </div>`).join('');
     updateShelfMeta();
   }
@@ -464,6 +468,8 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   }
 
   shelf.addEventListener('click', (e) => {
+    const vb = e.target.closest('[data-vault]');
+    if (vb) { buyForVault(vb.dataset.vault, vb.dataset.kind); return; }
     const btn = e.target.closest('[data-open]');
     const pack = e.target.closest('.pack, .sbox');
     const code = btn ? btn.dataset.open : pack ? pack.dataset.set : null;
@@ -596,13 +602,20 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     if (run && run.phase === 'box') showBox(run);
   });
 
-  function openStage(code, kind = 'pack', fromBox = null) {
+  function openStage(code, kind = 'pack', fromBox = null, fromVault = false) {
     const set = setByCode(code);
     if (!set) return;
+    if (fromVault && !((col.vault || {})[kind === 'starter' ? 'decks' : 'packs'] || {})[code]) return;
     if (run && run.kind === 'box' && run !== fromBox) finishBox(run);
     const starter = kind === 'starter';
     const boxed = kind === 'box';
     const r = { set, kind: boxed ? 'box' : starter ? 'starter' : 'pack', size: starter ? 'normal' : 'large', pack: null, seq: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
+    if (fromVault) r.vault = true;
+    // play money: when the bank can't cover it, the money store opens first
+    if (!fromBox && !fromVault && bankBalance(col) < costOf(r)) {
+      showMoneyStore(costOf(r), () => openStage(code, kind));
+      return;
+    }
     if (fromBox) {
       // a pack out of an open booster box: its cards were cut when the box was
       r.box = fromBox;
@@ -868,6 +881,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
 
   function startReveal(r) {
     if (!r.fresh) {
+      if (r.vault) vaultTake(col, r.set.code, r.kind);
       if (r.resealed) {
         r.fresh = new Set();
         r.entry = addResealed(col, r.set.code, r.kind, product(r).usd);
@@ -906,6 +920,29 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     $('#btn-skip').addEventListener('click', () => showSummary(r));
   }
 
+  // ---------- Pull odds and the wishlist ----------
+  const wished = (id) => (col.wish || []).includes(id);
+  function oddsFor(c, code) {
+    const cards = setCache.get(code);
+    return cards ? oddsText(pullRate(cards, code, cardIndex.get(c.id) || c)) : '';
+  }
+  function oddsChip(c, code) {
+    const t = oddsFor(c, code);
+    return t && !/every pack/.test(t) && (c.slot || c.r) !== 'common' ? `<span class="chip odds" title="How often this card turns up in a booster">${esc(t.replace(/^about /, ''))}</span>` : '';
+  }
+  // A card from the wishlist turns up: chat goes wild and it comes off the list.
+  function wishHit(r, c) {
+    if (!c || c.junk || c.rulebook || !wished(c.id)) return;
+    r.wished = r.wished || new Set();
+    if (r.wished.has(c.id)) return;
+    r.wished.add(c.id);
+    toggleWish(col, c.id);
+    saveCollection(store, col);
+    stream.wish(c.n);
+    toast(`${c.n} was on your wishlist. Crossed off!`);
+    feedPush({ who: FEED_PEOPLE[Math.floor(Math.random() * FEED_PEOPLE.length)], html: `Just watched someone pull <b>${esc(c.n)}</b> right off their wishlist. Chat lost it.`, t: Date.now() });
+  }
+
   function layoutStack(r) {
     r.els.forEach((el, i) => {
       const d = i - r.idx;
@@ -919,8 +956,8 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     $('#count').textContent = c.rulebook ? `Halfway through the deck` : `${n} of ${r.pack.length}`;
     $('#card-info').innerHTML = c.rulebook
       ? `<div class="name">The rulebook</div><div class="chips"><span class="chip">${r.set.rulebook.pages ? `${r.set.rulebook.pages} pages` : 'tucked in the middle'}</span></div>`
-      : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${misprintChip(c)}${r.fresh.has(c.id) && !c.err ? '<span class="chip new">New</span>' : ''}</div>`;
-    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx], r.seq[r.idx + 1]); if (c.err && !r.mpSaid) { r.mpSaid = true; announceMisprint(c); } }
+      : `<div class="name">${esc(c.n)}</div><div class="chips">${slotChips(c)}${misprintChip(c)}${r.fresh.has(c.id) && !c.err ? '<span class="chip new">New</span>' : ''}${(r.wished && r.wished.has(c.id)) || wished(c.id) ? '<span class="chip wish">Wishlist</span>' : ''}${c.junk ? '' : oddsChip(c, r.set.code)}</div>`;
+    if (r.said !== r.idx) { r.said = r.idx; stream.card(c, r.els[r.idx], r.seq[r.idx + 1]); if (c.err && !r.mpSaid) { r.mpSaid = true; announceMisprint(c); } wishHit(r, c); }
     if (r.idx === r.seq.length - 1) $('#btn-skip').textContent = r.kind === 'starter' ? 'See the whole deck' : 'See the whole pack';
     updateValueBar(r);
   }
@@ -1034,6 +1071,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</button>
         <button type="button" class="ghost" id="choose">Choose something else</button>
         <button type="button" class="ghost" id="to-binder">See the binder</button>
+        <button type="button" class="ghost" id="to-forum">See what the forum says</button>
       </div></div>`}`;
     $('.pull-grid', inner).addEventListener('click', (e) => {
       const b = e.target.closest('.pull');
@@ -1060,6 +1098,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
       return;
     }
     $('#again').addEventListener('click', () => openStage(r.set.code, r.kind));
+    $('#to-forum').addEventListener('click', () => showForum(r.forum || (r.forum = historyEntry(r.set.code, r.kind, r.pack, costOf(r), Date.now()))));
     $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
     $('#to-binder').addEventListener('click', () => {
       binder.set = r.set.code;
@@ -1214,7 +1253,12 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
           <dt>Artist</dt><dd>${esc(card.a)}</dd>
           <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
           <dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
+          ${oddsFor(card, set.code) ? `<dt>Pull odds</dt><dd>${esc(oddsFor(card, set.code).replace(/^a/, 'A'))}</dd>` : ''}
         </dl>
+        <button type="button" class="ghost wish-btn" id="zoom-wish" aria-pressed="${wished(card.id)}">${wished(card.id) ? '★ On your wishlist' : '☆ Add to wishlist'}</button>
+        ${n ? `<div class="keep-in"><p class="vhg-h">Keep it in</p><div class="seg" role="group" aria-label="Keep it in">
+          ${[['', 'Nothing'], ['s', PROTECT.s], ['t', PROTECT.t]].map(([k, label]) => `<button type="button" data-prot="${k}" aria-pressed="${(col.prot || {})[card.id] === k || (!k && !(col.prot || {})[card.id])}">${label}</button>`).join('')}</div></div>
+        <label class="note-box"><span class="vhg-h">Your note</span><textarea id="zoom-note" maxlength="${NOTE_MAX}" rows="2" placeholder="Where you pulled it, who you traded it from, anything">${esc((col.notes || {})[card.id] || '')}</textarea></label>` : ''}
         ${n ? `<div class="vhg-offer">
           <p class="vhg-h">Send to VHG</p>
           <div class="tiers">${tierButtons(card, 'zoom-vhg')}</div>
@@ -1224,6 +1268,22 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
       </div>`;
     zoom.hidden = false;
     for (const b of $$('[data-tier]', $('#zoom-card'))) b.addEventListener('click', () => gradeCard(card, set, b.dataset.tier));
+    $('#zoom-wish').addEventListener('click', (e) => {
+      const on = toggleWish(col, card.id);
+      saveCollection(store, col);
+      zoomDirty = true;
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+      e.currentTarget.textContent = on ? '★ On your wishlist' : '☆ Add to wishlist';
+      toast(on ? `${card.n} is on your wishlist. Chat will know if it turns up.` : `${card.n} is off your wishlist.`);
+    });
+    for (const b of $$('[data-prot]', $('#zoom-card'))) b.addEventListener('click', () => {
+      setProtect(col, card.id, b.dataset.prot);
+      saveCollection(store, col);
+      zoomDirty = true;
+      $$('[data-prot]', $('#zoom-card')).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    });
+    const note = $('#zoom-note');
+    if (note) note.addEventListener('input', () => { setNote(col, card.id, note.value); saveCollection(store, col); zoomDirty = true; });
     $('#zoom-close').focus({ preventScroll: true });
   }
 
@@ -1459,8 +1519,10 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     }));
     $('#zoom-close').focus({ preventScroll: true });
   }
+  let zoomDirty = false;
   function closeZoom() {
     gradeToken++;
+    if (zoomDirty) { zoomDirty = false; if (view === 'binder') renderBinder(); }
     zoom.hidden = true;
     $('#zoom-card').innerHTML = '';
     zoom.classList.remove('chatting');
@@ -1472,10 +1534,13 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   });
 
   // ---------- Binder ----------
+  const SORTS = [['number', 'Card number'], ['name', 'Name'], ['color', 'Colour'], ['rarity', 'Rarity'], ['value', 'Value'], ['artist', 'Artist']];
   try {
     const p = JSON.parse(store.getItem(PREFS_KEY) || '{}');
     if (setByCode(p.set)) binder.set = p.set;
-    if (['grid', 'pages', 'missing', 'list'].includes(p.layout)) binder.layout = p.layout;
+    if (['grid', 'pages', 'missing', 'list', 'artists'].includes(p.layout)) binder.layout = p.layout;
+    if (SORTS.some(([k]) => k === p.sort)) binder.sort = p.sort;
+    if (p.feed === false) prefs.feed = false;
     prefs.packValue = p.packValue === true;
     prefs.binderValue = p.binderValue === true;
     if (p.shelf === 'starters' || p.shelf === 'boxes') prefs.shelf = p.shelf;
@@ -1488,7 +1553,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   MARKET.on = prefs.market !== false;
   function savePrefs() {
     try {
-      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent, market: MARKET.on }));
+      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent, market: MARKET.on, sort: binder.sort, feed: prefs.feed }));
     } catch { /* ignore */ }
   }
   const wide = window.matchMedia('(min-width: 860px)');
@@ -1545,18 +1610,37 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
       if (binder.owned === 'missing' && n) return false;
       if (binder.owned === 'dupes' && n < 2) return false;
       if (binder.rarity && c.r !== binder.rarity) return false;
+      if (binder.owned === 'wish' && !wished(c.id)) return false;
       if (binder.colors.size && !binder.colors.has(colorKey(c))) return false;
-      if (q && !c.n.toLowerCase().includes(q)) return false;
+      if (binder.artist && c.a !== binder.artist) return false;
+      if (q && !c.n.toLowerCase().includes(q) && !String(c.a || '').toLowerCase().includes(q)) return false;
       return true;
-    });
+    }).sort(binderSort());
+  }
+  function binderSort() {
+    const num = (c) => parseInt(c.cn, 10) || 0;
+    const byNum = (a, b) => num(a) - num(b) || String(a.cn).localeCompare(String(b.cn));
+    switch (binder.sort) {
+      case 'name': return (a, b) => a.n.localeCompare(b.n) || byNum(a, b);
+      case 'color': return (a, b) => COLOR_ORDER.indexOf(colorKey(a)) - COLOR_ORDER.indexOf(colorKey(b)) || byNum(a, b);
+      case 'rarity': return (a, b) => RARITY_ORDER[a.r] - RARITY_ORDER[b.r] || byNum(a, b);
+      case 'value': return (a, b) => (typeof b.p === 'number' ? b.p : -1) - (typeof a.p === 'number' ? a.p : -1) || byNum(a, b);
+      case 'artist': return (a, b) => String(a.a).localeCompare(String(b.a)) || a.n.localeCompare(b.n);
+      default: return byNum;
+    }
+  }
+  const COLOR_ORDER = ['W', 'U', 'B', 'R', 'G', 'M', 'C', 'L'];
+  function pocketMarks(c) {
+    return `${wished(c.id) ? '<span class="pk-wish" title="On your wishlist">★</span>' : ''}${(col.notes || {})[c.id] ? '<span class="pk-note" title="Has a note">✎</span>' : ''}`;
   }
 
   function pocketHTML(c) {
     const n = col.cards[c.id] || 0;
     if (!n) {
-      return `<div class="pocket" aria-label="Missing: ${esc(c.n)}"><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="rar ${c.r}" title="${c.r}"></span></div>`;
+      return `<button type="button" class="pocket" data-id="${esc(c.id)}" aria-label="Missing: ${esc(c.n)}"><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="rar ${c.r}" title="${c.r}"></span>${pocketMarks(c)}</button>`;
     }
-    return `<button type="button" class="pocket owned${bk(c)}" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}">
+    const pr = (col.prot || {})[c.id];
+    return `<button type="button" class="pocket owned${bk(c)}${pr ? ` prot-${pr}` : ''}" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}${pr ? `, in a ${PROTECT[pr].toLowerCase()}` : ''}">${pocketMarks(c)}
       <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${prefs.binderValue && priceText(c, n) ? `<span class="price">${priceText(c, n)}</span>` : ''}</button>`;
   }
 
@@ -1586,15 +1670,17 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
       ${binderValueHTML(set, cards)}`;
 
     if (binder.layout !== 'pages') lastSpread = null;
+    if (binder.layout === 'artists') { body.innerHTML = binder.artistPage ? artistPageHTML(binder.artistPage) : artistsHTML(); return; }
     if (binder.layout === 'missing') { body.innerHTML = missingHTML(set, cards); return; }
     if (binder.layout === 'list') { body.innerHTML = checklistHTML(set, cards, p); return; }
     const list = filtered(cards);
+    const pill = binder.artist ? `<p class="artist-pill">Cards by <b>${esc(binder.artist)}</b><button type="button" class="link-btn" id="artist-clear">Show every artist</button></p>` : '';
     if (!list.length) {
-      body.innerHTML = `<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
+      body.innerHTML = `${pill}<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
       return;
     }
     if (binder.layout === 'grid') {
-      body.innerHTML = `<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
+      body.innerHTML = `${pill}<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
       return;
     }
     const perPage = 9;
@@ -1633,7 +1719,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
       inner = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}${leaf ? '' : dir > 0 ? ' turn-f' : dir < 0 ? ' turn-b' : ''}">${pages.join('')}</div></div>`;
     }
     if (binder.page < 0 || binder.page >= spreads) lastSpread = null;
-    body.innerHTML = `${inner}
+    body.innerHTML = `${pill}${inner}
       <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === -1 ? 'disabled' : ''}>‹</button>
       <span>${label}</span>
       <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads ? 'disabled' : ''}>›</button></div>`;
@@ -1667,6 +1753,45 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     const lf = spread.querySelector('.leaf');
     lf.addEventListener('animationend', done, { once: true });
     setTimeout(done, 1400);
+  }
+
+  // Artists across every set you've opened, with how many of their cards you have.
+  function artistGroups() {
+    const map = new Map();
+    for (const st of SETS) {
+      const cards = setCache.get(st.code);
+      if (!cards) continue;
+      for (const c of cards) {
+        if (!c.a || isBasicLand(c)) continue;
+        const g = map.get(c.a) || { name: c.a, total: 0, owned: 0, cards: [] };
+        g.total++;
+        if (col.cards[c.id]) g.owned++;
+        g.cards.push([st, c]);
+        map.set(c.a, g);
+      }
+    }
+    return [...map.values()].sort((a, b) => b.owned - a.owned || b.total - a.total || a.name.localeCompare(b.name));
+  }
+  function artistsHTML() {
+    loadOwnedSets(() => { if (view === 'binder' && binder.layout === 'artists' && !binder.artistPage) renderBinder(); });
+    const groups = artistGroups();
+    if (!groups.length) return '<div class="empty"><p>Fetching the sets…</p></div>';
+    return `<p class="src artists-note">Every artist in the sets loaded so far, with how many of their cards you have. Tap one to see their page.</p>
+      <ul class="artists">${groups.map((g) => {
+        const thumbs = g.cards.filter(([, c]) => col.cards[c.id]).slice(0, 3);
+        return `<li><button type="button" class="artist" data-artist="${esc(g.name)}">
+          <span class="ar-thumbs">${thumbs.map(([, c]) => `<img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">`).join('') || '<i></i>'}</span>
+          <b>${esc(g.name)}</b><span>${g.owned} of ${g.total}</span><span class="mini-bar"><i style="width:${((g.owned / g.total) * 100).toFixed(1)}%"></i></span></button></li>`;
+      }).join('')}</ul>`;
+  }
+  function artistPageHTML(name) {
+    const g = artistGroups().find((x) => x.name === name);
+    if (!g) { binder.artistPage = ''; return artistsHTML(); }
+    const bySet = SETS.map((st) => [st, g.cards.filter(([s]) => s === st).map(([, c]) => c)]).filter(([, l]) => l.length);
+    return `<div class="artist-page"><button type="button" class="link-btn" id="artists-back">‹ All artists</button>
+      <h2>${esc(name)}</h2><p class="src">${g.owned} of ${g.total} cards in your collection</p>
+      ${bySet.map(([st, l]) => `<h3 class="miss-h">${esc(st.name)} <span>${l.filter((c) => col.cards[c.id]).length} of ${l.length}</span></h3>
+        <div class="grid-all">${l.map((c) => pocketHTML(c).replace('data-id=', `data-artcard="${esc(st.code)}|${esc(c.id)}" data-x=`)).join('')}</div>`).join('')}</div>`;
   }
 
   // The set's checklist, printed like the folded sheet that came in a starter deck.
@@ -1706,7 +1831,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     return `<div class="missing">
       <p class="miss-total">${miss.length} ${miss.length === 1 ? 'card' : 'cards'} missing · <b>${money(cost.total)}</b> to buy them at market prices${cost.unpriced ? ` (${cost.unpriced} without a price)` : ''}</p>
       ${groups.map(([r, l]) => `<h3 class="miss-h">${name[r]} <span>${l.length}</span></h3>
-        <ul class="miss-list">${l.map((c) => `<li><span class="rar ${c.r}"></span><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="pr">${priceText(c) || '—'}</span></li>`).join('')}</ul>`).join('')}
+        <ul class="miss-list">${l.map((c) => `<li><button type="button" class="star" data-wish="${esc(c.id)}" aria-pressed="${wished(c.id)}" aria-label="Wishlist ${esc(c.n)}">${wished(c.id) ? '★' : '☆'}</button><span class="rar ${c.r}"></span><span class="num">${esc(c.cn)}</span><span class="nm">${esc(c.n)}</span><span class="pr">${priceText(c) || '—'}</span></li>`).join('')}</ul>`).join('')}
     </div>`;
   }
 
@@ -1744,7 +1869,15 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     const cov = e.target.closest('.bcover');
     if (cov) { turn(cov.classList.contains('front') ? 1 : -1); return; }
     if (e.target.closest('#ps-print')) { window.print(); return; }
-    const p = e.target.closest('.pocket.owned, .ps-item.owned');
+    if (e.target.closest('#artist-clear')) { binder.artist = ''; binder.page = 0; renderBinder(); return; }
+    const ar = e.target.closest('[data-artist]');
+    if (ar) { binder.artistPage = ar.dataset.artist; renderBinder(); window.scrollTo({ top: 0 }); return; }
+    if (e.target.closest('#artists-back')) { binder.artistPage = ''; renderBinder(); return; }
+    const ac = e.target.closest('[data-artcard]');
+    if (ac) { const [code, id] = ac.dataset.artcard.split('|'); const c = (setCache.get(code) || []).find((x) => x.id === id); if (c) showZoom(c, setByCode(code)); return; }
+    const wb = e.target.closest('[data-wish]');
+    if (wb) { const on = toggleWish(col, wb.dataset.wish); saveCollection(store, col); wb.setAttribute('aria-pressed', String(on)); wb.textContent = on ? '★' : '☆'; return; }
+    const p = e.target.closest('.pocket[data-id], .ps-item.owned');
     const cards = setCache.get(binder.set);
     const c = p && cards && cards.find((x) => x.id === p.dataset.id);
     if (c) showZoom(c, setByCode(binder.set));
@@ -1760,6 +1893,9 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   $('#f-search').addEventListener('input', (e) => { binder.q = e.target.value; binder.page = 0; renderBinder(); });
   $('#f-owned').addEventListener('change', (e) => { binder.owned = e.target.value; binder.page = 0; renderBinder(); });
   $('#f-rarity').addEventListener('change', (e) => { binder.rarity = e.target.value; binder.page = 0; renderBinder(); });
+  const sortSel = $('#f-sort');
+  sortSel.innerHTML = SORTS.map(([k, label]) => `<option value="${k}"${k === binder.sort ? ' selected' : ''}>Sort: ${label}</option>`).join('');
+  sortSel.addEventListener('change', (e) => { binder.sort = e.target.value; binder.page = 0; savePrefs(); renderBinder(); });
   $('#f-colors').addEventListener('click', (e) => {
     const b = e.target.closest('[data-color]');
     if (!b) return;
@@ -1825,6 +1961,8 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
       renderBinder();
       updateShelfMeta();
       toast('The binder is empty again.');
+      lyle = null;
+      showIntro();
     }, true);
   });
   $('#confirm-no').addEventListener('click', () => { confirmBox.hidden = true; onConfirm = null; });
@@ -2189,7 +2327,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
 
   // ---------- The collection room ----------
   const roomView = { tab: 'shelves' };
-  const ROOM_TABS = [['shelves', 'Shelves'], ['museum', 'Museum'], ['history', 'Pull history'], ['guide', 'Price guide']];
+  const ROOM_TABS = [['shelves', 'Shelves'], ['vault', 'Vault'], ['museum', 'Museum'], ['history', 'Pull history'], ['forum', 'Forum'], ['guide', 'Price guide']];
   const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   function renderRoom() {
     const body = $('#room-body');
@@ -2198,7 +2336,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     const tab = ROOM_TABS.some(([k]) => k === roomView.tab) ? roomView.tab : 'shelves';
     body.innerHTML = `<div class="seg room-tabs" role="tablist" aria-label="Collection room">${ROOM_TABS.map(([k, label]) =>
       `<button type="button" role="tab" data-room="${k}" aria-selected="${k === tab}">${label}</button>`).join('')}</div>
-      <div class="room-pane">${tab === 'museum' ? museumHTML() : tab === 'history' ? historyHTML() : tab === 'guide' ? guideHTML() : shelvesHTML()}</div>`;
+      <div class="room-pane">${tab === 'museum' ? museumHTML() : tab === 'history' ? historyHTML() : tab === 'guide' ? guideHTML() : tab === 'vault' ? vaultHTML() : tab === 'forum' ? forumListHTML() : shelvesHTML()}</div>`;
   }
   const SPINE = { lea: '#20232a', leb: '#2a2620', '2ed': '#e9e1cf', '3ed': '#d8cfb8', arn: '#8a4a1f', atq: '#6b5a3a', leg: '#5a2a4a', drk: '#2b2b38', fem: '#3a4a5a', hml: '#4a5a3a' };
   function shelvesHTML() {
@@ -2347,6 +2485,10 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   $('#room-body').addEventListener('click', (e) => {
     const t = e.target.closest('[data-room]');
     if (t) { roomView.tab = t.dataset.room; renderRoom(); return; }
+    const vo = e.target.closest('[data-vault-open]');
+    if (vo) { openStage(vo.dataset.vaultOpen, vo.dataset.kind, null, true); return; }
+    const ft = e.target.closest('[data-thread]');
+    if (ft) { const h = (col.history || [])[Number(ft.dataset.thread)]; if (h) showForum(h); return; }
     const sp = e.target.closest('[data-binder]');
     if (sp) { binder.set = sp.dataset.binder; binder.page = -1; savePrefs(); return; }
     const sl = e.target.closest('[data-slab]');
@@ -2366,6 +2508,204 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
     }
   });
 
+
+  // ---------- Ten million dollars and the money store ----------
+  // Play money only. The intro hands out the first ten million; the store hands out more.
+  const moneyBox = $('#money');
+  let moneyThen = null;
+  function bigMoney(usd) { return money(usd, false); }
+  function showIntro(again = false) {
+    moneyThen = null;
+    $('#money-panel').innerHTML = `<div class="bill" aria-hidden="true"><span>10,000,000</span><b>PLAY MONEY</b><span>10,000,000</span></div>
+      <h2 id="money-title">You have been given 10 million dollars.</h2>
+      <p class="mn-lead">Obviously you are going to rip old Magic cards with that money.</p>
+      <p class="src">It's play money. Nothing on this site costs real money, and if it runs out the money store gives you more.</p>
+      <div class="row"><button type="button" class="primary" id="intro-take">${again ? 'Take another 10 million' : 'Take the money'}</button>${again ? '<button type="button" class="ghost" id="money-close">Keep what I have</button>' : ''}</div>`;
+    moneyBox.hidden = false;
+    $('#intro-take').addEventListener('click', () => {
+      giveMoney(col, PLAY_MONEY.start);
+      col.intro = col.intro || Date.now();
+      saveCollection(store, col);
+      updateTally();
+      moneyBox.hidden = true;
+      toast(`${bigMoney(PLAY_MONEY.start)} is in your bank. Go rip some packs.`);
+      feedPush({ who: FEED_NEWS[0], html: 'Local collector handed ten million dollars. Sources say every cent is going into packs from 1993.', t: Date.now(), kind: 'news' });
+      if (view === 'shop') renderShop();
+    });
+    const c = $('#money-close');
+    if (c) c.addEventListener('click', () => { moneyBox.hidden = true; });
+    $('#intro-take').focus({ preventScroll: true });
+  }
+  function showMoneyStore(need = 0, then = null) {
+    moneyThen = then;
+    const bank = bankBalance(col);
+    $('#money-panel').innerHTML = `<p class="mn-kicker">The money store</p>
+      <h2 id="money-title">${need ? "You're out of money." : 'Need more money?'}</h2>
+      <p class="mn-lead">${need ? `That costs ${bigMoney(need)} and your bank has ${bank < 0 ? '−' : ''}${bigMoney(Math.abs(bank))}. Luckily, money here is free.` : 'Money here is free. Take as much as you like.'}</p>
+      <div class="mn-stacks">${PLAY_MONEY.store.map((v, i) => `<button type="button" class="mn-stack" data-gift="${v}"><span class="mn-pile" style="--h:${(i + 1) * 9}px" aria-hidden="true"></span><b>${bigMoney(v)}</b><small>Free</small></button>`).join('')}</div>
+      <p class="src">Play money only. Nothing here is real.</p>
+      <div class="row"><button type="button" class="ghost" id="money-close">Not now</button></div>`;
+    moneyBox.hidden = false;
+    $('#money-close').addEventListener('click', () => { moneyBox.hidden = true; moneyThen = null; });
+    for (const b of $$('[data-gift]', moneyBox)) b.addEventListener('click', () => {
+      const got = giveMoney(col, Number(b.dataset.gift));
+      saveCollection(store, col);
+      updateTally();
+      moneyBox.hidden = true;
+      toast(`Here's ${bigMoney(got)}. Spend it on cardboard.`);
+      if (view === 'shop') renderShop();
+      const fn = moneyThen;
+      moneyThen = null;
+      if (fn && bankBalance(col) >= need) fn();
+    });
+    $$('[data-gift]', moneyBox)[0].focus({ preventScroll: true });
+  }
+
+  // ---------- The sealed vault ----------
+  function buyForVault(code, kind) {
+    const st = setByCode(code);
+    if (!st) return;
+    const price = kind === 'starter' ? (st.starter || {}).usd : st.sealed.usd;
+    if (!price) return;
+    if (bankBalance(col) < price) { showMoneyStore(price, () => buyForVault(code, kind)); return; }
+    if (!vaultAdd(col, code, kind)) return;
+    saveCollection(store, col);
+    updateTally();
+    toast(`A sealed ${st.short} ${kind === 'starter' ? 'starter deck' : 'pack'} went into the vault for ${money(price, false)}.`);
+  }
+  function vaultHTML() {
+    const n = vaultCount(col);
+    const t = temptation(col);
+    const items = [];
+    for (const st of SETS) {
+      const p = (col.vault.packs || {})[st.code] || 0;
+      const d = (col.vault.decks || {})[st.code] || 0;
+      if (p) items.push(`<li class="vt-item"><div class="vt-art">${packHTML(st)}</div><b>${esc(st.short)} pack</b><span>× ${p} · ${money(st.sealed.usd * p, false)}</span>
+        <button type="button" class="ghost" data-vault-open="${st.code}" data-kind="pack">Open one</button></li>`);
+      if (d) items.push(`<li class="vt-item deck"><div class="vt-art">${boxHTML(st)}</div><b>${esc(st.short)} starter deck</b><span>× ${d} · ${money(st.starter.usd * d, false)}</span>
+        <button type="button" class="ghost" data-vault-open="${st.code}" data-kind="starter">Open one</button></li>`);
+    }
+    return `<div class="vault">
+      <div class="tempt"><p class="vhg-h">Temptation</p><div class="tempt-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t}" aria-label="Temptation"><i style="width:${t}%"></i></div>
+        <p class="tempt-text">${n ? esc(temptationText(t)) : 'Nothing sealed in here yet, so nothing to resist.'}</p></div>
+      ${items.length ? `<ul class="vt-list">${items.join('')}</ul><p class="src">Sealed product counts against your bank at today's sealed price. Opening one costs nothing more.</p>`
+        : '<p class="src">Buy a pack or starter deck to keep sealed from the Packs page: tap Keep one sealed in the vault under it. The longer they sit here, the harder it gets.</p>'}
+    </div>`;
+  }
+
+  // ---------- Lyle, at the counter ----------
+  // A regular at the card shop who offers you terrible trades for your best card.
+  let lyle = null;
+  const pickOf = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  function bestRawCard() {
+    let best = null;
+    for (const st of SETS) {
+      const cards = setCache.get(st.code);
+      if (!cards) continue;
+      for (const c of cards) if (col.cards[c.id] && typeof c.p === 'number' && (!best || c.p > best.c.p)) best = { c, st };
+    }
+    return best;
+  }
+  function newLyleOffer() {
+    const b = bestRawCard();
+    lyle = b ? { id: b.c.id, code: b.st.code, junk: pickOf(LYLE.junk), say: '', hello: pickOf(LYLE.hello) } : { empty: true, hello: pickOf(LYLE.hello), say: pickOf(LYLE.empty) };
+    if (b) lyle.say = pickOf(LYLE.offer).replace('{junk}', lyle.junk).replace('{name}', b.c.n);
+  }
+  const LYLE_SVG = `<svg class="ly-face" viewBox="0 0 120 120" aria-hidden="true">
+    <path d="M18 120c2-26 18-40 42-40s40 14 42 40z" fill="#5a6b4a"/><path d="M44 84c4 8 28 8 32 0" fill="none" stroke="#3e4b33" stroke-width="3"/>
+    <ellipse cx="60" cy="52" rx="28" ry="31" fill="#e9c6a1"/><path d="M33 44c0-22 54-26 54 0-6-10-46-12-54 0z" fill="#4a3526"/>
+    <path d="M35 62c4 22 46 22 50 0-4 14-46 14-50 0z" fill="#6b4a33"/>
+    <circle cx="48" cy="50" r="9" fill="none" stroke="#222" stroke-width="3"/><circle cx="72" cy="50" r="9" fill="none" stroke="#222" stroke-width="3"/><path d="M57 50h6" stroke="#222" stroke-width="3"/>
+    <circle cx="48" cy="51" r="2.5" fill="#222"/><circle cx="72" cy="51" r="2.5" fill="#222"/><path d="M52 69q8 4 16 0" fill="none" stroke="#7a3d2a" stroke-width="2.5" stroke-linecap="round"/>
+    <g class="ly-stink" fill="none" stroke="#8fae5a" stroke-width="2.5" stroke-linecap="round"><path d="M10 60q6-6 0-12t0-12"/><path d="M104 66q6-6 0-12t0-12"/><path d="M98 98q6-6 0-12"/></g></svg>`;
+  function lyleHTML() {
+    if (!lyle) newLyleOffer();
+    const c = lyle.id ? (setCache.get(lyle.code) || []).find((x) => x.id === lyle.id) : null;
+    const still = c && col.cards[c.id];
+    return `<section class="lyle" aria-label="Lyle, at the counter">${LYLE_SVG}
+      <div class="ly-talk"><p class="ly-name">Lyle <small>at the counter, as always</small></p>
+        <p class="ly-bubble"><em>${esc(lyle.hello)}</em> ${esc(lyle.done || lyle.say)}</p>
+        ${still && !lyle.done ? `<div class="row ly-btns"><button type="button" class="ghost" id="ly-yes">Trade him the ${esc(c.n)}</button><button type="button" class="ghost" id="ly-no">No thanks</button></div>`
+          : `<div class="row ly-btns"><button type="button" class="ghost" id="ly-again">See what Lyle wants now</button></div>`}
+      </div></section>`;
+  }
+  function bindLyle() {
+    const yes = $('#ly-yes'), no = $('#ly-no'), again = $('#ly-again');
+    if (again) again.addEventListener('click', () => { newLyleOffer(); renderShop(); });
+    if (no) no.addEventListener('click', () => { lyle.done = pickOf(LYLE.no); renderShop(); });
+    if (yes) yes.addEventListener('click', () => {
+      const cards = setCache.get(lyle.code) || [];
+      const c = cards.find((x) => x.id === lyle.id);
+      if (!c || !col.cards[c.id]) return;
+      askConfirm(`Trade your ${c.n} to Lyle for ${lyle.junk}? You get three random commons from the set. You do not get the card back.`, 'Trade it', () => {
+        if (col.cards[c.id] > 1) col.cards[c.id]--; else delete col.cards[c.id];
+        const commons = cards.filter((x) => x.r === 'common' && !isBasicLand(x));
+        const got = Array.from({ length: 3 }, () => pickOf(commons.length ? commons : cards));
+        for (const g of got) col.cards[g.id] = (col.cards[g.id] || 0) + 1;
+        col.trades = (col.trades || 0) + 1;
+        saveCollection(store, col);
+        updateTally();
+        lyle.done = `${pickOf(LYLE.yes)} You got ${got.map((g) => g.n).join(', ')}.`;
+        toast(`Lyle has your ${c.n} now.`);
+        feedPush({ who: FEED_PEOPLE[Math.floor(Math.random() * FEED_PEOPLE.length)], html: `Somebody at my shop just traded a <b>${esc(c.n)}</b> to the counter guy for ${esc(lyle.junk)}. I need to sit down.`, t: Date.now() });
+        renderShop();
+      }, true);
+    });
+  }
+
+  // ---------- The Old Mana Boards: a fake 1990s forum ----------
+  // A thread about a pack: its best card, what it cost and what was inside.
+  function forumVars(h) {
+    const st = setByCode(h.s) || SETS[0];
+    return { set: st.short, name: (h.best && h.best.n) || 'a common', price: money((h.best && h.best.p) || 0), value: money(h.value || 0), cost: money(h.cost || 0, false) };
+  }
+  const fillIn = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+  function forumThread(h) {
+    const rng = makeRng(Math.floor((h.at || 1) / 1000) % 2147483647);
+    const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+    const v = forumVars(h);
+    const users = FORUM_USERS.slice().sort(() => rng() - 0.5);
+    const posts = [{ u: users[0], t: fillIn(pick(FORUM.op), v) }];
+    const n = 5 + Math.floor(rng() * 5);
+    const used = new Set();
+    for (let i = 1; i < n; i++) {
+      let t = pick(FORUM.reply);
+      for (let k = 0; k < 6 && used.has(t); k++) t = pick(FORUM.reply);
+      used.add(t);
+      posts.push({ u: users[1 + ((i - 1) % (users.length - 1))], t: fillIn(t, v), q: i > 2 && rng() < 0.3 ? posts[Math.floor(rng() * posts.length)] : null });
+    }
+    if (rng() < 0.5) posts.push({ u: FORUM_USERS.find((x) => x.n === 'ModeratorMo'), t: fillIn(pick(FORUM.mod), v), mod: true });
+    return { title: fillIn(pick(FORUM.title), v), posts, views: 40 + Math.floor(rng() * 4000) };
+  }
+  function forumDate(at, i) {
+    const d = new Date(at || Date.now());
+    d.setFullYear(1997);
+    d.setMinutes(d.getMinutes() + i * 17);
+    return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function showForum(h) {
+    const th = forumThread(h);
+    zoomReturn = document.activeElement;
+    $('#zoom-card').innerHTML = `<div class="forum">
+      <div class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Est. 1995 · Best viewed at 800 x 600</span></div>
+      <p class="fm-crumbs">Forum index › Pulls and Trades › <b>${esc(th.title)}</b></p>
+      <table class="fm-table"><tbody>${th.posts.map((p, i) => `<tr class="${p.mod ? 'fm-mod' : ''}">
+        <td class="fm-user"><b>${esc(p.u.n)}</b><small>${p.mod ? 'Moderator' : p.u.p > 5000 ? 'Elder Dragon' : p.u.p > 1000 ? 'Regular' : 'Newbie'}</small><small>Joined: ${esc(p.u.j)}</small><small>Posts: ${p.u.p.toLocaleString('en-US')}</small></td>
+        <td class="fm-post"><p class="fm-meta">Posted: ${esc(forumDate(h.at, i))}${i ? ` · Re: ${esc(th.title)}` : ''}</p>
+          ${p.q ? `<blockquote><b>${esc(p.q.u.n)} wrote:</b> ${esc(p.q.t)}</blockquote>` : ''}<p>${esc(p.t)}</p><p class="fm-sig">${esc(p.u.sig)}</p></td></tr>`).join('')}</tbody></table>
+      <p class="fm-foot">${th.views.toLocaleString('en-US')} views · All times are made up · Everyone here is made up too</p>
+      <button type="button" class="ghost" id="zoom-close">Close</button></div>`;
+    zoom.hidden = false;
+    $('#zoom-close').focus({ preventScroll: true });
+  }
+  function forumListHTML() {
+    const list = (col.history || []).map((h, i) => [h, i]).filter(([h]) => h.best).slice(-15).reverse();
+    if (!list.length) return '<div class="empty"><p>The forum talks about your packs once you open some.</p></div>';
+    return `<div class="forum-list"><p class="fm-top"><b>${esc(FORUM_BOARD)}</b><span>Pulls and Trades</span></p><ul>${list.map(([h, i]) => {
+      const th = forumThread(h);
+      return `<li><button type="button" data-thread="${i}"><b>${esc(th.title)}</b><span>${th.posts.length - 1} replies · ${th.views.toLocaleString('en-US')} views · ${esc(shortDate(h.at))}</span></button></li>`;
+    }).join('')}</ul></div>`;
+  }
 
   // ---------- routing and keys ----------
   const VIEWS = ['packs', 'binder', 'slabs', 'room', 'shop', 'badges'];
@@ -2490,8 +2830,12 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
           ${col.refunds ? `<span>Refunds for resealed packs <b>${money(col.refunds, false)}</b></span>` : ''}
           ${col.shadySpent ? `<span>Paid to strangers <b>${money(col.shadySpent, false)}</b></span>` : ''}
           ${col.customs ? `<span>Customs fees <b>${money(col.customs, false)}</b></span>` : ''}
+          ${vaultCount(col) ? `<span>Sealed in the vault <b>${money(vaultValue(col), false)}</b></span>` : ''}
+          ${col.gifts ? `<span>Free money <b>${money(col.gifts, false)}</b></span>` : ''}
         </div>
+        <div class="bank-btns"><button type="button" class="ghost" id="to-money">Visit the money store</button><button type="button" class="link-btn" id="see-intro">See the intro again</button></div>
       </div>
+      ${lyleHTML()}
       <div class="market-box">
         <label class="switch"><input type="checkbox" id="market-on"${MARKET.on ? ' checked' : ''}><span class="knob" aria-hidden="true"></span>Daily price swings</label>
         <p class="src">${MARKET.on ? `Prices drift a little from day to day around the real market price, up to about 20% either way, and some days a headline moves a group of cards.${marketNews() ? ` Today: ${esc(marketNews().head)}.` : ' No big news today.'}` : 'Off: every price is the real market price.'}</p>
@@ -2515,6 +2859,9 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
         </li>`).join('')}</ul>
         ${rows.length > SHOW ? `<p class="src">And ${rows.length - SHOW} more cards with duplicates, mostly bulk. Selling every duplicate includes them.</p>` : ''}`
       : `<div class="empty"><p>No duplicates to sell yet. Open some more packs.</p><a class="primary" href="#packs">Open a pack</a></div>`}`;
+    $('#to-money').addEventListener('click', () => showMoneyStore(0));
+    $('#see-intro').addEventListener('click', () => showIntro(true));
+    bindLyle();
     const btn = $('#sell-all');
     if (btn) btn.addEventListener('click', () => askConfirm(`Sell ${copies} duplicate ${copies === 1 ? 'copy' : 'copies'} to the shop for ${money(all)}? One copy of each card stays in your binder.`, 'Sell them', () => {
       let paid = 0;
@@ -2662,6 +3009,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   curPick.addEventListener('change', () => applyCurrency(curPick.value));
 
   // ---------- start ----------
+  if (!col.intro) setTimeout(() => { if (!col.intro && moneyBox.hidden) showIntro(); }, 300);
   renderTicker();
   renderShelf();
   checkPhotos();
@@ -2680,7 +3028,7 @@ import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES } from './c
   // Expose a tiny hook for automated tests.
   window.__packRitual = { get collection() { return col; }, setCache, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
-    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; } };
+    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col) };
 }
 function rmBoxTint(s) {
   const bg = s.bg || (s.code === 'rev' || s.code === '3ed' ? ['#c99a3e', '#8a6420'] : ['#8a4f2e', '#5a2f18']);

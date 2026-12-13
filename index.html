@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=60">
 </head>
 <body>
   <header class="top">
@@ -69,13 +69,15 @@
       <div class="set-tabs" id="set-tabs" role="tablist" aria-label="Sets"></div>
       <div class="binder-stats" id="binder-stats"></div>
       <div class="filters">
-        <input type="search" id="f-search" placeholder="Search card names" aria-label="Search card names">
+        <input type="search" id="f-search" placeholder="Search names or artists" aria-label="Search card names or artists">
         <select id="f-owned" aria-label="Show">
           <option value="all">All cards</option>
           <option value="owned">Collected</option>
           <option value="missing">Missing</option>
           <option value="dupes">Duplicates</option>
+          <option value="wish">Wishlist</option>
         </select>
+        <select id="f-sort" aria-label="Sort by"></select>
         <select id="f-rarity" aria-label="Rarity">
           <option value="">Any rarity</option>
           <option value="rare">Rare</option>
@@ -88,6 +90,7 @@
           <button type="button" data-layout="grid" aria-pressed="false">Grid</button>
           <button type="button" data-layout="missing" aria-pressed="false">Missing</button>
           <button type="button" data-layout="list" aria-pressed="false">Checklist</button>
+          <button type="button" data-layout="artists" aria-pressed="false">Artists</button>
         </div>
       </div>
       <div id="binder-body"></div>
@@ -117,7 +120,7 @@
   </main>
 
   <footer class="foot">
-    <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Expansion packs and boxes are drawn here after photos of the real 1993 to 1995 wrappers and boxes. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Card prices are Scryfall's TCGplayer market prices, fetched again each day; sealed product prices are dated snapshots. VHG, ExFed, the Hearsay feed and its accounts, the daily price swings, the shady sellers and The Binder Report are made up for this site. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
+    <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Expansion packs and boxes are drawn here after photos of the real 1993 to 1995 wrappers and boxes. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Card prices are Scryfall's TCGplayer market prices, fetched again each day; sealed product prices are dated snapshots. VHG, ExFed, the Hearsay feed and its accounts, Lyle, The Old Mana Boards, the money store and its play money, the daily price swings, the shady sellers and The Binder Report are made up for this site. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
   </footer>
 
   <div class="dm" id="dm" hidden></div>
@@ -147,6 +150,9 @@
   </div>
 
   <!-- Confirm dialog -->
+  <div class="zoom money" id="money" hidden role="dialog" aria-modal="true" aria-labelledby="money-title">
+    <div class="panel money-panel" id="money-panel"></div>
+  </div>
   <div class="zoom" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-text">
     <div class="panel">
       <p id="confirm-text"></p>
@@ -170,6 +176,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=59"></script>
+  <script type="module" src="js/app.js?v=60"></script>
 </body>
 </html>

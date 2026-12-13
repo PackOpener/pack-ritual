@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=59';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=60';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -733,6 +733,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       burst(L.market, 2, 2500, { head });
     },
     // a delivery box arrived; customs may want a fee
+    wish(name) { if (st.on && !stage.hidden) { setMood(3); burst(L.wish, 14, 3000, { name }, { caps: true }); play('hit'); } },
     mail() { if (st.on && !stage.hidden) burst(L.mail, 5, 2500, {}, { caps: true }); },
     customs(fee) { if (st.on && !stage.hidden) { burst(L.customs, 6, 2500, { fee: money(fee) }, { caps: true }); play('boo'); } },
     // chat for a moment outside the pack stage (grading, cracking, mail day, the seller's message).

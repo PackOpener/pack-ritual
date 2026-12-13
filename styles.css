@@ -186,7 +186,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
 
 /* ---------- Cards ---------- */
-.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=59') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.card { position: relative; aspect-ratio: 488 / 680; border-radius: 4.6% / 3.4%; overflow: hidden; background: url('img/card-back.jpg?v=60') center / 100% 100% no-repeat, #0c0c0c; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .card img { width: 100%; height: 100%; display: block; object-fit: cover; }
 /* Alpha and Beta: the scan's light corners are painted black, as on the real black border */
 .card.bk::after, .pocket.owned.bk::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 6.4% / 4.6%; box-shadow: 0 0 0 40px #000; pointer-events: none; }
@@ -438,7 +438,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 /* the deck inside: a stack of card backs, seen from above once the lid is open */
 .sbox .deck { position: absolute; left: 4%; top: 2.5%; width: 92%; height: 96%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.25,.8,.3,1); }
 .sbox .d-front { position: absolute; inset: 0; transform: translateZ(calc(var(--bd) * .42)); border-radius: 4%/3%;
-  background: url('img/card-back.jpg?v=59') center / 100% 100% no-repeat, #2b1608; }
+  background: url('img/card-back.jpg?v=60') center / 100% 100% no-repeat, #2b1608; }
 .sbox .d-top { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--bd) * .84); transform-origin: 50% 0;
   transform: translateZ(calc(var(--bd) * -.42)) rotateX(90deg);
   background: repeating-linear-gradient(180deg, #f6f0e2 0 1px, #cfc6b2 1px 2px); }
@@ -551,7 +551,7 @@ h1 { font: 800 clamp(30px, 4.6vw, 48px)/1.08 var(--display); margin: 0 0 8px; te
 .bx-lidr { right: 4.5em; }
 .bx-window { position: absolute; left: 50%; top: 2.2em; width: 25.5em; height: 34.5em; transform: translateX(-50%); padding: 1.1em; box-sizing: border-box;
   background: #3a1d0e; border-radius: .5em; box-shadow: inset .5em .6em .9em rgba(0,0,0,.65), 0 0 0 .25em rgba(255,220,180,.12); }
-.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=59') center / 100% 100% no-repeat; border-radius: .9em; }
+.bx-cardback { display: block; width: 100%; height: 100%; background: url('img/card-back.jpg?v=60') center / 100% 100% no-repeat; border-radius: .9em; }
 .bx-col { position: absolute; top: 38%; width: 29%; display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; font: 400 2.2em/1.15 'Uncial Antiqua', var(--display); color: var(--ink); }
 .bx-coll { left: 2.5%; }
 .bx-colr { right: 2.5%; }
@@ -1254,3 +1254,112 @@ button.ps-item { cursor: zoom-in; border-radius: 3px; } button.ps-item:hover { b
   .poster { position: absolute; left: 0; top: 0; width: 100%; max-width: none; box-shadow: none; margin: 0; }
   .ps-foot .ghost { display: none; }
 }
+
+/* ---------- Round 17: ten million dollars and the money store ---------- */
+.money .money-panel { max-width: 520px; text-align: center; background: linear-gradient(180deg, #13281f, #0d1c16); }
+.money h2 { font: 800 clamp(24px, 4vw, 32px)/1.15 var(--display); margin: 10px 0 8px; }
+.money .mn-lead { font-size: 18px; margin: 0 0 10px; }
+.money .src { margin: 0 0 16px; }
+.money .row { justify-content: center; }
+.mn-kicker { margin: 0; font: 700 13px/1 var(--display); letter-spacing: .25em; text-transform: uppercase; color: var(--brass2); }
+.bill { margin: 0 auto 6px; width: min(100%, 360px); aspect-ratio: 2.35 / 1; border-radius: 8px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 0 14px;
+  background: radial-gradient(ellipse at 50% 50%, #d9ecd0 0 28%, transparent 29%), repeating-linear-gradient(45deg, #9cc39a 0 2px, #b8d6b2 2px 6px);
+  border: 3px double #3f6b45; color: #234a2c; font: 800 14px/1 var(--display); box-shadow: 0 10px 30px rgba(0,0,0,.45); transform: rotate(-3deg); }
+.bill b { font-size: 15px; letter-spacing: .12em; border: 2px solid #234a2c; border-radius: 50%; padding: 18px 10px; background: #e8f3e2; }
+.bill span:last-child { text-align: right; }
+.mn-stacks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 10px; }
+.mn-stack { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding: 14px 6px 12px; min-height: 120px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); cursor: pointer; }
+.mn-stack:hover { background: rgba(86,211,154,.12); border-color: #56d39a; }
+.mn-stack b { font: 800 16px/1.1 var(--display); color: #56d39a; }
+.mn-stack small { color: var(--muted); }
+.mn-pile { width: 64px; height: var(--h); background: repeating-linear-gradient(0deg, #8dbb8a 0 3px, #3f6b45 3px 4px); border-radius: 3px; box-shadow: 0 2px 0 #2b4a30; }
+
+/* pull odds, the wishlist, sleeves and notes */
+.chip.wish { background: #f2c14e; color: #2a1d02; }
+.chip.odds { background: rgba(242,220,159,.16); color: var(--brass2); text-transform: none; font-weight: 600; }
+.wish-btn { margin: 0 0 12px; }
+.wish-btn[aria-pressed="true"] { color: #f2c14e; border-color: rgba(242,193,78,.6); }
+.keep-in { margin: 0 0 12px; }
+.keep-in .seg button { font-size: 14px; }
+.note-box { display: block; margin: 0 0 14px; }
+.note-box textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 58px; background: rgba(0,0,0,.3); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: 15px/1.35 inherit; }
+.pk-wish, .pk-note { position: absolute; top: 4px; z-index: 3; font-size: 14px; line-height: 1; padding: 3px 5px; border-radius: 999px; background: rgba(10,10,10,.8); }
+.pk-wish { right: 4px; color: #f2c14e; } .pk-note { left: 4px; color: #e9e1cf; }
+.pocket:not(.owned) .pk-wish { background: none; }
+button.pocket { font: inherit; cursor: pointer; }
+button.pocket:not(.owned):hover { box-shadow: inset 0 0 0 1px rgba(242,220,159,.4); }
+/* a penny sleeve: a thin clear layer with a little glare */
+.pocket.owned.prot-s { box-shadow: 0 0 0 2px rgba(220,235,255,.35); }
+.pocket.owned.prot-s::after { background: linear-gradient(115deg, rgba(255,255,255,.28), transparent 28%, transparent 64%, rgba(255,255,255,.14) 80%, transparent 90%); }
+/* a toploader: a thick clear frame around the card */
+.pocket.owned.prot-t { padding: 7%; background: linear-gradient(135deg, rgba(225,238,255,.5), rgba(160,185,210,.28) 50%, rgba(225,238,255,.45)); border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 2px 8px rgba(0,0,0,.4); }
+.pocket.owned.prot-t img { border-radius: 4.6% / 3.4%; }
+.pocket.owned.prot-t::after { border-radius: 5px; background: linear-gradient(120deg, rgba(255,255,255,.35), transparent 25%, transparent 70%, rgba(255,255,255,.18)); }
+.miss-list li { grid-template-columns: 26px 8px 38px 1fr auto; }
+.miss-list .star, .ps-star { background: none; border: 0; color: #c9b88f; font-size: 18px; cursor: pointer; padding: 0; min-height: 30px; }
+.miss-list .star[aria-pressed="true"] { color: #f2c14e; }
+
+/* binder sorting and artists */
+.artist-pill { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.artists-note { margin: 0 0 12px; }
+.artists { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.artist { width: 100%; display: grid; gap: 4px; text-align: left; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); cursor: pointer; }
+.artist:hover { border-color: rgba(242,220,159,.5); }
+.artist b { font-size: 15px; } .artist > span:not(.ar-thumbs):not(.mini-bar) { color: var(--muted); font-size: 13px; }
+.ar-thumbs { display: flex; height: 62px; margin-bottom: 4px; }
+.ar-thumbs img { height: 62px; aspect-ratio: 488 / 680; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.ar-thumbs img + img { margin-left: -22px; }
+.ar-thumbs i { width: 44px; height: 62px; border-radius: 4px; border: 1px dashed var(--line); }
+.artist-page h2 { font: 800 28px/1.15 var(--display); margin: 8px 0 2px; }
+.artist-page .grid-all { margin-bottom: 18px; }
+
+/* the sealed vault */
+.vault-btn { min-height: 34px; font-size: 13.5px; }
+.tempt { max-width: 520px; margin: 0 0 18px; }
+.tempt-bar { height: 14px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; border: 1px solid var(--line); }
+.tempt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #56d39a, #f2c14e 55%, #ef7d6b); border-radius: 999px; transition: width .6s; }
+.tempt-text { margin: 8px 0 0; font-style: italic; color: var(--brass2); }
+.vt-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.vt-item { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.vt-item span { color: var(--muted); font-size: 13.5px; }
+.vt-art { width: 92px; pointer-events: none; }
+.vt-item.deck .vt-art { width: 120px; }
+.vt-art .pack, .vt-art .sbox { width: 100% !important; max-width: none; }
+
+/* Lyle at the counter */
+.lyle { display: flex; gap: 16px; align-items: flex-start; margin: 16px 0; padding: 14px 16px; border-radius: var(--r); border: 1px solid var(--line); background: linear-gradient(90deg, rgba(143,174,90,.08), var(--panel)); }
+.ly-face { flex: none; width: 96px; height: 96px; }
+.ly-stink path { animation: lyStink 3s ease-in-out infinite; }
+.ly-stink path:nth-child(2) { animation-delay: -1s; } .ly-stink path:nth-child(3) { animation-delay: -2s; }
+@keyframes lyStink { 0%, 100% { opacity: .2; transform: translateY(4px); } 50% { opacity: .9; transform: translateY(-2px); } }
+.ly-talk { flex: 1; min-width: 0; }
+.ly-name { margin: 0 0 6px; font-weight: 800; font-size: 17px; } .ly-name small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 4px; }
+.ly-bubble { position: relative; margin: 0 0 10px; padding: 10px 14px; background: #f3ead2; color: #2a2116; border-radius: 14px; font-size: 15.5px; line-height: 1.4; }
+.ly-bubble em { display: block; color: #6b5a3e; font-size: 14px; margin-bottom: 3px; }
+.ly-btns { gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .ly-stink path { animation: none; opacity: .6; } }
+@media (max-width: 560px) { .lyle { flex-direction: column; align-items: center; } .ly-face { width: 80px; height: 80px; } }
+
+/* The Old Mana Boards */
+.forum { width: min(820px, 94vw); max-height: calc(100vh - 60px); overflow-y: auto; background: #c0c0c0; color: #000; border: 2px outset #e0e0e0; font: 14px/1.35 Verdana, Tahoma, Arial, sans-serif; padding: 0 0 12px; text-align: left; }
+.fm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; padding: 8px 12px; background: linear-gradient(90deg, #000080, #1084d0); color: #fff; }
+.fm-top b { font: 700 18px/1.2 'Times New Roman', Times, serif; letter-spacing: .02em; } .fm-top span { font-size: 11px; opacity: .9; }
+.fm-crumbs { margin: 8px 12px; font-size: 12px; } .fm-crumbs b { color: #000080; }
+.fm-table { width: calc(100% - 24px); margin: 0 12px; border-collapse: separate; border-spacing: 0 4px; }
+.fm-table td { vertical-align: top; background: #fff; border: 1px solid #808080; padding: 8px 10px; }
+.fm-user { width: 150px; background: #e8e8f8 !important; }
+.fm-user b { display: block; color: #000080; word-break: break-all; } .fm-user small { display: block; color: #444; font-size: 11px; }
+.fm-post p { margin: 0 0 6px; } .fm-meta { color: #555; font-size: 11px; border-bottom: 1px dotted #999; padding-bottom: 4px; }
+.fm-post blockquote { margin: 4px 0 8px; padding: 6px 8px; background: #f0f0f0; border: 1px inset #ccc; font-size: 12.5px; }
+.fm-sig { color: #666; font-size: 11px; font-style: italic; border-top: 1px solid #ddd; padding-top: 4px; margin-top: 8px !important; }
+.fm-mod td { background: #fff8e0 !important; }
+.fm-foot { margin: 8px 12px 10px; font-size: 11px; color: #333; }
+.forum .ghost { margin-left: 12px; background: #d4d0c8; color: #000; border: 2px outset #fff; border-radius: 0; }
+.forum-list { background: #c0c0c0; color: #000; border: 2px outset #e0e0e0; font: 14px/1.35 Verdana, Tahoma, Arial, sans-serif; max-width: 820px; }
+.forum-list ul { list-style: none; margin: 0; padding: 6px; }
+.forum-list li + li { margin-top: 4px; }
+.forum-list button { width: 100%; display: grid; gap: 2px; text-align: left; background: #fff; border: 1px solid #808080; padding: 8px 10px; cursor: pointer; font: inherit; color: #000080; }
+.forum-list button:hover { background: #ffffe0; } .forum-list button span { color: #444; font-size: 11.5px; }
+.bank-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 600px) { .fm-user { width: 96px; } .fm-table td { padding: 6px; } }

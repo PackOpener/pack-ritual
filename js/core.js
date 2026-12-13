@@ -5,19 +5,19 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=59', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=60', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=59', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=60', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=59', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=60', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=59', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=60', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
   // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
@@ -515,7 +515,7 @@ export function buildBox(cards, setCode, rng = Math.random) {
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0 };
 }
 
 export function sanitizeCollection(raw) {
@@ -592,6 +592,29 @@ export function sanitizeCollection(raw) {
   if (raw.badges && typeof raw.badges === 'object') {
     for (const b of BADGES) { const t = Number(raw.badges[b.id]); if (t > 0) col.badges[b.id] = t; }
   }
+  // Round 17: play money, the wishlist, notes, sleeves, the sealed vault
+  col.gifts = num(raw.gifts);
+  col.intro = Number(raw.intro) > 0 ? Number(raw.intro) : 0;
+  const uuid = (x) => /^[0-9a-f-]{36}$/i.test(String(x));
+  if (Array.isArray(raw.wish)) col.wish = [...new Set(raw.wish.filter(uuid).map(String))].slice(0, 1000);
+  if (raw.notes && typeof raw.notes === 'object') {
+    for (const [id, t] of Object.entries(raw.notes)) if (uuid(id) && typeof t === 'string' && t.trim()) col.notes[id] = t.slice(0, NOTE_MAX);
+  }
+  if (raw.prot && typeof raw.prot === 'object') {
+    for (const [id, t] of Object.entries(raw.prot)) if (uuid(id) && PROTECT[t]) col.prot[id] = t;
+  }
+  if (raw.vault && typeof raw.vault === 'object') {
+    for (const k of ['packs', 'decks']) {
+      const src = raw.vault[k];
+      if (!src || typeof src !== 'object') continue;
+      for (const st of SETS) {
+        const n = Math.floor(Number(src[st.code]));
+        if (n > 0 && (k === 'packs' || st.starter)) col.vault[k][st.code] = Math.min(n, 9999);
+      }
+    }
+  }
+  col.vaultAt = Number(raw.vaultAt) || 0;
+  col.trades = Math.floor(num(raw.trades));
   return col;
 }
 
@@ -758,7 +781,126 @@ export function ripPoints(set, steps = 34) {
 // Opening spends the sealed value of what was opened (at today's prices), sales to the
 // shop pay in, and grading fees pay out. The balance can go below zero.
 export function bankBalance(col) {
-  return Math.round(((col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - (col.fees || 0) - (col.shadySpent || 0) - (col.customs || 0)) * 100) / 100;
+  return Math.round(((col.gifts || 0) + (col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - vaultValue(col) - (col.fees || 0) - (col.shadySpent || 0) - (col.customs || 0)) * 100) / 100;
+}
+
+// ---- Play money ---------------------------------------------------------------
+// Everyone starts with ten million pretend dollars. When it runs out, the money store
+// hands out more for free. None of it is real money.
+export const PLAY_MONEY = { start: 10000000, store: [1000000, 5000000, 10000000] };
+export function giveMoney(col, usd) {
+  const v = Math.round(Number(usd) * 100) / 100;
+  if (!(v > 0)) return 0;
+  col.gifts = Math.round(((col.gifts || 0) + v) * 100) / 100;
+  return v;
+}
+
+// ---- The sealed vault ---------------------------------------------------------
+// Packs and starter decks bought to keep sealed. They count against the bank at today's
+// sealed value until they're opened, when they move over to the opened counts instead.
+export function vaultValue(col) {
+  const v = col.vault || {};
+  let total = 0;
+  for (const st of SETS) {
+    total += ((v.packs && v.packs[st.code]) || 0) * st.sealed.usd + (st.starter ? ((v.decks && v.decks[st.code]) || 0) * st.starter.usd : 0);
+  }
+  return total;
+}
+export const vaultCount = (col) => ['packs', 'decks'].reduce((a, k) => a + Object.values((col.vault || {})[k] || {}).reduce((x, y) => x + y, 0), 0);
+export function vaultAdd(col, setCode, kind, now = Date.now()) {
+  const k = kind === 'starter' ? 'decks' : 'packs';
+  const st = setByCode(setCode);
+  if (!st || (k === 'decks' && !st.starter)) return false;
+  col.vault = col.vault || { packs: {}, decks: {} };
+  col.vault[k][setCode] = (col.vault[k][setCode] || 0) + 1;
+  if (!col.vaultAt) col.vaultAt = now;
+  return true;
+}
+export function vaultTake(col, setCode, kind, now = Date.now()) {
+  const k = kind === 'starter' ? 'decks' : 'packs';
+  const n = (col.vault && col.vault[k] && col.vault[k][setCode]) || 0;
+  if (!n) return false;
+  if (n > 1) col.vault[k][setCode] = n - 1; else delete col.vault[k][setCode];
+  col.vaultAt = now;
+  return true;
+}
+// How badly you want to open them: 0 to 100. More sealed product, and more time since you
+// last gave in, makes it worse.
+export function temptation(col, now = Date.now()) {
+  const n = vaultCount(col);
+  if (!n) return 0;
+  const hours = Math.max(0, (now - (col.vaultAt || now)) / 3600000);
+  return Math.min(100, Math.round(18 * Math.log2(1 + n) + hours * 6));
+}
+export const TEMPTATION = [
+  [15, 'Calm. They are just packs.'],
+  [35, 'You keep glancing at the shelf.'],
+  [55, 'One would not hurt, right?'],
+  [75, 'You have picked one up twice now.'],
+  [90, 'Your hands are shaking a little.'],
+  [101, 'Chat is chanting. The wrappers are whispering.'],
+];
+export const temptationText = (t) => TEMPTATION.find(([max]) => t < max)[1];
+
+// ---- Wishlist, notes and sleeves ------------------------------------------------
+export const NOTE_MAX = 280;
+export const PROTECT = { s: 'Penny sleeve', t: 'Toploader' };
+export function toggleWish(col, id) {
+  col.wish = col.wish || [];
+  const i = col.wish.indexOf(id);
+  if (i >= 0) col.wish.splice(i, 1); else col.wish.push(id);
+  return i < 0;
+}
+export function setNote(col, id, text) {
+  const t = String(text || '').slice(0, NOTE_MAX);
+  col.notes = col.notes || {};
+  if (t.trim()) col.notes[id] = t; else delete col.notes[id];
+}
+export function setProtect(col, id, kind) {
+  col.prot = col.prot || {};
+  if (PROTECT[kind]) col.prot[id] = kind; else delete col.prot[id];
+}
+
+// ---- Pull odds --------------------------------------------------------------------
+// How many of this card a booster holds on average, from the print sheets where they are
+// recorded and from the set's slots otherwise. 1 / that is "about 1 in N packs".
+export function pullRate(cards, setCode, card) {
+  if (!card || !cards || !cards.length) return 0;
+  const st = setByCode(setCode);
+  if (SHEETS[setCode]) {
+    let rate = 0;
+    for (const [rarity, count] of PACK_LAYOUT) {
+      const grid = sheetGrid(cards, setCode, rarity);
+      if (grid) {
+        const hits = grid.flat().filter((c) => c && c.id === card.id).length;
+        rate += (count * hits) / 121;
+      } else {
+        const sheet = buildSheet(cards, rarity, (SHEET_LANDS[setCode] || SHEET_LANDS.leb)[rarity]);
+        const hits = sheet.filter((c) => c.id === card.id).length;
+        if (sheet.length) rate += (count * hits) / sheet.length;
+      }
+    }
+    return rate;
+  }
+  const layout = (st && st.layout) || PACK_LAYOUT;
+  const by = { common: [], uncommon: [], rare: [] };
+  for (const c of cards) by[c.r].push(c);
+  let rate = 0;
+  for (const [slot, count] of layout) {
+    if (slot === 'upper') {
+      const size = by.uncommon.length * 3 + by.rare.length;
+      const w = card.r === 'uncommon' ? 3 : card.r === 'rare' ? 1 : 0;
+      if (size) rate += (count * w) / size;
+    } else if (slot === card.r && by[slot].length) rate += count / by[slot].length;
+  }
+  return rate;
+}
+export function oddsText(rate) {
+  if (!(rate > 0)) return '';
+  if (rate >= 0.95) return 'in nearly every pack';
+  const n = 1 / rate;
+  const r = n < 20 ? Math.round(n) : n < 200 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10;
+  return `about 1 in ${r.toLocaleString('en-US')} packs`;
 }
 
 // ---- The card shop ---------------------------------------------------------

@@ -4239,3 +4239,153 @@ export const FEED = lines(`
   Sorted cards with my niece today. Best helper ever.
   My shop let me open a pack on the counter. Whole line watched.
 `);
+
+// ---- Round 17 -------------------------------------------------------------------
+// Chat when a card from the wishlist turns up. {name} is the card.
+export const WISH = lines(`
+  THE WISHLIST CARD
+  {name}!!! IT'S ON THE LIST
+  NO WAY. {name}. THE ONE YOU WANTED
+  wishlist hit wishlist hit wishlist hit
+  CROSS IT OFF THE LIST
+  I literally screamed
+  the universe heard you
+  {name} finally came home
+  MANIFESTED
+  this is the best day of the stream
+  someone check on the streamer
+  WE DID IT CHAT
+  i'm framing this clip
+  {name}!!!!!!!!
+  the list worked. make another list
+  I KNEW IT WAS COMING
+  pack gods are listening
+  update the wishlist live on stream
+  {name} off the wishlist, into the binder
+  chills. actual chills
+  how many packs did that take
+  that's a sleeve AND a toploader card
+  ok I'm crying a little
+  clip it clip it clip it
+  told you to write it down
+`);
+
+// The fake 1990s forum. Thread titles and replies use {set}, {name} (the best card),
+// {price}, {value} (the whole pack) and {cost} (what the pack cost).
+export const FORUM_BOARD = 'The Old Mana Boards';
+export const FORUM_USERS = [
+  { n: 'DragonMage1994', j: 'Mar 1996', p: 4812, sig: 'Trading Shivans. No lowballs.' },
+  { n: 'xX_ManaLord_Xx', j: 'Jan 1997', p: 233, sig: 'my deck is better than yours' },
+  { n: 'OldBorderPurist', j: 'Nov 1995', p: 9120, sig: 'If it is not black bordered I do not want it.' },
+  { n: 'Price_Guide_Pat', j: 'Aug 1996', p: 2077, sig: 'Prices from the back of the magazine, page 41.' },
+  { n: 'BasicLandBob', j: 'Feb 1997', p: 58, sig: 'Mountains are underrated.' },
+  { n: 'SkepticalSam', j: 'Jun 1996', p: 1650, sig: 'Pics or it did not happen.' },
+  { n: 'ModeratorMo', j: 'Oct 1995', p: 15002, sig: 'Read the rules thread before posting.' },
+  { n: 'KitchenTableKing', j: 'Dec 1996', p: 512, sig: 'Friday nights, my place, bring snacks.' },
+  { n: 'ThrullCollector', j: 'Apr 1997', p: 311, sig: 'Fallen Empires is a perfect set. Fight me.' },
+  { n: 'AnteRuleFan', j: 'Sep 1996', p: 774, sig: 'Playing for ante since day one.' },
+];
+export const FORUM = {
+  title: lines(`
+    Did someone really just pull {name} from {set}???
+    {set} pack opened, {name} inside. Discuss.
+    OPENING REPORT: {set} booster, {name}
+    is {name} worth {price}?? serious answers only
+    Just saw a {set} pack opened. Long post.
+    {name} pull, real or fake?
+    Opened {set} at a cost of {cost}. Was it worth it?
+  `),
+  op: lines(`
+    So I just watched this. {set} booster, and the best card was {name}. Price guide says {price}. Thoughts?
+    Pack cost {cost}. Cards inside add up to {value}. Somebody explain the math to me.
+    Long time reader, first time poster. {name} out of a {set} pack. Is this good?
+    Opened a {set} pack tonight. {name} on top. My hands are still shaking.
+    Not bragging but {name}. From {set}. Tonight. That is all.
+  `),
+  reply: lines(`
+    nice pull
+    Pics or it did not happen.
+    {name} is overrated. Fight me.
+    Back in my day a {set} pack cost the same as a sandwich.
+    {price}?? My price guide says half that.
+    My price guide says double that. Which guide are you reading?
+    Congrats! Sleeve it NOW.
+    I opened ten {set} packs and got nothing. This thread hurts.
+    Mods, can we get a pull thread sticky?
+    You should have kept it sealed. {cost} for a pack and you OPENED it?
+    Opening it was the right call. Packs are for opening.
+    lol {value} in cards from a {cost} pack
+    The art on {name} is so good.
+    Trade you three Grizzly Bears for it. Final offer.
+    This is why I play Fallen Empires. No stress.
+    Is the corner bent in the pic or is that my monitor?
+    Please post a scan. My modem is fast, I can take it.
+    Can confirm, my cousin pulled the same thing once. Maybe.
+    I've been collecting since Alpha and I have never seen that.
+    {name} in a binder is a crime. Toploader minimum.
+    Everyone in this thread is wrong except me.
+    Moving this to the trading forum. Again.
+    Wow. Just wow.
+    This is the kind of thread I joined for.
+    Stop posting pulls, you're making me buy packs.
+    What was in the rest of the pack though?
+    Reply to keep this on the front page
+    bump
+    +1 to everything above
+    The smell of a {set} pack is worth {cost} alone.
+  `),
+  mod: lines(`
+    Thread locked. You all argued about {name} for 14 pages.
+    Please keep it friendly. It is a card.
+    Moved to Pulls and Trades. Read the rules.
+    Reminder: no selling in this forum. Yes, even {name}.
+  `),
+};
+
+// Lyle, the regular at the card shop counter. He is not a bad guy. He just
+// thinks every trade he offers is fair, and he has not washed his hoodie this month.
+export const LYLE = {
+  hello: lines(`
+    Oh hey. Didn't see you come in. I'm always here. This is my spot.
+    Hey. Hey. Come here. I have a proposition.
+    *a smell of cheese puffs and old carpet drifts over*
+    You've got that look. The look of someone with a good card.
+    Before you say anything, hear me out.
+  `),
+  offer: lines(`
+    I'll give you {junk} for your {name}. That's a good deal. I checked.
+    {junk}. For the {name}. Take it or leave it. Please take it.
+    Okay okay. {junk}, and I'll throw in a handshake. For the {name}.
+    My final offer for {name}: {junk}. My mom says it's fair.
+    {name} for {junk}. Trust me, I've been doing this since 1993.
+  `),
+  junk: lines(`
+    three Grizzly Bears and a slightly damp Island
+    a Forest with a coffee ring on it and my lucky d20
+    four Mountains and half a bag of cheese puffs
+    a Plains, a Plains, and another Plains
+    two Thrulls and a coupon for a free soda that expired in 1998
+    my second-best Swamp and a high five
+    a rubber-banded stack of commons I haven't looked at
+    one Scryb Sprites, slightly chewed, and a cool rock
+    a binder page of lands and the last slice of pizza
+    my old dice bag, it still smells like the dice
+  `),
+  yes: lines(`
+    YES. Pleasure doing business. Don't tell the owner.
+    You won't regret this. Okay you might. But you won't.
+    *wipes hands on hoodie* Deal.
+    That's going straight in my trade binder. My good one.
+  `),
+  no: lines(`
+    Your loss. I'll be here. I'm always here.
+    Fine. FINE. I'll ask again in five minutes.
+    You'll be back. They always come back.
+    *sniffs* Rude.
+    Okay but think about it. The pizza is still warm.
+  `),
+  empty: lines(`
+    You've got nothing I want yet. Open some packs. I'll wait. I always wait.
+    Come back when your binder has something shiny. Not shiny shiny. You know what I mean.
+  `),
+};
