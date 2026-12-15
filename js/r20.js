@@ -65,7 +65,9 @@ export const PLACES = [
   { id: 'flood', n: 'Flood Sale at the Hobby Store', st: 0, who: null, open: [10, 19], blurb: 'The basement flooded. Damp cards at damp prices.', roof: '#4a7ab0' },
 ];
 export const placeById = (id) => PLACES.find((p) => p.id === id);
-export const isOpen = (p, t = new Date()) => { const h = hr(t); return p.open[0] <= h && h < p.open[1]; };
+// Ripton keeps late hours: every shop is open from 6 AM to 1 AM, and a few never close.
+export const OPENS_AT = 6;
+export const isOpen = (p, t = new Date()) => { const h = hr(t); return (p.open[0] === 0 && p.open[1] === 24) || h >= OPENS_AT || h < 1; };
 
 // Cardboard Con runs during the third week of every month.
 export const conOn = (t = new Date()) => t.getDate() >= 15 && t.getDate() <= 21;

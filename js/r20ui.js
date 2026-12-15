@@ -138,7 +138,7 @@ export function installR20(ctx) {
   function placeTile(p) {
     const open = isOpen(p) && (p.id !== 'con' || conOn());
     const pins = (T().pins || {})[p.id] || 0;
-    const sign = p.id === 'con' && !conOn() ? 'Third week of the month' : open ? 'Open' : `Closed · opens ${p.open[0] % 12 || 12}${p.open[0] < 12 ? ' AM' : ' PM'}`;
+    const sign = p.id === 'con' && !conOn() ? 'Third week of the month' : open ? 'Open' : 'Closed · opens 6 AM';
     return `<button type="button" class="n20-place${open ? '' : ' shut'}" data-n20="place" data-id="${p.id}" style="--roof:${p.roof}">
       <span class="n20-roof" aria-hidden="true"></span><b>${esc(p.n)}</b><small>${esc(sign)}</small>${pins ? `<span class="n20-pin" title="Cards found here">${pins} found</span>` : ''}${T().d[`v:${p.id}`] === today() ? '<span class="n20-been">Visited today</span>' : ''}</button>`;
   }
@@ -200,7 +200,7 @@ export function installR20(ctx) {
   function placeHTML(p) {
     const open = isOpen(p) && (p.id !== 'con' || conOn());
     if (!open) {
-      const why = p.id === 'con' ? 'Cardboard Con runs in the third week of every month. The hall is empty right now except for one person sweeping up lanyards.' : `It is closed right now. The sign says it opens at ${p.open[0] % 12 || 12} ${p.open[0] < 12 ? 'AM' : 'PM'}.`;
+      const why = p.id === 'con' ? 'Cardboard Con runs in the third week of every month. The hall is empty right now except for one person sweeping up lanyards.' : 'It is closed for the night. The sign on the door says it opens at 6 AM. Ripton keeps late hours, but not that late.';
       return `${placeHead(p)}<p class="n20-closed">${esc(why)}</p>`;
     }
     return `${placeHead(p)}${(BODY[p.id] || (() => ''))(p)}${res()}`;

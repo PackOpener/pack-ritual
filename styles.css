@@ -1858,8 +1858,8 @@ body.n19-open { overflow: hidden; }
 /* the paper */
 .n20-panel.n20-paper-p { background: #efe8d6; color: #1e1a14; }
 .n20-panel.n20-paper-p .n19-x { color: #4a4034; }
-.n20-mast { text-align: center; font: 900 clamp(26px, 5vw, 40px)/1 Georgia, 'Times New Roman', serif; border-bottom: 3px double #1e1a14; padding-bottom: 8px; margin: 0 30px 10px; }
-.n20-mast small { display: block; font: 13px/1.4 Georgia, serif; margin-top: 6px; }
+.n20-paper p.n20-mast { text-align: center; font: 900 clamp(26px, 5vw, 40px)/1 Georgia, 'Times New Roman', serif; border-bottom: 3px double #1e1a14; padding-bottom: 8px; margin: 0 30px 10px; }
+.n20-paper p.n20-mast small { display: block; font: 13px/1.4 Georgia, serif; margin-top: 6px; }
 .n20-head { font: 900 clamp(20px, 3.4vw, 30px)/1.1 Georgia, serif !important; text-align: center; margin: 8px 0 !important; }
 .n20-paper .src { color: #5a4c38; text-align: center; }
 .n20-paper-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 12px; }
