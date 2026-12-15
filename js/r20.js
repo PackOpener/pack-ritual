@@ -2,7 +2,7 @@
 // opening rituals, holidays and the words for all of it. No DOM here.
 // Everything is play money and made up for fun: no real shops, people, papers or stations.
 
-import { dayIndex, weekNumber, h32, pickR } from './r19.js?v=69';
+import { dayIndex, weekNumber, h32, pickR } from './r19.js?v=70';
 
 export { dayIndex, weekNumber };
 const hr = (t = new Date()) => t.getHours();
@@ -29,7 +29,7 @@ export const PEOPLE = {
   pat: { n: 'Pat next door', h: 'pat_and_the_leafblower', c: '#7a6a3a', about: 'Your neighbour. Owns a leaf blower and uses it at the worst moments.' },
   rook: { n: 'Rook', h: 'rook_delivers_pizza', c: '#b3402f', about: 'Delivers pizza. Has delivered to your door so often they have a key. They do not have a key.' },
   quire: { n: 'Ms. Quire', h: 'library_quire', c: '#4f6a8a', about: 'The librarian. Shushes the card show from across town.' },
-  verso: { n: 'Madame Verso', h: 'madame_verso', c: '#6a3f7a', about: 'Fortune teller. Reads the future in a stack of commons.' },
+  verso: { n: 'Mystic Verso', h: 'mystic_verso', c: '#6a3f7a', about: 'Fortune teller. Reads the future in a stack of commons.' },
   penpal: { n: 'The pen pal', h: 'unknown_sender', c: '#555555', about: 'Sends notes with no return address. Nobody knows who.' },
 };
 
@@ -57,7 +57,7 @@ export const PLACES = [
   { id: 'icecream', n: 'Ice Cream Truck', st: 1, who: null, open: [11, 21], blurb: 'Plays a tune you will not get out of your head. Sold here as text only.', roof: '#e08ab0' },
   { id: 'bakesale', n: 'Community Bake Sale', st: 2, who: 'pearl', open: [8, 16], blurb: 'Pies, cookies and, for some reason, a binder.', roof: '#d0a04a' },
   { id: 'antique', n: 'Old Town Antique Mall', st: 3, who: null, open: [10, 18], blurb: 'Booth 42 has sealed packs at antique-mall prices.', roof: '#8a6a4a' },
-  { id: 'fortune', n: "Madame Verso's Parlour", st: 4, who: 'verso', open: [12, 24], blurb: 'A beaded curtain, a crystal ball and a stack of commons.', roof: '#6a3f7a' },
+  { id: 'fortune', n: "Mystic Verso's Parlour", st: 4, who: 'verso', open: [12, 24], blurb: 'A beaded curtain, a crystal ball and a stack of commons.', roof: '#6a3f7a' },
   { id: 'toys', n: 'Toy Barn Clearance', st: 5, who: null, open: [9, 21], blurb: 'The clearance aisle is where accessories go to wait for you.', roof: '#3a8ac8' },
   { id: 'dentist', n: 'Dentist Waiting Room', st: 6, who: null, open: [8, 17], blurb: 'Magazines from 1995. Something is stuck between the pages.', roof: '#9ac8c8' },
   { id: 'lemonade', n: 'Lemonade Stand', st: 7, who: 'jesse', open: [10, 18], blurb: 'Lemonade, fifty cents. One card, two dollars. No refunds.', roof: '#e0d04a' },
@@ -193,7 +193,7 @@ export const PAWN_CASE = (wk = weekNumber()) => {
   while (out.length < 4) { const a = pickR(ACCESSORIES, r); if (!out.some((x) => x.a.id === a.id)) out.push({ a, usd: Math.round(5 + r() * 60) }); }
   return out;
 };
-export const SAL_LINES = ['Everything in the case is priced. The prices are firm. Firm-ish.', 'I had a guy in here yesterday try to pawn a common. A common.', 'No loans. I sell things. That is the whole business now.', 'If it is in the case, it is real. If it is under the counter, ask me twice.', 'I once bought a binder for ten dollars and sold it for twelve. Best day of my life.'];
+export const SAL_LINES = ['Everything in the case is priced. The prices are firm. Firm-ish.', 'I had someone in here yesterday try to pawn a common. A common.', 'No loans. I sell things. That is the whole business now.', 'If it is in the case, it is real. If it is under the counter, ask me twice.', 'I once bought a binder for ten dollars and sold it for twelve. Best day of my life.'];
 
 // ---- the storage unit auction --------------------------------------------------------
 export const UNITS = [
@@ -236,7 +236,7 @@ export const PRINT_LINES = ['Gus the printer makes a noise like a dragon and pri
 
 // ---- the barber -------------------------------------------------------------------------
 export const CUTS = ['The Classic Sleeve', 'The Toploader (flat on top)', 'The Crimp (zig-zag at the back)', 'The Booster (lots of volume)', 'The Mint (just a trim)', 'The Wizard (do not ask)'];
-export const MO_GOSSIP = ['Word is somebody pulled a Lotus at the laundromat. Word is wrong, I think.', 'Fran sold a storage unit with nothing but toploaders in it. Forty thousand of them.', 'Quill Ashby got a haircut here once. Paid with a hundred. Asked for a receipt.', 'Bev is making a new pie. Nobody knows what kind. Not even Bev.', 'Lyle came in and asked for "whatever looks good on stream." I gave him a regular haircut.', 'The mayor wants a statue of a booster pack in the park.', 'Dot says the post office is getting a new scale. Dot is excited. It is a scale.', 'Madame Verso predicted rain. It was sunny. She says the sun was emotionally rain.'];
+export const MO_GOSSIP = ['Word is somebody pulled a Lotus at the laundromat. Word is wrong, I think.', 'Fran sold a storage unit with nothing but toploaders in it. Forty thousand of them.', 'Quill Ashby got a haircut here once. Paid with a hundred. Asked for a receipt.', 'Bev is making a new pie. Nobody knows what kind. Not even Bev.', 'Lyle came in and asked for "whatever looks good on stream." I gave him a regular haircut.', 'The mayor wants a statue of a booster pack in the park.', 'Dot says the post office is getting a new scale. Dot is excited. It is a scale.', 'Mystic Verso predicted rain. It was sunny. Verso says the sun was emotionally rain.'];
 
 // ---- pizza --------------------------------------------------------------------------------
 export const PIZZAS = [
@@ -360,7 +360,7 @@ export const WEATHER = {
   winter: [['Snow', 'Snow all day. Good weather for staying in and opening packs.'], ['Bitter cold', 'Cold enough that the wrappers crack. Keep them indoors.'], ['Grey and still', 'Grey sky, no wind. A binder day.'], ['Light flurries', 'A few flakes. Pat is out with a leaf blower anyway.']],
   spring: [['Rain', 'Rain. Keep your cards away from the windows.'], ['Sunny', 'Sunny and mild. The swap meet moves outside.'], ['Windy', 'Windy. Hold onto your penny sleeves.']],
   summer: [['Heat wave', 'Heat wave. The wrappers are sticking together. Keep packs somewhere cool.'], ['Thunderstorm', 'Thunder in the afternoon. The dehumidifier is running.'], ['Perfect', 'Perfect weather. The ice cream truck is out.']],
-  fall: [['Crisp', 'Crisp and clear. Leaves everywhere. Pat is very busy.'], ['Drizzle', 'Drizzle. A good day for the library book sale.'], ['Foggy', 'Foggy morning. Madame Verso says it means something.']],
+  fall: [['Crisp', 'Crisp and clear. Leaves everywhere. Pat is very busy.'], ['Drizzle', 'Drizzle. A good day for the library book sale.'], ['Foggy', 'Foggy morning. Mystic Verso says it means something.']],
 };
 export const season = (t = new Date()) => { const m = t.getMonth(); return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'fall'; };
 export const weatherToday = (t = new Date()) => daily('wx', WEATHER[season(t)], dayIndex(t.getTime()));
@@ -405,7 +405,7 @@ export const holidayToday = (now = new Date()) => EVENTS.find((e) => e.m === now
 export const RADIO = {
   station: 'KRDB 94.3', show: 'Cardboard Hour', late: 'Slab Talk After Dark',
   callers: ['Caller from Wrapper Row: "Robin, I sniffed a pack today and I think I could smell the rare."', 'Caller from Sleeve Street: "Long time listener. I just want to say: sleeve your cards."', 'Caller from the diner: "This is Bev. Lyle, your fries are getting cold."', 'Caller from Crimp Court: "Is it a crime to run a leaf blower at 7 AM? Asking for my neighbour. My neighbour is me."', 'Caller from the school: "Hi Robin, it is Kid Jesse. Fair trades only. That is my message."', 'Caller who will not give a name: "I know who the pen pal is." (The line goes dead.)', 'Caller from Booster Avenue: "I opened a pack live on air in my car. It was all commons. I am fine."', 'Caller from the U-Store-It: "Fran here, unit 9 is full of lamps, come get them, please."'],
-  ads: ['This hour is brought to you by Second Hand Rose Thrift. We have mugs. So many mugs.', 'Mo\'s Barber Shop. Come for the haircut, stay for the gossip. Mostly the gossip.', 'Slice of Mana Pizza. Try the Counterspell. It cancels your hunger.', 'Copy & Print. Gus the printer misses you.', 'Madame Verso sees your future. It is on Booster Avenue. Walk-ins welcome.'],
+  ads: ['This hour is brought to you by Second Hand Rose Thrift. We have mugs. So many mugs.', 'Mo\'s Barber Shop. Come for the haircut, stay for the gossip. Mostly the gossip.', 'Slice of Mana Pizza. Try the Counterspell. It cancels your hunger.', 'Copy & Print. Gus the printer misses you.', 'Mystic Verso sees your future. It is on Booster Avenue. Walk-ins welcome.'],
   traffic: ['Traffic: the card show parking lot is full. People are parking on the lawn. The lawn is not happy.', 'Traffic: a slow-moving storage auction crowd on Penny Sleeve Way.', 'Traffic: the ice cream truck has stopped in the middle of Toploader Lane. Everyone is in line.', 'Traffic: a binder fell off a bike on Binder Boulevard. It has been rescued. The cards are fine.'],
   dedications: ['This next one goes out to Mox the cat, from everyone whose binder Mox has sat on.', 'A dedication to Lyle from Bev: "Pay your tab." Here is a song about tabs.', 'For Kid Jesse, the most honest trader in town: a song about handshakes.', 'From Quill Ashby to "everyone with a smaller collection": no song. Just silence.'],
   latenight: ['It is late. The slab talk begins. Tonight\'s question: would you crack a 9 for a chance at a 10?', 'Caller: "I just look at my slabs at night. In the dark. Is that weird?" Robin: "Yes. Keep going."', 'Robin: "Remember, folks: a slab is just a card in a very serious house."', 'Caller: "I dreamt I graded my own cat. 10. Gem mint."'],
@@ -415,7 +415,7 @@ export const BRAG_LINES = ['Robin: "Folks, we have a caller with a {card}. On th
 
 // ---- the phone ------------------------------------------------------------------------
 export const TEXTS = {
-  pearl: ['Did you get my letter, sweetie? Check the post office!', 'I put a card in with the letter. The man at the shop said it was "a good one". He had a lovely beard.', 'Are you eating? Cards are not food.', 'I saw you on the internet! Or someone like you. Were you on the internet?'],
+  pearl: ['Did you get my letter, sweetie? Check the post office!', 'I put a card in with the letter. The person at the shop said it was "a good one". They had a lovely beard.', 'Are you eating? Cards are not food.', 'I saw you on the internet! Or someone like you. Were you on the internet?'],
   lyle: ['ok', 'yo come to the dinr', 'i traded my lunch for a commn', 'did u see my strem', 'happy brithday to ME', 'can i borow the cat', 'whats a toplaoder again', 'BUD i mean FRIEND i mean PAL i pulled a rare', 'dont tell bev'],
   dot: ['Package at the P.O. box. Good packing on this one. Bubble wrap AND a toploader. Proud of whoever sent it.', 'Your box is ready. I weighed it. It weighs about one card.', 'Somebody sent you a letter with a cat stamp. Very nice stamp.'],
   jesse: ['Fair trade at the gym today if you want. My mom says I can trade until five.', 'I have doubles. You have doubles. Let us fix that.'],
@@ -476,7 +476,7 @@ export const POLLS = [
   ['Best opening ritual?', ['Blow on it', 'Knock three times', 'Lucky socks', 'Let the cat pick']],
 ];
 export const HOT_TAKES = ['Hot take: the commons are the real treasure. Lukewarm take: the rares are also good.', 'Hot take: you should open your packs at the kitchen table, not on a couch. Couches eat cards.', 'Hot take: binders should be organised by art, not by number.', 'Hot take: the wrapper is part of the collection. Keep your wrappers.', 'Hot take: Homelands is fine. (This post has been reported 400 times.)'];
-export const RUMOURS = ['Rumour: someone found a rare in a library book. (True. It was you, maybe.)', 'Rumour: Fran has a unit with a sealed box in it.', 'Rumour: the pen pal is Bev.', 'Rumour: Quill Ashby has never opened a pack in their life.', 'Rumour: Madame Verso was right about something once.'];
+export const RUMOURS = ['Rumour: someone found a rare in a library book. (True. It was you, maybe.)', 'Rumour: Fran has a unit with a sealed box in it.', 'Rumour: the pen pal is Bev.', 'Rumour: Quill Ashby has never opened a pack in their life.', 'Rumour: Mystic Verso was right about something once.'];
 
 // ---- chat: town talk in streamer mode -------------------------------------------------
 export const CHAT_TOWN = [
@@ -484,7 +484,7 @@ export const CHAT_TOWN = [
   'Fran talks so fast', 'what is in the storage unit', 'go to the swap meet, Jesse is the best', 'Kid Jesse for mayor', 'Mayor Huxley for mayor again', 'the binder bench is real??',
   'what ritual did you do', 'knock three times, it works', 'lucky socks ritual or nothing', 'let Mox pick the pack', 'blow on it for luck', 'i always hold my breath when i open',
   'did you get an insert card', 'the blank card is the rarest thing in the game', 'i got the gum stick one time', 'collect them all insert lol', 'show the polaroid', 'frame that card',
-  'Pat is running the leaf blower again', 'Pat and that leaf blower lol', 'leaf blower gate', 'what did the fortune teller say', 'Madame Verso was right last time', 'Verso is never wrong (she is often wrong)',
+  'Pat is running the leaf blower again', 'Pat and that leaf blower lol', 'leaf blower gate', 'what did the fortune teller say', 'Mystic Verso was right last time', 'Verso is never wrong (Verso is often wrong)',
   'did Dot bring the mail yet', 'check the PO box', 'pen pal mystery when', 'who is the pen pal', 'i think the pen pal is Lyle', 'the pen pal is the cat',
   'KRDB is playing in my kitchen rn', 'call in to cardboard hour', 'caller number 10 wins a pack', 'slab talk after dark is my favourite show', 'Robin has the best radio voice', 'the comic in the paper today was so good',
   'sleeve and toploader comic best comic', 'what is your horoscope', 'sign of the Island here', 'sign of the Swamp gang', 'the classifieds are unhinged today', 'someone is selling a haunted binder',

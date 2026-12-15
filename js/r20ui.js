@@ -2,9 +2,9 @@
 // paper, the radio, the Odds & ends, Journal and Tools rooms, and the extras after a pack.
 // Everything is play money and made up for fun.
 
-import { PACK_SETS, setByCode, imageUrl, isBasicLand, markFirst, bankBalance, spendOther, earnOther, money } from './core.js?v=69';
-import { FURNITURE, THEMES } from './r19.js?v=69';
-import { L } from './chatlines.js?v=69';
+import { PACK_SETS, setByCode, imageUrl, isBasicLand, markFirst, bankBalance, spendOther, earnOther, money } from './core.js?v=70';
+import { FURNITURE, THEMES } from './r19.js?v=70';
+import { L } from './chatlines.js?v=70';
 import {
   dayIndex, weekNumber, isNight, daily, weekly, fill, seeded, PEOPLE, STREETS, PLACES, placeById, isOpen, conOn, rollTable,
   ACC_KINDS, ACCESSORIES, accById, pickAcc, PAWN_CASE, SAL_LINES, UNITS, FRAN_LINES, unitContents, MENU, OVERHEARD, BEV_LINES,
@@ -14,7 +14,7 @@ import {
   notices, upcoming, holidayToday, RADIO, BRAG_LINES, TEXTS, GROUP_CHAT, VOICEMAILS, SPAM, REPLIES, PEARL_LETTERS, PENPAL,
   TOWN_POSTS, TOWN_TRENDS, POLLS, HOT_TAKES, RUMOURS, CHAT_TOWN, CHAT_INSERT, CHAT_RITUAL, COMPARISONS, WILL, AUDIT, MUSEUM_LABEL,
   FURNITURE_20, THEMES_20, PARROT,
-} from './r20.js?v=69';
+} from './r20.js?v=70';
 
 export const TOWN_NAME = 'Ripton';
 
@@ -54,6 +54,7 @@ export function installR20(ctx) {
   function shut() { box.hidden = true; panel.innerHTML = ''; current = null; document.body.classList.remove('n19-open', 'n20-printing'); if (ctx.view() === 'town') renderTown(); }
   box.addEventListener('click', (e) => { if (e.target === box) shut(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) shut(); });
+  window.addEventListener('hashchange', () => { if (!box.hidden) shut(); });
 
   // ---------- money ----------
   function pay(usd, then) {
@@ -262,7 +263,7 @@ export function installR20(ctx) {
     },
     con: () => {
       const month = `${new Date().getFullYear()}-${new Date().getMonth()}`;
-      return `<p>Badges at the door. A man dressed as a slab waves you in.</p>
+      return `<p>Badges at the door. Someone dressed as a slab waves you in.</p>
         <div class="n20-acts">${btn('con', 'lanyard', T().d.lanyard === month ? 'You have this month\'s lanyard' : 'Pick up a lanyard (free)', T().d.lanyard === month)}${once('con', 'panel', 'Sit in on a panel', 0)}${btn('con', 'pins', `Buy a blind-bag pin · ${m(8)}`)}${once('con', 'cosplay', 'Enter the cosplay contest', 0)}</div>
         <p class="src">Panel today: ${esc(daily('panel', PANELS))}</p>`;
     },
@@ -274,8 +275,8 @@ export function installR20(ctx) {
     },
     fortune: () => {
       const f = T().fort;
-      return `<p>A beaded curtain. Madame Verso shuffles a stack of commons and does not look up.</p>${f ? `<p class="n20-q">Madame Verso: "${esc(fill(pick(VERSO_LINES), { pred: `your next pack holds ${f.t}` }))}"</p><p class="src">Open a pack and she will find out if she was right.</p>` : once('fortune', 'read', 'Have your next pack read', 10)}
-        <p class="src">Her record so far: ${T().fr || 0} right, ${T().fw || 0} wrong.</p>`;
+      return `<p>A beaded curtain. Mystic Verso shuffles a stack of commons and does not look up.</p>${f ? `<p class="n20-q">Mystic Verso: "${esc(fill(pick(VERSO_LINES), { pred: `your next pack holds ${f.t}` }))}"</p><p class="src">Open a pack and you will find out if Verso was right.</p>` : once('fortune', 'read', 'Have your next pack read', 10)}
+        <p class="src">Verso's record so far: ${T().fr || 0} right, ${T().fw || 0} wrong.</p>`;
     },
     toys: () => `<p>The clearance aisle. Everything has three stickers on it.</p>${btn('toys', 'clear', `Grab something from clearance · ${m(6)}`)}`,
     dentist: () => `<p>Nobody is here to see the dentist. Everyone is here for the magazines.</p>${once('dentist', 'wait', 'Flip through a magazine', 0)}`,
@@ -513,7 +514,7 @@ export function installR20(ctx) {
         markDay('fortune:read'); bump('fortune');
         const pr = pick(PREDICTIONS);
         t.fort = { k: pr.k, v: pr.v || '', t: pr.t };
-        lastResult = `<p class="n20-q">Madame Verso: "${esc(fill(pick(VERSO_LINES), { pred: `your next pack holds ${pr.t}` }))}"</p>`; break;
+        lastResult = `<p class="n20-q">Mystic Verso: "${esc(fill(pick(VERSO_LINES), { pred: `your next pack holds ${pr.t}` }))}"</p>`; break;
       }
       case 'dentist:none': break;
       case 'lemonade:drink': if (!pay(0.5, go)) return; visited('lemonade'); bump('lemonade'); lastResult = '<p>Very sour. Very good. Kid Jesse gives you a thumbs-up.</p>'; break;
@@ -749,7 +750,7 @@ export function installR20(ctx) {
     const j = t.journal || [];
     const rit = Object.entries(t.ritStats || {}).map(([k, v]) => ({ k, n: v.n, avg: v.n ? v.sum / v.n : 0 })).filter((x) => RITUALS[x.k]).sort((a, b) => b.avg - a.avg);
     return `<div class="n20-jtop"><label>Opening ritual <select data-n20="ritual">${Object.entries(RITUALS).map(([k, r]) => `<option value="${k}"${(t.rit || 'none') === k ? ' selected' : ''}>${esc(r.n)}</option>`).join('')}</select></label>
-      <p>Dry spell: <b>${t.dry || 0}</b> ${t.dry === 1 ? 'pack' : 'packs'} since a card worth ${m(5)} or more · Best lucky streak: <b>${t.bestStreak || 0}</b> · Madame Verso: ${t.fr || 0} right, ${t.fw || 0} wrong</p></div>
+      <p>Dry spell: <b>${t.dry || 0}</b> ${t.dry === 1 ? 'pack' : 'packs'} since a card worth ${m(5)} or more · Best lucky streak: <b>${t.bestStreak || 0}</b> · Mystic Verso: ${t.fr || 0} right, ${t.fw || 0} wrong</p></div>
       ${rit.length ? `<h3 class="n19-h">Ritual report</h3><p class="src">Which ritual has the best average pull. Rituals do nothing, of course. Probably.</p><ol class="n20-rit">${rit.map((x) => `<li><b>${esc(RITUALS[x.k].n)}</b><span>${x.n} ${x.n === 1 ? 'pack' : 'packs'} · best card averages ${m(x.avg)}</span></li>`).join('')}</ol>` : ''}
       <h3 class="n19-h">Opening journal</h3>${j.length ? `<ol class="n20-journal">${j.slice(0, 40).map((x) => `<li><time>${new Date(x.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time><span>${esc(x.txt)}</span></li>`).join('')}</ol>` : '<p class="src">Every pack you open from now on gets a line here: the ritual, the scale, the tear and the best card.</p>'}`;
   }
@@ -797,7 +798,7 @@ export function installR20(ctx) {
       <section><h3 class="n19-h">What your cards could buy in ${TOWN_NAME}</h3><ul class="n20-small">${COMPARISONS.map((x) => `<li><b>${Math.floor(worth / x.usd).toLocaleString('en-US')}</b> ${esc(x.n)}</li>`).join('')}</ul><p class="src">Play money, and you would never sell them anyway.</p></section>
       <section><h3 class="n19-h">Alphabet challenge</h3><p>${letters.size} of 26 letters. ${missing.length ? `Still missing a card starting with ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? '…' : ''}.` : 'Every letter! Even Q.'}</p></section>
       <section><h3 class="n19-h">Your most-owned commons</h3><ol class="n20-small">${commons.map(([c, n]) => `<li>${esc(c.n)} <small>×${n}</small></li>`).join('') || '<li>No commons yet.</li>'}</ol></section>
-      <section><h3 class="n19-h">${yr} in review</h3><p>${thisYear.length ? `${thisYear.length} openings this year, ${m(thisYear.reduce((a, x) => a + (x.value || 0), 0))} pulled in all, and the best card was worth ${m(Math.max(0, ...thisYear.map((x) => (x.best ? x.best.p : 0))))}.` : 'Nothing opened this year yet.'}</p></section>
+      <section><h3 class="n19-h">${yr} in review</h3><p>${thisYear.length ? `Your pull history logs ${thisYear.length} openings this year, ${m(thisYear.reduce((a, x) => a + (x.value || 0), 0))} pulled in all, and the best card was worth ${m(Math.max(0, ...thisYear.map((x) => (x.best ? x.best.p : 0))))}.` : 'Nothing opened this year yet.'}</p></section>
       ${best ? `<section><h3 class="n19-h">Museum label</h3><pre class="n20-label">${esc(MUSEUM_LABEL(best, bestSet ? bestSet.name : '', bestSet ? bestSet.year || '' : ''))}</pre></section>` : ''}
       <section><h3 class="n19-h">Time capsule</h3><p>Seal one copy of a card for a year. It leaves your binder and comes back next year. You can open it early, but where is the fun in that.</p>
         ${capsule.length ? `<ul class="n20-small">${capsule.map((x, i) => { const c = ctx.cardIndex.get(x.c); const ready = Date.now() - x.at >= 365 * 86400000; return c ? `<li>${esc(c.n)}, sealed ${new Date(x.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} <button type="button" class="ghost" data-n20="capopen" data-i="${i}">${ready ? 'Open it' : 'Open early'}</button></li>` : ''; }).join('')}</ul>` : ''}
@@ -819,7 +820,7 @@ export function installR20(ctx) {
   // AFTER A PACK
   // =====================================================================================
   let note = null;
-  function onPull(cards, set) {
+  function onPull(cards, set, grams) {
     const col = C();
     const t = T();
     const real = cards.filter((c) => !c.rulebook && !c.junk);
@@ -837,18 +838,18 @@ export function installR20(ctx) {
     rs.n++; rs.sum = Math.round((rs.sum + priceOf(best)) * 100) / 100;
     t.ritStats[t.rit || 'none'] = rs;
     // the kitchen scale and the tear
-    const g = (17.5 + r() * 3.5).toFixed(1);
-    if (r() < 0.5) lines.push(fill(pick(WEIGH), { g }));
+    const g = grams ? Number(grams).toFixed(1) : null;
+    if (g) lines.push(fill(pick(WEIGH), { g }));
     const tear = pick(TEAR); const score = 5 + Math.floor(r() * 6);
     lines.push(`Tear: ${tear}, ${score}/10.`);
     // dry spells and streaks
     if (priceOf(best) >= 5) { if ((t.dry || 0) >= 10) lines.push(`That ends a dry spell of ${t.dry} packs.`); t.dry = 0; t.streak = (t.streak || 0) + 1; t.bestStreak = Math.max(t.bestStreak || 0, t.streak); if (t.streak >= 3) lines.push(`${t.streak} good packs in a row. A lucky streak.`); }
     else { t.dry = (t.dry || 0) + 1; t.streak = 0; if (t.dry >= 5 && t.dry % 5 === 0) lines.push(`Dry spell: ${t.dry} packs without a card worth ${m(5)}.`); }
-    // Madame Verso's reading
+    // Mystic Verso's reading
     if (t.fort) {
       const f = t.fort;
       const hit = f.k === 'col' ? real.some((c) => (c.c || '').includes(f.v)) : f.k === 'land' ? real.some((c) => /Land/.test(c.t)) : f.k === 'artifact' ? real.some((c) => /Artifact/.test(c.t)) : real.some((c) => c.r === 'rare' && priceOf(c) > 5);
-      if (hit) { t.fr = (t.fr || 0) + 1; lines.push(`Madame Verso said ${f.t}. She was right.`); } else { t.fw = (t.fw || 0) + 1; lines.push(`Madame Verso said ${f.t}. She was wrong. She will say it was emotionally right.`); }
+      if (hit) { t.fr = (t.fr || 0) + 1; lines.push(`Mystic Verso said ${f.t}. Verso was right.`); } else { t.fw = (t.fw || 0) + 1; lines.push(`Mystic Verso said ${f.t}. Verso was wrong. Verso will say it was emotionally right.`); }
       t.fort = null;
     }
     // the doorbell

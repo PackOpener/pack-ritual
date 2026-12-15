@@ -3,7 +3,7 @@
 // furniture, the rival collector, the press and the rest. No DOM here.
 // Everything is play money and made up for fun: no real shops, people or papers.
 
-import { makeRng, slabValue, isBasicLand, FBB_LANGS } from './core.js?v=69';
+import { makeRng, slabValue, isBasicLand, FBB_LANGS } from './core.js?v=70';
 
 const h32 = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const pickR = (arr, r) => arr[Math.floor(r() * arr.length)];

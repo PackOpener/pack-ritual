@@ -13,13 +13,13 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet, PACK_SETS,
-} from './core.js?v=69';
-import { fbbCount } from './r19.js?v=69';
-import { installR19 } from './r19ui.js?v=69';
-import { installR20 } from './r20ui.js?v=69';
-import { createStream } from './stream.js?v=69';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=69';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=69';
+} from './core.js?v=70';
+import { fbbCount } from './r19.js?v=70';
+import { installR19 } from './r19ui.js?v=70';
+import { installR20 } from './r20ui.js?v=70';
+import { createStream } from './stream.js?v=70';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=70';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=70';
 L.wish = WISH;
 
 {
@@ -362,7 +362,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=69` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=70` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -949,7 +949,7 @@ L.wish = WISH;
       updateTally();
       checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
       checkMilestones(r.set);
-      if (!r.resealed) { r19.onPull(r.pack, r.set); r20.onPull(r.pack, r.set); }
+      if (!r.resealed) { r19.onPull(r.pack, r.set); r20.onPull(r.pack, r.set, r.weight && r.weight.grams); }
     }
     r.idx = 0;
     r.phase = 'reveal';
