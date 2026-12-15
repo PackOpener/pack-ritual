@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=67">
+  <link rel="stylesheet" href="styles.css?v=68">
 </head>
 <body>
   <header class="top">
@@ -25,6 +25,7 @@
       <a href="#binder" data-view="binder">Binder</a>
       <a href="#slabs" data-view="slabs">Slabs</a>
       <a href="#room" data-view="room">Room</a>
+      <a href="#town" data-view="town">Town</a>
       <a href="#shop" data-view="shop">Shop</a>
       <a href="#badges" data-view="badges">Badges</a>
     </nav>
@@ -51,6 +52,7 @@
         </div>
       </div>
       <div class="attic" id="attic" hidden></div>
+      <div id="n20-today"></div>
       <div class="n19-packs" id="n19-packs" hidden></div>
       <div class="shelf-wrap">
         <button class="shelf-nav prev" type="button" aria-label="Previous pack">‹</button>
@@ -108,6 +110,11 @@
     <section id="view-room" class="view" hidden aria-labelledby="room-title">
       <div class="binder-head"><h1 id="room-title">Your collection room</h1></div>
       <div id="room-body"></div>
+    </section>
+
+    <section id="view-town" class="view" hidden aria-labelledby="town-title">
+      <div class="binder-head"><h1 id="town-title">Ripton</h1></div>
+      <div id="town-body"></div>
     </section>
 
     <section id="view-shop" class="view" hidden aria-labelledby="shop-title">
@@ -179,6 +186,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=67"></script>
+  <script type="module" src="js/app.js?v=68"></script>
 </body>
 </html>

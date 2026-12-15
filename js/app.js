@@ -13,12 +13,13 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet, PACK_SETS,
-} from './core.js?v=67';
-import { fbbCount } from './r19.js?v=67';
-import { installR19 } from './r19ui.js?v=67';
-import { createStream } from './stream.js?v=67';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=67';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=67';
+} from './core.js?v=68';
+import { fbbCount } from './r19.js?v=68';
+import { installR19 } from './r19ui.js?v=68';
+import { installR20 } from './r20ui.js?v=68';
+import { createStream } from './stream.js?v=68';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=68';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=68';
 L.wish = WISH;
 
 {
@@ -361,7 +362,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=67` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=68` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -576,6 +577,13 @@ L.wish = WISH;
     calm: () => calm, fast: () => r19fast, zoomDirty: () => { zoomDirty = true; },
     showBinder: (code) => { binder.set = code; binder.page = -1; if (location.hash === '#binder') renderBinder(); else location.hash = '#binder'; },
     openFree: (code, label, done) => { freeNext = { label, done }; openStage(code, 'pack'); },
+  });
+  const r20 = installR20({
+    $, esc, toast: (m) => toast(m), getCol: () => col,
+    save: () => { saveCollection(store, col); updateTally(); },
+    setCache, cardIndex, cardSetOf, loadSet: (c) => loadSet(c), loadOwnedSets: (fn) => loadOwnedSets(fn),
+    showMoneyStore: (n, fn) => showMoneyStore(n, fn), checkBadges: (b, q) => checkBadges(b, q), feedPush: (o) => feedPush(o),
+    renderRoom: () => { if (view === 'room') renderRoom(); }, view: () => view,
   });
   const stream = createStream({
     stage, inner, store, money, esc, isBasicLand,
@@ -941,7 +949,7 @@ L.wish = WISH;
       updateTally();
       checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
       checkMilestones(r.set);
-      if (!r.resealed) r19.onPull(r.pack, r.set);
+      if (!r.resealed) { r19.onPull(r.pack, r.set); r20.onPull(r.pack, r.set); }
     }
     r.idx = 0;
     r.phase = 'reveal';
@@ -1103,7 +1111,7 @@ L.wish = WISH;
       <h2>${b ? `Pack ${r.boxIdx + 1} of ${r.set.boxPacks} from your ${esc(r.set.short)} box` : `Your ${r.resealed ? 'resealed ' : ''}${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
       ${r.resealed ? `<div class="refund-box" id="refund-box">${refundHTML(r)}</div>` : `<p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
       <p class="sub hint-vhg">Tap a card to see it larger, or to send it to VHG for grading.</p>`}
-      ${resultHTML(r)}
+      ${resultHTML(r)}${r.resealed ? '' : r20.summaryHTML()}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
         <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
         <button type="button" class="pull${c.junk ? ' junk' : ''}${c.err ? ' misprint' : ''}" data-id="${esc(c.id)}"${c.err ? ' data-mp="1"' : ''}${c.junk ? ' disabled' : ''} style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}${c.err ? ', misprint' : ''}">
@@ -2146,7 +2154,7 @@ L.wish = WISH;
   }
   function feedLoop() {
     clearTimeout(feedTimer);
-    feedTimer = setTimeout(() => { if (!document.hidden) feedPush(r19.feedPost() || feedRandomPost()); feedLoop(); }, 16000 + Math.random() * 16000);
+    feedTimer = setTimeout(() => { if (!document.hidden) feedPush(r20.feedPost() || r19.feedPost() || feedRandomPost()); feedLoop(); }, 16000 + Math.random() * 16000);
   }
   function syncFeed() {
     document.body.classList.toggle('feed-open', feedOpen);
@@ -2406,7 +2414,7 @@ L.wish = WISH;
 
   // ---------- The collection room ----------
   const roomView = { tab: 'shelves' };
-  const ROOM_TABS = [['shelves', 'Shelves'], ['showcase', 'Showcase'], ['vault', 'Vault'], ['museum', 'Museum'], ['wall', 'Wrapper wall'], ['stats', 'Stats'], ['hunt', 'Hunt board'], ['history', 'Pull history'], ['forum', 'Forum'], ['mail', 'Mailbag'], ['guide', 'Price guide'], ...r19.ROOM_TABS];
+  const ROOM_TABS = [['shelves', 'Shelves'], ['showcase', 'Showcase'], ['vault', 'Vault'], ['museum', 'Museum'], ['wall', 'Wrapper wall'], ['stats', 'Stats'], ['hunt', 'Hunt board'], ['history', 'Pull history'], ['forum', 'Forum'], ['mail', 'Mailbag'], ['guide', 'Price guide'], ...r19.ROOM_TABS, ...r20.ROOM_TABS];
   const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   function renderRoom() {
     const body = $('#room-body');
@@ -2415,7 +2423,7 @@ L.wish = WISH;
     const tab = ROOM_TABS.some(([k]) => k === roomView.tab) ? roomView.tab : 'shelves';
     body.innerHTML = `<div class="seg room-tabs" role="tablist" aria-label="Collection room">${ROOM_TABS.map(([k, label]) =>
       `<button type="button" role="tab" data-room="${k}" aria-selected="${k === tab}">${label}</button>`).join('')}</div>
-      <div class="room-pane">${r19.ROOM_TABS.some(([k]) => k === tab) ? r19.roomHTML(tab) : ({ museum: museumHTML, history: historyHTML, guide: guideHTML, vault: vaultHTML, forum: forumListHTML, showcase: showcaseHTML, wall: wallHTML, stats: statsHTML, hunt: huntHTML, mail: mailbagHTML }[tab] || shelvesHTML)()}</div>`;
+      <div class="room-pane">${r20.ROOM_TABS.some(([k]) => k === tab) ? r20.roomHTML(tab) : r19.ROOM_TABS.some(([k]) => k === tab) ? r19.roomHTML(tab) : ({ museum: museumHTML, history: historyHTML, guide: guideHTML, vault: vaultHTML, forum: forumListHTML, showcase: showcaseHTML, wall: wallHTML, stats: statsHTML, hunt: huntHTML, mail: mailbagHTML }[tab] || shelvesHTML)()}</div>`;
   }
   const SPINE = { lea: '#20232a', leb: '#2a2620', '2ed': '#e9e1cf', '3ed': '#d8cfb8', arn: '#8a4a1f', atq: '#6b5a3a', leg: '#5a2a4a', drk: '#2b2b38', fem: '#3a4a5a', hml: '#4a5a3a', sum: '#d9c48a', ced: '#14161b' };
   function shelvesHTML() {
@@ -3208,6 +3216,7 @@ L.wish = WISH;
   // The attic pack on the Packs page: free, once a day.
   function renderAttic() {
     r19.renderPacks();
+    r20.renderToday();
     const box = $('#attic');
     if (!box) return;
     if (prefs.shelf !== 'packs') { box.hidden = true; return; }
@@ -3230,7 +3239,7 @@ L.wish = WISH;
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'title-in') saveTitle(); });
 
   // ---------- routing and keys ----------
-  const VIEWS = ['packs', 'binder', 'slabs', 'room', 'shop', 'badges'];
+  const VIEWS = ['packs', 'binder', 'slabs', 'room', 'town', 'shop', 'badges'];
   let view = 'packs';
   function route() {
     const h = location.hash.slice(1);
@@ -3247,6 +3256,7 @@ L.wish = WISH;
     else if (view === 'shop') renderShop();
     else if (view === 'badges') renderBadges();
     else if (view === 'room') renderRoom();
+    else if (view === 'town') r20.renderTown();
     else updateShelfMeta();
   }
   window.addEventListener('hashchange', route);
@@ -3473,7 +3483,7 @@ L.wish = WISH;
       half: Object.values(col.miles || {}).filter((m) => m >= 50).length,
       wallSets: SETS.filter((st) => (col.packs[st.code] || 0) + ((col.decks || {})[st.code] || 0) > 0).length, named: col.title ? 1 : 0,
       bought: col.bought || {}, haggles: col.haggles || 0, auctions: col.auctions || 0, snipes: col.snipes || 0, ced: (col.boxes || {}).ced || 0,
-      fbb: fbbCount(col), sum: (col.packs.sum || 0) + ((col.boxes || {}).sum || 0), advent: (col.advent || { d: [] }).d.length, cat: (col.decor || {}).cat ? 1 : 0, press: (col.press || []).length,
+      ...r20.stats(), fbb: fbbCount(col), sum: (col.packs.sum || 0) + ((col.boxes || {}).sum || 0), advent: (col.advent || { d: [] }).d.length, cat: (col.decor || {}).cat ? 1 : 0, press: (col.press || []).length,
     };
   }
   function checkBadges(best = 0, quiet = false) {
@@ -3559,7 +3569,7 @@ L.wish = WISH;
   // Expose a tiny hook for automated tests.
   window.__packRitual = { get collection() { return col; }, setCache, attic: () => { atticNext = true; }, renderRoom, roomView, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
-    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col), r19, r19fast(on = true) { r19fast = on; }, free(code, label = 'Free') { freeNext = { label }; openStage(code, 'pack'); }, closeStage: () => closeStage() };
+    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col), r19, r20, r19fast(on = true) { r19fast = on; }, free(code, label = 'Free') { freeNext = { label }; openStage(code, 'pack'); }, closeStage: () => closeStage() };
 }
 function rmBoxTint(s) {
   const bg = s.bg || (s.code === 'rev' || s.code === '3ed' ? ['#c99a3e', '#8a6420'] : ['#8a4f2e', '#5a2f18']);

@@ -5,19 +5,19 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=67', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=68', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=67', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=68', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=67', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=68', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=67', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=68', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
   // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
@@ -529,10 +529,48 @@ export const COLLECTION_KEY = 'packritual:collection:v1';
 // Round 19: the card show and the other places to buy, foreign packs, the room's furniture,
 // the press clippings and the rest. Each is checked again when a saved collection loads.
 export const R19_FIELDS = () => ({ spentOther: 0, earnedOther: 0, fbb: {}, signed: {}, trade: [], deck: [], grails: [], worth: [], decor: { own: [], theme: 'basement', cat: 0, holiday: 1 }, guest: [], press: [], clips: [], advent: { y: 0, d: [] }, stocking: 0, party: 0, garage: 0, estate: [], bought: {}, haggles: 0, snipes: 0, auctions: 0, appraised: 0, moms: 0 });
+// Round 20: the town of Ripton. Accessories, insert cards, rituals, the journal, the phone,
+// photos, frames and the rest live in t20. Each part is checked again when a collection loads.
+export const R20_FIELDS = () => ({ t20: { own: [], ins: {}, d: {}, rit: 'none', photos: [], frames: [], journal: [], fort: null, dry: 0, streak: 0, bestStreak: 0, fr: 0, fw: 0, letters: [], rep: {}, vm: [], cpn: [], cap: [], pins: {}, ritStats: {}, found: 0, spent: 0, seen: 0, dnd: 0, cut: '', cotm: '', audit: '' } });
+export function cleanT20(raw) {
+  const t = R20_FIELDS().t20;
+  if (!raw || typeof raw !== 'object') return t;
+  const uuid = (x) => /^[0-9a-f-]{36}$/i.test(String(x));
+  const int = (v, max = 1e9) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const at = (v) => (Number(v) > 0 ? Number(v) : 0);
+  if (Array.isArray(raw.own)) t.own = [...new Set(raw.own.filter((x) => typeof x === 'string' && /^[a-z]{3}-[a-z0-9]{1,12}$/.test(x)))].slice(0, 300);
+  for (const k of ['ins', 'pins']) if (raw[k] && typeof raw[k] === 'object') for (const [id, n] of Object.entries(raw[k])) if (/^[a-z]{1,12}$/.test(id) && int(n)) t[k][id] = int(n, 99999);
+  if (raw.d && typeof raw.d === 'object') {
+    let n = 0;
+    for (const [k, v] of Object.entries(raw.d)) {
+      if (n > 400 || !/^[a-z0-9:]{1,24}$/.test(k)) continue;
+      if (typeof v === 'number' && Number.isFinite(v)) { t.d[k] = Math.trunc(v); n++; } else if (typeof v === 'string' && /^\d{4}-\d{1,2}$/.test(v)) { t.d[k] = v; n++; }
+    }
+  }
+  if (typeof raw.rit === 'string' && /^[a-z]{1,10}$/.test(raw.rit)) t.rit = raw.rit;
+  if (Array.isArray(raw.photos)) t.photos = raw.photos.filter((x) => x && uuid(x.c)).slice(0, 40).map((x) => ({ c: String(x.c), pose: str(x.pose, 80), bg: str(x.bg, 40), at: at(x.at) }));
+  if (Array.isArray(raw.frames)) t.frames = raw.frames.filter((x) => x && uuid(x.c)).slice(-30).map((x) => ({ c: String(x.c), mat: str(x.mat, 60), at: at(x.at) }));
+  if (Array.isArray(raw.journal)) t.journal = raw.journal.filter((x) => x && typeof x.txt === 'string').slice(0, 120).map((x) => ({ at: at(x.at), txt: str(x.txt, 300) }));
+  if (raw.fort && typeof raw.fort === 'object' && ['col', 'land', 'artifact', 'rare5'].includes(raw.fort.k)) t.fort = { k: raw.fort.k, v: /^[WUBRG]?$/.test(String(raw.fort.v || '')) ? String(raw.fort.v || '') : '', t: str(raw.fort.t, 60) };
+  for (const k of ['dry', 'streak', 'bestStreak', 'fr', 'fw', 'found', 'seen']) t[k] = int(raw[k]);
+  t.spent = Number(raw.spent) > 0 ? Math.round(Number(raw.spent) * 100) / 100 : 0;
+  t.dnd = raw.dnd ? 1 : 0;
+  if (Array.isArray(raw.letters)) t.letters = raw.letters.filter((x) => x && ['pearl', 'penpal'].includes(x.k)).slice(0, 52).map((x) => ({ w: int(x.w), k: x.k, at: at(x.at) }));
+  if (raw.rep && typeof raw.rep === 'object') for (const [k, v] of Object.entries(raw.rep)) if (/^[a-z]{1,10}$/.test(k) && Array.isArray(v)) t.rep[k] = v.filter((x) => typeof x === 'string').slice(-8).map((x) => x.slice(0, 40));
+  if (Array.isArray(raw.vm)) t.vm = [...new Set(raw.vm.map((x) => Math.floor(Number(x))).filter((x) => x >= 0 && x < 20))];
+  if (Array.isArray(raw.cpn)) t.cpn = [...new Set(raw.cpn.filter((x) => typeof x === 'string' && /^[a-z]{1,10}$/.test(x)))].slice(0, 20);
+  if (Array.isArray(raw.cap)) t.cap = raw.cap.filter((x) => x && uuid(x.c)).slice(0, 3).map((x) => ({ c: String(x.c), at: at(x.at) }));
+  if (raw.ritStats && typeof raw.ritStats === 'object') for (const [k, v] of Object.entries(raw.ritStats)) if (/^[a-z]{1,10}$/.test(k) && v && typeof v === 'object') t.ritStats[k] = { n: int(v.n), sum: Number(v.sum) > 0 ? Math.round(Number(v.sum) * 100) / 100 : 0 };
+  t.cut = str(raw.cut, 60);
+  t.cotm = typeof raw.cotm === 'string' && /^\d{4}-\d{1,2}$/.test(raw.cotm) ? raw.cotm : '';
+  t.audit = str(raw.audit, 160);
+  return t;
+}
 export const FBB_LANGS = { de: 'German', fr: 'French', it: 'Italian' };
-export const DECOR_THEMES = ['basement', 'dorm', 'penthouse'];
+export const DECOR_THEMES = ['basement', 'dorm', 'penthouse', 'garage', 'treehouse', 'library'];
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0, first: {}, show: [], covers: {}, attic: 0, miles: {}, sniffs: 0, swaps: 0, replays: 0, title: '', visits: 0, ...R19_FIELDS() };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0, first: {}, show: [], covers: {}, attic: 0, miles: {}, sniffs: 0, swaps: 0, replays: 0, title: '', visits: 0, ...R19_FIELDS(), ...R20_FIELDS() };
 }
 
 export function sanitizeCollection(raw) {
@@ -673,7 +711,7 @@ function sanitizeR19(raw, col, num, uuid) {
     for (const w of raw.worth.slice(-200)) if (Array.isArray(w) && Number(w[0]) > 0 && Number.isFinite(Number(w[1]))) col.worth.push([Number(w[0]), Math.round(Number(w[1]))]);
   }
   if (raw.decor && typeof raw.decor === 'object') {
-    if (Array.isArray(raw.decor.own)) col.decor.own = [...new Set(raw.decor.own.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)))].slice(0, 60);
+    if (Array.isArray(raw.decor.own)) col.decor.own = [...new Set(raw.decor.own.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)))].slice(0, 120);
     if (DECOR_THEMES.includes(raw.decor.theme)) col.decor.theme = raw.decor.theme;
     col.decor.cat = raw.decor.cat ? 1 : 0;
     col.decor.holiday = raw.decor.holiday === 0 ? 0 : 1;
@@ -710,6 +748,7 @@ function sanitizeR19(raw, col, num, uuid) {
   if (raw.bought && typeof raw.bought === 'object') {
     for (const [k, n] of Object.entries(raw.bought)) if (/^[a-z0-9]{1,16}$/.test(k)) { const v = Math.floor(Number(n)); if (v > 0) col.bought[k] = v; }
   }
+  col.t20 = cleanT20(raw.t20);
 }
 
 // ---- Round 18 helpers -------------------------------------------------------
@@ -1403,6 +1442,32 @@ export const BADGES = [
   { id: 'cat', name: 'Supervised', desc: 'Adopt the binder cat.', test: (s) => s.cat >= 1 },
   { id: 'in-print', name: 'In the paper', desc: 'Make the front page.', test: (s) => s.press >= 1 },
   { id: 'homelands', name: 'Finally, Homelands', desc: 'Open a Homelands pack. Someone in chat is very happy.', test: (s) => s.hml >= 1 },
+  // Round 20: the town
+  { id: 'town', name: 'New in town', desc: 'Visit five places in Ripton.', test: (s) => ((s.bought || {}).visits20 || 0) >= 5 },
+  { id: 'town-all', name: 'Know every street', desc: 'Visit every place in Ripton at least once.', test: (s) => (s.placesEver || 0) >= 26 },
+  { id: 'town-find', name: 'Lint and luck', desc: 'Find a card somewhere in town.', test: (s) => ((s.bought || {}).towncards || 0) >= 1 },
+  { id: 'unit', name: 'Sold to the person with the binder', desc: 'Win a storage unit at the auction.', test: (s) => ((s.bought || {}).units || 0) >= 1 },
+  { id: 'pearl', name: 'Love, Grandma', desc: "Pick up one of Grandma Pearl's letters.", test: (s) => ((s.bought || {}).pearl || 0) >= 1 },
+  { id: 'penpal', name: 'No return address', desc: 'Get a note from the pen pal.', test: (s) => ((s.bought || {}).penpal || 0) >= 1 },
+  { id: 'jesse', name: 'Fair and square', desc: 'Trade with Kid Jesse at the swap meet.', test: (s) => ((s.bought || {}).jesse || 0) >= 1 },
+  { id: 'polaroid', name: 'Say cheese', desc: 'Take a strip at the photo booth.', test: (s) => ((s.bought || {}).photos || 0) >= 1 },
+  { id: 'framed', name: 'Hung on the wall', desc: 'Have a card framed.', test: (s) => ((s.bought || {}).frames || 0) >= 1 },
+  { id: 'haircut', name: 'The Toploader', desc: "Get a haircut at Mo's.", test: (s) => ((s.bought || {}).cuts || 0) >= 1 },
+  { id: 'bookworm', name: 'Bookworm', desc: 'Buy ten books at the library sale.', test: (s) => ((s.bought || {}).books || 0) >= 10 },
+  { id: 'pizza', name: 'Extra napkins', desc: 'Order three pizzas from Slice of Mana.', test: (s) => ((s.bought || {}).pizza || 0) >= 3 },
+  { id: 'cotm', name: 'Collector of the Month', desc: 'Get the plaque at Town Hall.', test: (s) => ((s.bought || {}).cotm || 0) >= 1 },
+  { id: 'cosplay', name: 'Dressed as a booster', desc: 'Enter the Cardboard Con cosplay contest.', test: (s) => ((s.bought || {}).cosplay || 0) >= 1 },
+  { id: 'pins-5', name: 'Pinned', desc: 'Collect five enamel pins.', test: (s) => (s.t20own || []).filter((x) => x.startsWith('pin-')).length >= 5 },
+  { id: 'acc-set', name: 'The full set (of mugs)', desc: 'Complete any set of accessories.', test: (s) => (s.accFull || 0) >= 1 },
+  { id: 'insert', name: 'Something extra', desc: 'Find an insert card in a pack.', test: (s) => ((s.bought || {}).inserts || 0) >= 1 },
+  { id: 'insert-all', name: 'Every insert', desc: 'Find all twelve insert cards.', test: (s) => (s.insAll || 0) >= 12 },
+  { id: 'ritual-10', name: 'Superstitious', desc: 'Open ten packs with a ritual.', test: (s) => ((s.bought || {}).rituals || 0) >= 10 },
+  { id: 'verso', name: 'The commons were right', desc: 'Have Madame Verso predict a pack correctly.', test: (s) => ((s.t20 || {}).fr || 0) >= 1 },
+  { id: 'radio', name: 'Long-time listener', desc: 'Call in to Cardboard Hour and brag.', test: (s) => ((s.bought || {}).brags || 0) >= 1 },
+  { id: 'tenth', name: 'Tenth caller', desc: 'Win the radio contest.', test: (s) => ((s.bought || {}).radiowin || 0) >= 1 },
+  { id: 'doorbell', name: 'Not now, Pat', desc: 'Get interrupted while opening a pack.', test: (s) => ((s.bought || {}).doorbell || 0) >= 1 },
+  { id: 'capsule', name: 'See you next year', desc: 'Seal a card in the time capsule.', test: (s) => ((s.bought || {}).capsule || 0) >= 1 },
+  { id: 'streak-5', name: 'On a roll', desc: 'Open five good packs in a row.', test: (s) => ((s.t20 || {}).bestStreak || 0) >= 5 },
 ];
 // A badge's name or description with its amounts, written {$1000}, in the chosen currency.
 export const badgeText = (t) => String(t).replace(/\{\$(\d+)\}/g, (_, n) => money(Number(n), false));
