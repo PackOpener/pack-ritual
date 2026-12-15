@@ -299,7 +299,7 @@ export const FURNITURE = [
   { id: 'fridge', name: 'Mini fridge', kind: 'misc', usd: 150, g: '🧊', note: 'Full of soda. Nowhere near the cards.' },
   { id: 'safe', name: 'Card safe', kind: 'misc', usd: 3500, g: '🔒', note: 'Fireproof. Lyle-proof, mostly.' },
   { id: 'plant', name: 'A plant', kind: 'misc', usd: 15, g: '🪴', note: 'It needs water. You will forget.' },
-  { id: 'aquarium', name: 'Fish tank', kind: 'misc', usd: 700, g: '🐠', note: 'The fish is named Mox.' },
+  { id: 'aquarium', name: 'Fish tank', kind: 'misc', usd: 700, g: '🐠', note: 'The fish is named Shivan. It is not a dragon.' },
 ];
 export const THEMES = {
   basement: { name: '90s basement', usd: 0, note: 'Wood panelling, a dehumidifier, a TV with a dial.' },

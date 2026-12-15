@@ -163,7 +163,7 @@ export function installR19(ctx) {
       ${artist ? `<section class="n19-artist"><h3>Artist's table: ${esc(artist)}</h3>
         <p>${esc(artist)} is signing cards at the show. Bring one of their cards from your binder. ${money(SIGN_FEE)} a signature.</p>
         ${mine.length ? `<ul class="n19-signlist">${mine.map((c) => { const n = col.cards[c.id] || 0, s = (col.signed || {})[c.id] || 0;
-          return `<li>${thumb(c)}<span><b>${esc(c.n)}</b><small>${s ? `${s} of ${n} signed` : `${n} unsigned`}</small></span>${s < n ? `<button type="button" class="ghost" data-n19="sign" data-id="${esc(c.id)}">Get it signed</button>` : '<span class="n19-chip">All signed</span>'}</li>`; }).join('')}</ul>`
+          return `<li>${thumb(c)}<span><b>${esc(c.n)}</b><small>${esc((setByCode(ctx.cardSetOf.get(c.id)) || {}).short || '')} · ${s ? `${s} of ${n} signed` : `${n} unsigned`}</small></span>${s < n ? `<button type="button" class="ghost" data-n19="sign" data-id="${esc(c.id)}">Get it signed</button>` : '<span class="n19-chip">All signed</span>'}</li>`; }).join('')}</ul>`
         : '<p class="src">You have none of their cards yet.</p>'}</section>` : ''}`;
   }
   function showCardHTML(t, x, st) {
@@ -891,10 +891,10 @@ export function installR19(ctx) {
     return `<div class="n19-cols">
       <section><h3 class="n19-h">Magazine cover</h3>${b ? `<div class="n19-mag"><p class="n19-mag-t">${esc(MAGAZINE.name)}</p>
         <div class="n19-mag-slab">${ctx.slabHTML(b.sl, b.c, setByCode(b.sl.s) || setByCode(ctx.cardSetOf.get(b.c.id)))}</div>
-        <ul>${MAGAZINE.lines.slice(0, 4).map((l) => `<li>${esc(fillName(l, { title: col.title || 'collection everyone is talking about', grade: `VHG ${b.sl.g}`, name: b.c.n }))}</li>`).join('')}</ul>
+        <ul>${MAGAZINE.lines.slice(0, 4).map((l) => `<li>${esc(fillName(l, { title: col.title || 'binder nobody saw coming', grade: `VHG ${b.sl.g}`, name: b.c.n }))}</li>`).join('')}</ul>
         <p class="n19-mag-f">Issue ${new Date().getMonth() + 1} · ${money(4.99)}</p></div>` : '<p class="src">Your best slab goes on the cover. Send a card to VHG first.</p>'}</section>
       <section><h3 class="n19-h">Clippings</h3>${papers.length ? `<ul class="n19-clips">${papers.slice(0, 12).map((p) => `<li class="${p.k}"><small>${p.k === 'tv' ? esc(NEWS_TV.name) : esc(PAPER.name)} · ${esc(ctx.shortDate(p.at))}</small><b>${esc(p.h)}</b></li>`).join('')}</ul>`
-        : '<p class="src">Pull a card worth $1,000 or more, or one from your grail list, and the papers will call.</p>'}</section></div>
+        : `<p class="src">Pull a card worth ${money(1000, false)} or more, or one from your grail list, and the papers will call.</p>`}</section></div>
       <div class="n19-cols">
       <section>${statementHTML(r)}</section><section>${taxHTML()}</section></div>`;
   }
