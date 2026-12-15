@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=66">
+  <link rel="stylesheet" href="styles.css?v=67">
 </head>
 <body>
   <header class="top">
@@ -33,6 +33,7 @@
   </header>
   <aside class="feed" id="feed" aria-label="Hearsay, a made-up hobby feed">
     <div class="fd-head"><span class="fd-mark" aria-hidden="true">“</span><p><b>Hearsay</b><small>Made-up hobby chatter</small></p><button type="button" class="fd-close" id="feed-close" aria-label="Hide the feed">×</button></div>
+    <div class="fd-trend" id="fd-trend"></div>
     <ol class="fd-list" id="feed-list"></ol>
   </aside>
   <button type="button" class="feed-tab" id="feed-tab" aria-controls="feed" aria-expanded="false"><span class="fd-mark" aria-hidden="true">“</span>Hearsay<span class="fd-count" id="feed-count"></span></button>
@@ -50,6 +51,7 @@
         </div>
       </div>
       <div class="attic" id="attic" hidden></div>
+      <div class="n19-packs" id="n19-packs" hidden></div>
       <div class="shelf-wrap">
         <button class="shelf-nav prev" type="button" aria-label="Previous pack">‹</button>
         <div class="shelf" id="shelf"></div>
@@ -177,6 +179,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=66"></script>
+  <script type="module" src="js/app.js?v=67"></script>
 </body>
 </html>

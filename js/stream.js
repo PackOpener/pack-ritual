@@ -7,7 +7,7 @@
 const KEY = 'packritual:stream:v1';
 const TRAIN_MS = 150000;
 
-import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES } from './chatlines.js?v=66';
+import { L, TIPS, PREFIX, SUFFIX, REGULARS, HOMIE, makeName, genIdle, FRIENDS, UNLOCKS, TABLES, EMOTES, TITLES, TROLLS, SPONSOR, RIVAL_CHAT } from './chatlines.js?v=67';
 
 const COLORS = ['#ff8080', '#ffb35c', '#ffe066', '#8be28b', '#6fd6ff', '#a89bff', '#ff8fd6', '#5fe3c0', '#f5b3a3', '#c3e88d', '#9fc5ff', '#ffd29a', '#ffa3c2', '#b0f0a0', '#80e0ff', '#d0b0ff'];
 // how big the pretend audience is. vol is how many messages a reaction sends (1 is a
@@ -41,7 +41,7 @@ const BIG = (cost) => Math.max(100, Math.min(cost * 0.15, 300));
 const GOOD = (cost) => Math.max(15, Math.min(cost * 0.03, 60));
 const BAD = (cost) => Math.max(3, Math.min(cost * 0.01, 150));
 
-export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore, memory = () => null, miniTarget = (b) => b, onChange = () => {} }) {
+export function createStream({ stage, inner, store, money, esc, valueOf, isBasicLand, rares, onMore, memory = () => null, miniTarget = (b) => b, onChange = () => {}, onPick = null, pickSets = () => [], onClip = () => {} }) {
   const saved = (() => { try { return JSON.parse(store.getItem(KEY)) || {}; } catch { return {}; } })();
   const st = {
     on: saved.on === true,
@@ -205,12 +205,32 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     if (!st.on || stage.hidden) return;
     idleTimer = setTimeout(() => {
       if (!st.on || stage.hidden) return;
-      if (chance(0.035)) remember(); else say(chance(0.45) ? () => genIdle(pick, chance) : L.idle);
+      if (chance(0.035)) remember();
+      else if (chance(0.007)) troll();
+      else if (chance(0.006)) say(RIVAL_CHAT.lines, {}, { user: RIVAL_CHAT.user });
+      else say(chance(0.45) ? () => genIdle(pick, chance) : L.idle);
       viewers = Math.max(Math.round(S().views[0] * 0.6), Math.round(viewers * rnd(0.9985, 1.002)));
       if (chance(S().idleTip)) tip(pick(TIPS.idle), Math.round(rnd(1, 10)));
       if (st.size === 'chaos' && chance(0.0015)) raid();
       idle();
     }, rnd(...S().idle) / speed());
+  }
+  // a troll says something rude-ish and a mod times them out a moment later
+  function troll() {
+    if (!st.on) return;
+    const t = pick(TROLLS.names);
+    line(pick(TROLLS.lines), { user: t });
+    setTimeout(() => {
+      line(`${pick(TROLLS.mods)} timed out ${t} for ${pick(TROLLS.lengths)}`, { cls: 'sys mod' });
+      burst(TROLLS.chat, 3, 2000);
+    }, rnd(700, 1800));
+  }
+  // a word from the pretend sleeve company paying for the stream
+  function sponsor() {
+    if (!st.on || stage.hidden) return;
+    banner('This rip is brought to you by', SPONSOR.name, pick(SPONSOR.tags), 'sponsor');
+    line(`Sponsor read: ${pick(SPONSOR.reads)}`, { cls: 'sys sponsor' });
+    burst(SPONSOR.chat, 4, 2500);
   }
   // a regular brings up a pull from the history: a big hit, a painful loss or a slab
   function remember(delay = 0) {
@@ -438,6 +458,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     confetti(isGrail ? 220 : 130);
     if (isGrail) setTimeout(() => confetti(160), 900);
     banner(isGrail ? 'Grail pulled!' : 'Huge pull!', c.n, price ? money(price) : '', isGrail ? 'grail' : '');
+    try { onClip({ kind: isGrail ? 'grail' : 'hit', card: c, price, viewers, since: st.grail.since }); } catch { /* ignore */ }
     play(isGrail ? 'grail' : 'hit');
     viewers = Math.round(viewers * rnd(1.3, 1.6));
     addSubs((isGrail ? 8 : 3) * Math.sqrt(S().vol) * rnd(0.7, 1.3));
@@ -463,7 +484,52 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
   }
 
   // ---------- polls ----------
+  // chat votes on which set to open next; the winner opens when the vote ends, unless
+  // you pick one yourself first
+  function setPoll() {
+    endPoll();
+    if (!st.on || !onPick) return false;
+    const sets = pickSets().slice();
+    if (sets.length < 3) return false;
+    const opts = [];
+    while (opts.length < 3) { const x = sets.splice(Math.floor(Math.random() * sets.length), 1)[0]; opts.push(x); }
+    const el = q('.st-poll');
+    const votes = [0, 0, 0];
+    const lean = [rnd(0.6, 1.4), rnd(0.6, 1.4), rnd(0.6, 1.4)];
+    const hml = opts.findIndex((o) => o.code === 'hml' || o.code === 'fem');
+    if (hml >= 0) lean[hml] += 0.5; // the Homelands regular campaigns
+    const total = Math.max(6, Math.round(viewers * rnd(0.25, 0.5)));
+    el.hidden = false;
+    el.innerHTML = `<div class="st-pq">Chat poll: what should I open next?</div>${opts.map((o, i) => `<button type="button" class="st-opt" data-i="${i}"><span>${esc(o.short)}</span><b>0%</b><i></i></button>`).join('')}`;
+    burst(TROLLS.vote, 4, 1800, { a: opts[0].short.toUpperCase(), b: opts[1].short.toUpperCase(), c: opts[2].short.toUpperCase() }, { caps: true });
+    if (hml >= 0) homie(HOMIE.poll, rnd(800, 2000));
+    const draw = () => {
+      const t = votes.reduce((a, b) => a + b, 0) || 1;
+      el.querySelectorAll('.st-opt').forEach((b, i) => { b.querySelector('b').textContent = `${Math.round((votes[i] / t) * 100)}%`; b.querySelector('i').style.width = `${(votes[i] / t) * 100}%`; });
+    };
+    let n = 0;
+    const go = (i) => { endPoll(); burst(L.pollMore, 5, 1500, {}, { caps: true }); onPick(opts[i].code); };
+    pollTimer = setInterval(() => {
+      n++;
+      const add = Math.round(total / 16 * rnd(0.6, 1.4));
+      const lt = lean.reduce((a, b) => a + b, 0);
+      for (let k = 0; k < add; k++) { let v = Math.random() * lt; let j = 0; while (j < 2 && v > lean[j]) { v -= lean[j]; j++; } votes[j]++; }
+      draw();
+      if (n >= 16) {
+        clearInterval(pollTimer); pollTimer = null;
+        const win = votes.indexOf(Math.max(...votes));
+        const t = votes.reduce((a, b) => a + b, 0) || 1;
+        el.querySelector('.st-pq').textContent = `Chat voted: ${opts[win].short}, ${Math.round((votes[win] / t) * 100)}%. Tap it to open.`;
+        el.classList.add('done');
+        el.querySelectorAll('.st-opt').forEach((b, i) => b.classList.toggle('win', i === win));
+        burst(L.pollMore, 4, 1500, {}, { caps: true });
+      }
+    }, 500);
+    el.querySelectorAll('.st-opt').forEach((btn) => btn.addEventListener('click', () => go(Number(btn.dataset.i))));
+    return true;
+  }
   function poll() {
+    if (onPick && chance(0.5) && setPoll()) return;
     endPoll();
     if (!st.on) return;
     const el = q('.st-poll');
@@ -600,6 +666,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
       if (chance(0.3)) homieTip(rnd(5000, 9000));
       addSubs(some(rnd(0.2, 1.2) * Math.sqrt(S().vol)));
       if (chance(0.18)) remember(rnd(3500, 7000));
+      if (chance(0.12)) setTimeout(sponsor, rnd(1500, 3500));
       if (kind === 'box') { burst(L.openBox, 6, 2500, { set: set.short }, { caps: true }); return; }
       board();
       setMood(2.2);
@@ -667,7 +734,7 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
         burst(L.smallLoss, 4, 2000, vars);
       }
       if (low) {
-        setTimeout(() => { burst(L.newLow, 4, 1500, {}, { caps: true }); banner('New low', `−${money(-st.pnl)}`, 'for the session', 'loss low'); play('trombone'); }, 1600);
+        setTimeout(() => { burst(L.newLow, 4, 1500, {}, { caps: true }); banner('New low', `−${money(-st.pnl)}`, 'for the session', 'loss low'); play('trombone'); try { onClip({ kind: 'low', price: -st.pnl, viewers }); } catch { /* ignore */ } }, 1600);
       }
       if (!cur.grail && chance(0.4)) setTimeout(() => burst(L.grailMiss, 0.4, 1500, { name: st.grail.name, since: st.grail.since }), 3000);
       setTimeout(() => { if (current === cur) poll(); }, 2200);
@@ -766,6 +833,10 @@ export function createStream({ stage, inner, store, money, esc, valueOf, isBasic
     // any pool, when the stream is on screen
     chat(pool, n, ms, vars = {}, opts = {}) { if (st.on && !stage.hidden && pool) burst(pool, n, ms, vars, opts); },
     get subs() { return st.subs; },
+    troll,
+    sponsor,
+    setPoll,
+    say(text, user) { line(text, { user }); },
     addSubs,
     // a box's last packs opened all at once
     bulk(packs, costEach) {

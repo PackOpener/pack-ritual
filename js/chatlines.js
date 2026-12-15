@@ -4389,3 +4389,34 @@ export const LYLE = {
     Come back when your binder has something shiny. Not shiny shiny. You know what I mean.
   `),
 };
+
+// ---- Round 19: trolls and the mods who time them out, the sleeve sponsor, the rival ----
+export const TROLLS = {
+  names: ['pack_hater_9000', 'ripsucks_lol', 'commonenjoyer', 'not_a_bot_honest', 'islandonly', 'boring_stream_42', 'actually_its_fake', 'backseat_ripper'],
+  lines: [
+    'these packs are weighed, everyone knows it', 'boring. open a modern pack', 'that card is fake, trust me, I can tell from here', 'skip the commons, nobody cares',
+    'this stream is mid', 'I have seen better pulls from a cereal box', 'you are opening it wrong', 'first! (it is not first)', 'my cousin works at the factory and says these are all Islands',
+    'L stream', 'rigged', 'imagine paying for cardboard', 'sleeves are a scam', 'pretty sure that rare is a common in disguise',
+  ],
+  mods: ['ModSquad_Bea', 'ModSquad_Jun', 'BinderBouncer', 'TheModerator', 'SleeveSheriff', 'CommonSenseMod'],
+  lengths: ['10 minutes', '30 seconds', 'an hour', 'one whole pack', 'until they learn to sleeve'],
+  chat: ['o7 mods', 'thank you mods', 'BYE', 'mods doing the lord\'s work. the sleeve lord', 'get bonked', 'the mods are faster than the shipping', 'ty mod', 'banished to the bulk bin'],
+  vote: ['{a}!!!', '{b} {b} {b}', 'OPEN {c}', 'voting {a}', '{b} or I unsubscribe (I will not unsubscribe)', '{c} for the culture', 'it has to be {a}', 'chat is wrong, {b}'],
+};
+export const SPONSOR = {
+  name: 'Gleamguard Sleeves',
+  tags: ['Sleeves that fit like a hug', 'Protect your cardboard', 'Now in 40 colours, all of them beige'],
+  reads: [
+    'Gleamguard Sleeves: your cards deserve better than a rubber band. Use code RIP for a pretend discount.', 'Before this rip, a word from Gleamguard. They make sleeves. They would like you to buy sleeves. That is the whole message.',
+    'Gleamguard Sleeves are so smooth that the cat slid off the binder. The cat was not hurt. The cat was offended.', 'This pack is going straight into a Gleamguard sleeve. Probably. If it is good. If it is an Island, into the pile.',
+    'Gleamguard: the official sleeve of people who say "it is an investment" out loud.', 'Gleamguard Sleeves, now with 3% less static. Your cards will thank you. Cards cannot talk. Yet.',
+  ],
+  chat: ['SLEEVE AD', 'code RIP lol', 'I already double-sleeve, Gleamguard', 'take my money (pretend)', 'gleamguard gang', 'beige is a colour, I will allow it', 'the ad read was better than the pack', 'skip ad'],
+};
+export const RIVAL_CHAT = {
+  user: 'QuillPullsPower',
+  lines: [
+    'nice pull. I had two of those last week', 'cute. my binder has that card in three conditions', 'is this the stream where the packs are worse than mine', 'I pulled that already. twice. with more viewers',
+    'GG I guess. a small gg', 'interesting set choice. bold. wrong but bold', 'congrats!! (I have one in a 10)', 'brb opening the same pack to show how it is done',
+  ],
+};

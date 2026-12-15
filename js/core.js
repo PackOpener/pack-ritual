@@ -5,19 +5,19 @@
 // Unlimited and Revised add their edition line like the real packs. `tear` is where the top crimp rips off.
 export const SETS = [
   { code: 'lea', short: 'Alpha', name: 'Limited Edition Alpha', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'alpha', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 30950, src: 'TCGplayer market price, via TCG Price Lookup', on: '2026-12-11' },
-    box: 'img/starters/alpha.jpg?v=66', rulebook: { pages: 32, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=67', rulebook: { pages: 32, cover: 'Bog Wraith' },
     starter: { usd: 45600, src: 'Fanatics Collect auction sale', on: '2023-05-05' },
     boxSealed: { usd: 720000, src: 'Card Kingdom asking price, out of stock', on: '2026-12-11' } },
   { code: 'leb', short: 'Beta', name: 'Limited Edition Beta', year: 1993, edition: 'Limited Edition', stamp: null, theme: 'beta', photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 8922, src: 'PriceCharting, sealed pack', on: '2026-11-23' },
-    box: 'img/starters/alpha.jpg?v=66', rulebook: { pages: 40, cover: 'Bog Wraith' },
+    box: 'img/starters/alpha.jpg?v=67', rulebook: { pages: 40, cover: 'Bog Wraith' },
     starter: { usd: 15600, src: 'Fanatics Collect auction sale', on: '2023-06-09' },
     boxSealed: { usd: 252000, src: 'Card Kingdom asking price, out of stock', on: '2026-10-27' } },
   { code: '2ed', short: 'Unlimited', name: 'Unlimited Edition', year: 1993, edition: 'Unlimited Edition', stamp: 'under', theme: 'unlimited', photo: 'img/packs/unlimited.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 3420, src: 'PriceCharting, sealed pack', on: '2026-10-27' },
-    box: 'img/starters/unlimited.jpg?v=66', rulebook: { pages: null, cover: null },
+    box: 'img/starters/unlimited.jpg?v=67', rulebook: { pages: null, cover: null },
     starter: { usd: 14000, src: 'Card Kingdom asking price', on: '2026-12-11' },
     boxSealed: { usd: 108000, src: 'Card Kingdom asking price, out of stock', on: '2026-11-24' } },
   { code: '3ed', short: 'Revised', name: 'Revised Edition', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07, sealed: { usd: 350, src: 'PriceCharting, sealed pack', on: '2026-11-18' },
-    box: 'img/starters/revised.jpg?v=66', rulebook: { pages: null, cover: null },
+    box: 'img/starters/revised.jpg?v=67', rulebook: { pages: null, cover: null },
     starter: { usd: 985, src: 'PriceCharting, sealed starter deck', on: '2026-12-11' },
     boxSealed: { usd: 13670, src: 'Average of listings, via MTGStocks', on: '2026-12-11' } },
   // The first expansions. Their packs are drawn (no wrapper photo), with a painting from
@@ -48,6 +48,18 @@ export const SETS = [
     layout: [['common', 6], ['upper', 2]], boxPacks: 60, ar: 640 / 1155, tear: 0.07,
     sealed: { usd: 14.24, src: 'PriceCharting, sealed pack', on: '2026-12-05' },
     boxSealed: { usd: 550, src: 'PriceCharting, sealed box', on: '2026-12-05' } },
+  // Summer Magic: a 1994 printing of Revised that was mostly recalled for its mistakes, so
+  // very few packs exist. It came in the Revised wrapper. No public sale of a sealed pack
+  // turned up, so its price is an estimate and says so.
+  { code: 'sum', short: 'Summer Magic', name: 'Summer Magic', year: 1994, edition: 'Revised Edition', stamp: 'over', theme: 'revised summer', photo: 'img/packs/revised.png?v=10', ar: 640 / 1155, tear: 0.07,
+    sealed: { usd: 6000, src: 'Estimate: no public sale of a sealed pack found', on: '2026-12-15' },
+    boxSealed: { usd: 216000, src: 'Estimate: 36 sealed packs at the pack price', on: '2026-12-15' }, rulebook: { pages: null, cover: null } },
+  // The Collector's Edition box: one of every card, with square corners and the gold back
+  // that says it isn't for tournament play. It came as a whole set in a box, not in packs,
+  // so it opens on its own and never shows on the pack shelf.
+  { code: 'ced', short: "Collector's Ed.", name: "Collector's Edition", year: 1993, edition: "Collector's Edition", theme: 'ced', special: 'set-box', black: true, photo: 'img/packs/alpha.png?v=10', ar: 640 / 1155, tear: 0.07, boxPacks: 1,
+    sealed: { usd: 10241.82, src: 'PriceCharting, sealed box', on: '2026-12-01' },
+    boxSealed: { usd: 10241.82, src: 'PriceCharting, sealed box', on: '2026-12-01' }, rulebook: { pages: null, cover: null } },
 ];
 for (const s of SETS) {
   if (!s.layout) s.layout = [['common', 11], ['uncommon', 3], ['rare', 1]];
@@ -514,8 +526,13 @@ export function buildBox(cards, setCode, rng = Math.random) {
 
 export const COLLECTION_KEY = 'packritual:collection:v1';
 
+// Round 19: the card show and the other places to buy, foreign packs, the room's furniture,
+// the press clippings and the rest. Each is checked again when a saved collection loads.
+export const R19_FIELDS = () => ({ spentOther: 0, earnedOther: 0, fbb: {}, signed: {}, trade: [], deck: [], grails: [], worth: [], decor: { own: [], theme: 'basement', cat: 0, holiday: 1 }, guest: [], press: [], clips: [], advent: { y: 0, d: [] }, stocking: 0, party: 0, garage: 0, estate: [], bought: {}, haggles: 0, snipes: 0, auctions: 0, appraised: 0, moms: 0 });
+export const FBB_LANGS = { de: 'German', fr: 'French', it: 'Italian' };
+export const DECOR_THEMES = ['basement', 'dorm', 'penthouse'];
 export function emptyCollection() {
-  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0, first: {}, show: [], covers: {}, attic: 0, miles: {}, sniffs: 0, swaps: 0, replays: 0, title: '', visits: 0 };
+  return { v: 1, cards: {}, packs: {}, decks: {}, boxes: {}, opened: 0, lastAt: 0, sold: 0, sales: 0, fees: 0, graded: 0, slabs: [], badges: {}, reseals: [], refunds: 0, history: [], errors: [], mp: 0, shady: [], shadySpent: 0, cracked: 0, upgrades: 0, customs: 0, gifts: 0, intro: 0, wish: [], notes: {}, prot: {}, vault: { packs: {}, decks: {} }, vaultAt: 0, trades: 0, first: {}, show: [], covers: {}, attic: 0, miles: {}, sniffs: 0, swaps: 0, replays: 0, title: '', visits: 0, ...R19_FIELDS() };
 }
 
 export function sanitizeCollection(raw) {
@@ -629,7 +646,70 @@ export function sanitizeCollection(raw) {
   }
   for (const k of ['sniffs', 'swaps', 'replays', 'visits']) col[k] = Math.floor(num(raw[k]));
   if (typeof raw.title === 'string') col.title = raw.title.replace(/[\u0000-\u001f]/g, '').trim().slice(0, TITLE_MAX);
+  sanitizeR19(raw, col, num, uuid);
   return col;
+}
+const cleanText = (t, max) => (typeof t === 'string' ? t.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '');
+function sanitizeR19(raw, col, num, uuid) {
+  col.spentOther = num(raw.spentOther);
+  col.earnedOther = num(raw.earnedOther);
+  for (const k of ['stocking', 'party', 'garage', 'haggles', 'snipes', 'auctions', 'appraised', 'moms']) col[k] = Math.floor(num(raw[k]));
+  if (raw.fbb && typeof raw.fbb === 'object') {
+    for (const [id, v] of Object.entries(raw.fbb)) {
+      if (!uuid(id) || !v || typeof v !== 'object') continue;
+      const o = {};
+      for (const l of Object.keys(FBB_LANGS)) { const n = Math.floor(Number(v[l])); if (n > 0) o[l] = Math.min(n, 9999); }
+      if (Object.keys(o).length) col.fbb[id] = o;
+    }
+  }
+  if (raw.signed && typeof raw.signed === 'object') {
+    for (const [id, n] of Object.entries(raw.signed)) { const k = Math.floor(Number(n)); if (uuid(id) && k > 0) col.signed[id] = Math.min(k, 999); }
+  }
+  const ids = (a, max) => (Array.isArray(a) ? a.filter(uuid).map(String).slice(0, max) : []);
+  col.trade = [...new Set(ids(raw.trade, 500))];
+  col.deck = ids(raw.deck, 60);
+  col.grails = [...new Set(ids(raw.grails, 10))];
+  if (Array.isArray(raw.worth)) {
+    for (const w of raw.worth.slice(-200)) if (Array.isArray(w) && Number(w[0]) > 0 && Number.isFinite(Number(w[1]))) col.worth.push([Number(w[0]), Math.round(Number(w[1]))]);
+  }
+  if (raw.decor && typeof raw.decor === 'object') {
+    if (Array.isArray(raw.decor.own)) col.decor.own = [...new Set(raw.decor.own.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)))].slice(0, 60);
+    if (DECOR_THEMES.includes(raw.decor.theme)) col.decor.theme = raw.decor.theme;
+    col.decor.cat = raw.decor.cat ? 1 : 0;
+    col.decor.holiday = raw.decor.holiday === 0 ? 0 : 1;
+  }
+  if (Array.isArray(raw.guest)) {
+    for (const g of raw.guest.slice(-100)) if (g && typeof g === 'object' && cleanText(g.n, 40) && cleanText(g.m, 200)) col.guest.push({ n: cleanText(g.n, 40), m: cleanText(g.m, 200), at: Number(g.at) || 0 });
+  }
+  if (Array.isArray(raw.press)) {
+    for (const x of raw.press.slice(-60)) {
+      if (!x || typeof x !== 'object' || !['paper', 'tv'].includes(x.k) || !cleanText(x.h, 160)) continue;
+      const o = { k: x.k, h: cleanText(x.h, 160), at: Number(x.at) || 0 };
+      if (uuid(x.c)) o.c = String(x.c);
+      o.p = num(x.p);
+      col.press.push(o);
+    }
+  }
+  if (Array.isArray(raw.clips)) {
+    for (const x of raw.clips.slice(-60)) {
+      if (!x || typeof x !== 'object' || !cleanText(x.t, 120)) continue;
+      const o = { t: cleanText(x.t, 120), at: Number(x.at) || 0, v: Math.floor(num(x.v)), p: num(x.p) };
+      if (uuid(x.c)) o.c = String(x.c);
+      if (['hit', 'grail', 'low', 'gem', 'lost'].includes(x.k)) o.k = x.k;
+      col.clips.push(o);
+    }
+  }
+  if (raw.advent && typeof raw.advent === 'object') {
+    const y = Math.floor(Number(raw.advent.y));
+    if (y > 2000 && y < 3000) {
+      col.advent.y = y;
+      if (Array.isArray(raw.advent.d)) col.advent.d = [...new Set(raw.advent.d.map(Number).filter((d) => d >= 1 && d <= 24 && Number.isInteger(d)))];
+    }
+  }
+  if (Array.isArray(raw.estate)) col.estate = raw.estate.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,32}$/.test(x)).slice(-60);
+  if (raw.bought && typeof raw.bought === 'object') {
+    for (const [k, n] of Object.entries(raw.bought)) if (/^[a-z0-9]{1,16}$/.test(k)) { const v = Math.floor(Number(n)); if (v > 0) col.bought[k] = v; }
+  }
 }
 
 // ---- Round 18 helpers -------------------------------------------------------
@@ -669,8 +749,11 @@ export const atticReady = (col, now = Date.now()) => (col.attic || 0) !== dayNum
 // The set for today's attic pack: the same all day.
 export function atticSet(now = Date.now()) {
   const r = makeRng(dayNumber(now) * 13 + 5);
-  return SETS[Math.floor(r() * SETS.length)];
+  const list = SETS.filter((s) => !s.special);
+  return list[Math.floor(r() * list.length)];
 }
+// The sets with packs to open: everything but the Collector's Edition box.
+export const PACK_SETS = SETS.filter((s) => !s.special);
 // Drops the card lists from older history lines so the save stays small: the newest
 // REPLAY_KEEP lines and the five best openings keep theirs.
 export const REPLAY_KEEP = 40;
@@ -843,13 +926,27 @@ export function ripPoints(set, steps = 34) {
 // Opening spends the sealed value of what was opened (at today's prices), sales to the
 // shop pay in, and grading fees pay out. The balance can go below zero.
 export function bankBalance(col) {
-  return Math.round(((col.gifts || 0) + (col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - vaultValue(col) - (col.fees || 0) - (col.shadySpent || 0) - (col.customs || 0)) * 100) / 100;
+  return Math.round(((col.gifts || 0) + (col.sold || 0) + (col.refunds || 0) - spentAtSealed(col) - vaultValue(col) - (col.fees || 0) - (col.shadySpent || 0) - (col.customs || 0) + (col.earnedOther || 0) - (col.spentOther || 0)) * 100) / 100;
 }
 
 // ---- Play money ---------------------------------------------------------------
 // Everyone starts with ten million pretend dollars. When it runs out, the money store
 // hands out more for free. None of it is real money.
 export const PLAY_MONEY = { start: 10000000, store: [1000000, 5000000, 10000000] };
+// Play money spent or earned anywhere outside the pack shelf: the card show, the
+// garage sale, the auction house, the furniture shop and the rest.
+export function spendOther(col, usd) {
+  const v = Math.round(Number(usd) * 100) / 100;
+  if (!(v > 0)) return 0;
+  col.spentOther = Math.round(((col.spentOther || 0) + v) * 100) / 100;
+  return v;
+}
+export function earnOther(col, usd) {
+  const v = Math.round(Number(usd) * 100) / 100;
+  if (!(v > 0)) return 0;
+  col.earnedOther = Math.round(((col.earnedOther || 0) + v) * 100) / 100;
+  return v;
+}
 export function giveMoney(col, usd) {
   const v = Math.round(Number(usd) * 100) / 100;
   if (!(v > 0)) return 0;
@@ -1295,6 +1392,16 @@ export const BADGES = [
   { id: 'half-set', name: 'Halfway there', desc: 'Collect half of any set.', test: (s) => s.half >= 1 },
   { id: 'wall-5', name: 'Wrapper wall', desc: 'Pin wrappers from five different sets on the wall.', test: (s) => s.wallSets >= 5 },
   { id: 'named', name: 'It needed a name', desc: 'Give your collection a name.', test: (s) => s.named >= 1 },
+  { id: 'card-show', name: 'Show floor', desc: 'Buy a card at the card show.', test: (s) => ((s.bought || {}).show || 0) >= 1 },
+  { id: 'haggler', name: 'Haggler', desc: 'Talk a dealer down on a price.', test: (s) => s.haggles >= 1 },
+  { id: 'gavel', name: 'Going once, going twice', desc: 'Sell a slab at the auction house.', test: (s) => s.auctions >= 1 },
+  { id: 'sniped', name: 'Sniped', desc: 'Lose an auction to Lyle in the last second.', test: (s) => s.snipes >= 1 },
+  { id: 'square', name: 'Square corners', desc: "Open a Collector's Edition box.", test: (s) => s.ced >= 1 },
+  { id: 'abroad', name: 'Ausländisch', desc: 'Open a foreign black-bordered pack.', test: (s) => s.fbb >= 1 },
+  { id: 'summer', name: 'Summer of 94', desc: 'Open a Summer Magic pack.', test: (s) => s.sum >= 1 },
+  { id: 'advent', name: 'Behind door number one', desc: 'Open a door on the advent calendar.', test: (s) => s.advent >= 1 },
+  { id: 'cat', name: 'Supervised', desc: 'Adopt the binder cat.', test: (s) => s.cat >= 1 },
+  { id: 'in-print', name: 'In the paper', desc: 'Make the front page.', test: (s) => s.press >= 1 },
   { id: 'homelands', name: 'Finally, Homelands', desc: 'Open a Homelands pack. Someone in chat is very happy.', test: (s) => s.hml >= 1 },
 ];
 // A badge's name or description with its amounts, written {$1000}, in the chosen currency.

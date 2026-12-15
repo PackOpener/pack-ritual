@@ -12,11 +12,13 @@ import {
   historyEntry, addHistory, historyStats, HISTORY_MAX,
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
-  markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet,
-} from './core.js?v=66';
-import { createStream } from './stream.js?v=66';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=66';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=66';
+  markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet, PACK_SETS,
+} from './core.js?v=67';
+import { fbbCount } from './r19.js?v=67';
+import { installR19 } from './r19ui.js?v=67';
+import { createStream } from './stream.js?v=67';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=67';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=67';
 L.wish = WISH;
 
 {
@@ -63,7 +65,7 @@ L.wish = WISH;
   const setCache = new Map();
   // Alpha and Beta have black borders, so their card corners are drawn black too
   const blackIds = new Set();
-  const bk = (c) => (c && blackIds.has(c.id) ? ' bk' : '');
+  const bk = (c) => (c && blackIds.has(c.id) ? ' bk' : '') + (c && cardSetOf.get(c.id) === 'ced' ? ' sq' : '');
   const setLoads = new Map();
   let forceReseal = false; // tests can force the next pack or deck to be resealed
   let forceMisprint = null, forceCustoms = null, calm = false; // calm: tests turn off the random surprises // and the next misprint, or customs on the next box
@@ -359,7 +361,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=66` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=67` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -440,7 +442,7 @@ L.wish = WISH;
     shelf.classList.toggle('displays', prefs.shelf === 'boxes');
     $('.shelf-nav.prev').setAttribute('aria-label', `Previous ${sh.noun}`);
     $('.shelf-nav.next').setAttribute('aria-label', `Next ${sh.noun}`);
-    shelf.innerHTML = SETS.filter((s) => prefs.shelf !== 'starters' || s.starter).map((s) => `
+    shelf.innerHTML = PACK_SETS.filter((s) => prefs.shelf !== 'starters' || s.starter).map((s) => `
       <div class="slot" data-slot="${s.code}">
         ${prefs.shelf === 'boxes' ? boxHTML(s, '', true) : starters ? boxHTML(s) : packHTML(s)}
         <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
@@ -562,6 +564,19 @@ L.wish = WISH;
   }
   // ---------- Streamer mode ----------
   const costOf = (r) => (r.box ? r.set.boxSealed.usd / r.set.boxPacks : product(r).usd);
+  let r19fast = false;
+  const r19 = installR19({
+    $, $$, esc, toast: (m) => toast(m), askConfirm: (...a) => askConfirm(...a), getCol: () => col,
+    save: () => { saveCollection(store, col); updateTally(); },
+    setCache, cardIndex, cardSetOf, loadSet: (c) => loadSet(c), loadOwnedSets: (fn) => loadOwnedSets(fn),
+    showMoneyStore: (n, fn) => showMoneyStore(n, fn), checkBadges: (b, q) => checkBadges(b, q), feedPush: (o) => feedPush(o), FEED_NEWS,
+    renderShop: () => { if (view === 'shop') renderShop(); }, renderRoom: () => { if (view === 'room') renderRoom(); }, renderBinder: () => { if (view === 'binder') renderBinder(); },
+    view: () => view, shelfMode: () => prefs.shelf, progressFor: (c) => progressFor(c), BADGES, badgeText,
+    slabHTML: (a, b, c, d) => slabHTML(a, b, c, d), cardHTML: (a, b) => cardHTML(a, b), shortDate: (t) => shortDate(t),
+    calm: () => calm, fast: () => r19fast, zoomDirty: () => { zoomDirty = true; },
+    showBinder: (code) => { binder.set = code; binder.page = -1; if (location.hash === '#binder') renderBinder(); else location.hash = '#binder'; },
+    openFree: (code, label, done) => { freeNext = { label, done }; openStage(code, 'pack'); },
+  });
   const stream = createStream({
     stage, inner, store, money, esc, isBasicLand,
     valueOf: (c) => (typeof c.p === 'number' ? c.p : 0),
@@ -583,6 +598,9 @@ L.wish = WISH;
       return b;
     },
     onChange: () => syncStreamControls(),
+    onPick: (code) => openStage(code, 'pack'),
+    pickSets: () => PACK_SETS,
+    onClip: (o) => r19.onClip(o),
   });
   const streamToggle = $('#stream-toggle');
   const zoomStreamToggle = $('#zoom-stream-toggle');
@@ -608,11 +626,14 @@ L.wish = WISH;
   });
 
   let atticNext = false;
+  let freeNext = null; // a free pack from the advent calendar or the stocking
   function openStage(code, kind = 'pack', fromBox = null, fromVault = false) {
     const set = setByCode(code);
     if (!set) return;
     const attic = atticNext && kind === 'pack' && !fromBox && !fromVault && atticReady(col);
     atticNext = false;
+    const free = !attic && freeNext && kind === 'pack' && !fromBox && !fromVault ? freeNext : null;
+    freeNext = null;
     if (fromVault && !((col.vault || {})[kind === 'starter' ? 'decks' : 'packs'] || {})[code]) return;
     if (run && run.kind === 'box' && run !== fromBox) finishBox(run);
     const starter = kind === 'starter';
@@ -620,8 +641,9 @@ L.wish = WISH;
     const r = { set, kind: boxed ? 'box' : starter ? 'starter' : 'pack', size: starter ? 'normal' : 'large', pack: null, seq: null, ready: false, torn: false, idx: 0, fresh: null, loaded: 0, total: 0, progress: 0, error: null, phase: 'sealed' };
     if (fromVault) r.vault = true;
     if (attic) r.attic = true;
+    if (free) r.free = free;
     // play money: when the bank can't cover it, the money store opens first
-    if (!fromBox && !fromVault && !attic && bankBalance(col) < costOf(r)) {
+    if (!fromBox && !fromVault && !attic && !free && bankBalance(col) < costOf(r)) {
       showMoneyStore(costOf(r), () => openStage(code, kind));
       return;
     }
@@ -675,6 +697,7 @@ L.wish = WISH;
     if (wb) wb.addEventListener('click', () => weighPack(r));
     const sn = $('#btn-sniff');
     if (sn) sn.addEventListener('click', () => sniffPack(r));
+    if (r.free) $('#hint').insertAdjacentHTML('beforebegin', `<p class="box-pack-label attic-label">${esc(r.free.label)}</p>`);
     if (r.attic) $('#hint').insertAdjacentHTML('beforebegin', `<p class="box-pack-label attic-label">Free from the attic: ${esc(r.atticFind || 'found in a box upstairs')}</p>`);
     updateValueBar(r);
     $('#stage-close').focus({ preventScroll: true });
@@ -697,6 +720,7 @@ L.wish = WISH;
     document.body.classList.remove('locked');
     updateShelfMeta();
     if (view === 'binder') renderBinder();
+    r19.afterStage();
   }
 
   async function prepare(r) {
@@ -911,11 +935,13 @@ L.wish = WISH;
       const ids = r.resealed ? [] : r.seq.filter((c) => !c.rulebook && !c.junk).map((c) => c.id);
       markFirst(col, ids);
       if (r.attic) { col.attic = dayNumber(); col.gifts = (col.gifts || 0) + costOf(r); }
-      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, r.attic ? 0 : costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}), ...(ids.length && ids.length <= 80 ? { ids } : {}) }));
+      if (r.free) { col.gifts = (col.gifts || 0) + costOf(r); if (r.free.done) r.free.done(); }
+      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, r.attic || r.free ? 0 : costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}), ...(ids.length && ids.length <= 80 ? { ids } : {}) }));
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
       checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
       checkMilestones(r.set);
+      if (!r.resealed) r19.onPull(r.pack, r.set);
     }
     r.idx = 0;
     r.phase = 'reveal';
@@ -1274,9 +1300,11 @@ L.wish = WISH;
           ${n ? `<dt>First pulled</dt><dd>${(col.first || {})[card.id] ? esc(shortDate(col.first[card.id] * 1000)) : 'Before records began'}</dd>` : ''}
           <dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
           ${oddsFor(card, set.code) ? `<dt>Pull odds</dt><dd>${esc(oddsFor(card, set.code).replace(/^a/, 'A'))}</dd>` : ''}
+          ${r19.zoomInfo(card)}
         </dl>
         <div class="row zoom-stars"><button type="button" class="ghost wish-btn" id="zoom-wish" aria-pressed="${wished(card.id)}">${wished(card.id) ? '★ On your wishlist' : '☆ Add to wishlist'}</button>
         ${n || shown(card.id) ? `<button type="button" class="ghost show-btn" id="zoom-show" aria-pressed="${shown(card.id)}">${shown(card.id) ? '▣ In the showcase' : '□ Put in the showcase'}</button>` : ''}</div>
+        ${r19.zoomButtons(card)}
         ${n ? `<div class="keep-in"><p class="vhg-h">Keep it in</p><div class="seg" role="group" aria-label="Keep it in">
           ${[['', 'Nothing'], ['s', PROTECT.s], ['t', PROTECT.t]].map(([k, label]) => `<button type="button" data-prot="${k}" aria-pressed="${(col.prot || {})[card.id] === k || (!k && !(col.prot || {})[card.id])}">${label}</button>`).join('')}</div></div>
         <label class="note-box"><span class="vhg-h">Your note</span><textarea id="zoom-note" maxlength="${NOTE_MAX}" rows="2" placeholder="Where you pulled it, who you traded it from, anything">${esc((col.notes || {})[card.id] || '')}</textarea></label>` : ''}
@@ -1665,7 +1693,7 @@ L.wish = WISH;
   }
   const COLOR_ORDER = ['W', 'U', 'B', 'R', 'G', 'M', 'C', 'L'];
   function pocketMarks(c) {
-    return `${wished(c.id) ? '<span class="pk-wish" title="On your wishlist">★</span>' : ''}${(col.notes || {})[c.id] ? '<span class="pk-note" title="Has a note">✎</span>' : ''}`;
+    return `${wished(c.id) ? '<span class="pk-wish" title="On your wishlist">★</span>' : ''}${(col.notes || {})[c.id] ? '<span class="pk-note" title="Has a note">✎</span>' : ''}${r19.signedMark(c.id)}`;
   }
 
   function pocketHTML(c) {
@@ -1710,11 +1738,11 @@ L.wish = WISH;
     const list = filtered(cards);
     const pill = binder.artist ? `<p class="artist-pill">Cards by <b>${esc(binder.artist)}</b><button type="button" class="link-btn" id="artist-clear">Show every artist</button></p>` : '';
     if (!list.length) {
-      body.innerHTML = `${pill}<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
+      body.innerHTML = `${r19.catHTML()}${pill}<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
       return;
     }
     if (binder.layout === 'grid') {
-      body.innerHTML = `${pill}<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
+      body.innerHTML = `${r19.catHTML()}${pill}<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
       return;
     }
     const perPage = 9;
@@ -1753,7 +1781,7 @@ L.wish = WISH;
       inner = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}${leaf ? '' : dir > 0 ? ' turn-f' : dir < 0 ? ' turn-b' : ''}">${pages.join('')}</div></div>`;
     }
     if (binder.page < 0 || binder.page >= spreads) lastSpread = null;
-    body.innerHTML = `${pill}${inner}
+    body.innerHTML = `${r19.catHTML()}${pill}${inner}
       <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === -1 ? 'disabled' : ''}>‹</button>
       <span>${label}</span>
       <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads ? 'disabled' : ''}>›</button></div>
@@ -2056,7 +2084,7 @@ L.wish = WISH;
     const who = o.who;
     return `<li class="fd-post${o.kind ? ` fd-${o.kind}` : ''}" data-t="${o.t}">
       <span class="fd-av" style="background:${who.c}" aria-hidden="true">${esc(who.n[0])}</span>
-      <div class="fd-body"><p class="fd-by"><b>${esc(who.n)}</b><span>@${esc(who.h)}</span><time>${feedAgo(o.t)}</time></p>
+      <div class="fd-body"><p class="fd-by"><b>${esc(who.n)}${r19.verified(who.n)}</b><span>@${esc(who.h)}</span><time>${feedAgo(o.t)}</time></p>
       <p class="fd-text">${o.html}</p>
       <p class="fd-counts">${feedCounts(r)}</p></div></li>`;
   }
@@ -2065,7 +2093,7 @@ L.wish = WISH;
     return { who: feedPick(FEED_PEOPLE, r), html: esc(feedPick(FEED, r)), t };
   }
   function feedSetsHTML(day) {
-    return `<span class="fd-sets">${SETS.map((s) => { const c = setChange(s.code, day); return `<span class="${c >= 0 ? 'up' : 'down'}">${esc(s.short)} ${pct(c)}</span>`; }).join('')}</span>`;
+    return `<span class="fd-sets">${PACK_SETS.map((s) => { const c = setChange(s.code, day); return `<span class="${c >= 0 ? 'up' : 'down'}">${esc(s.short)} ${pct(c)}</span>`; }).join('')}</span>`;
   }
   function renderTicker() {
     if (!feedList) return;
@@ -2080,6 +2108,7 @@ L.wish = WISH;
     posts.sort((x, y) => y.t - x.t);
     feedList.innerHTML = posts.map((o) => feedPostHTML(o, rng)).join('');
     pinCotd();
+    r19.renderTrending();
   }
   // The card of the day stays pinned at the top of Hearsay once a set has loaded.
   function pinCotd() {
@@ -2117,7 +2146,7 @@ L.wish = WISH;
   }
   function feedLoop() {
     clearTimeout(feedTimer);
-    feedTimer = setTimeout(() => { if (!document.hidden) feedPush(); feedLoop(); }, 16000 + Math.random() * 16000);
+    feedTimer = setTimeout(() => { if (!document.hidden) feedPush(r19.feedPost() || feedRandomPost()); feedLoop(); }, 16000 + Math.random() * 16000);
   }
   function syncFeed() {
     document.body.classList.toggle('feed-open', feedOpen);
@@ -2377,7 +2406,7 @@ L.wish = WISH;
 
   // ---------- The collection room ----------
   const roomView = { tab: 'shelves' };
-  const ROOM_TABS = [['shelves', 'Shelves'], ['showcase', 'Showcase'], ['vault', 'Vault'], ['museum', 'Museum'], ['wall', 'Wrapper wall'], ['stats', 'Stats'], ['hunt', 'Hunt board'], ['history', 'Pull history'], ['forum', 'Forum'], ['mail', 'Mailbag'], ['guide', 'Price guide']];
+  const ROOM_TABS = [['shelves', 'Shelves'], ['showcase', 'Showcase'], ['vault', 'Vault'], ['museum', 'Museum'], ['wall', 'Wrapper wall'], ['stats', 'Stats'], ['hunt', 'Hunt board'], ['history', 'Pull history'], ['forum', 'Forum'], ['mail', 'Mailbag'], ['guide', 'Price guide'], ...r19.ROOM_TABS];
   const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   function renderRoom() {
     const body = $('#room-body');
@@ -2386,9 +2415,9 @@ L.wish = WISH;
     const tab = ROOM_TABS.some(([k]) => k === roomView.tab) ? roomView.tab : 'shelves';
     body.innerHTML = `<div class="seg room-tabs" role="tablist" aria-label="Collection room">${ROOM_TABS.map(([k, label]) =>
       `<button type="button" role="tab" data-room="${k}" aria-selected="${k === tab}">${label}</button>`).join('')}</div>
-      <div class="room-pane">${({ museum: museumHTML, history: historyHTML, guide: guideHTML, vault: vaultHTML, forum: forumListHTML, showcase: showcaseHTML, wall: wallHTML, stats: statsHTML, hunt: huntHTML, mail: mailbagHTML }[tab] || shelvesHTML)()}</div>`;
+      <div class="room-pane">${r19.ROOM_TABS.some(([k]) => k === tab) ? r19.roomHTML(tab) : ({ museum: museumHTML, history: historyHTML, guide: guideHTML, vault: vaultHTML, forum: forumListHTML, showcase: showcaseHTML, wall: wallHTML, stats: statsHTML, hunt: huntHTML, mail: mailbagHTML }[tab] || shelvesHTML)()}</div>`;
   }
-  const SPINE = { lea: '#20232a', leb: '#2a2620', '2ed': '#e9e1cf', '3ed': '#d8cfb8', arn: '#8a4a1f', atq: '#6b5a3a', leg: '#5a2a4a', drk: '#2b2b38', fem: '#3a4a5a', hml: '#4a5a3a' };
+  const SPINE = { lea: '#20232a', leb: '#2a2620', '2ed': '#e9e1cf', '3ed': '#d8cfb8', arn: '#8a4a1f', atq: '#6b5a3a', leg: '#5a2a4a', drk: '#2b2b38', fem: '#3a4a5a', hml: '#4a5a3a', sum: '#d9c48a', ced: '#14161b' };
   function shelvesHTML() {
     const owned = SETS.filter((s) => setCache.get(s.code) && setProgress(col, setCache.get(s.code)).owned);
     const spines = owned.map((s) => {
@@ -2694,6 +2723,7 @@ L.wish = WISH;
         ${still && !lyle.done ? `<div class="row ly-btns"><button type="button" class="ghost" id="ly-yes">Trade him the ${esc(c.n)}</button><button type="button" class="ghost" id="ly-no">No thanks</button></div>`
           : `<div class="row ly-btns"><button type="button" class="ghost" id="ly-again">See what Lyle wants now</button></div>`}
         ${swapHTML()}
+        ${r19.partyHTML()}
       </div></section>`;
   }
   function bindLyle() {
@@ -2705,7 +2735,7 @@ L.wish = WISH;
       const cards = setCache.get(lyle.code) || [];
       const c = cards.find((x) => x.id === lyle.id);
       if (!c || !col.cards[c.id]) return;
-      askConfirm(`Trade your ${c.n} to Lyle for ${lyle.junk}? You get three random commons from the set. You do not get the card back.`, 'Trade it', () => {
+      r19.maybeMom(() => askConfirm(`Trade your ${c.n} to Lyle for ${lyle.junk}? You get three random commons from the set. You do not get the card back.`, 'Trade it', () => {
         if (col.cards[c.id] > 1) col.cards[c.id]--; else delete col.cards[c.id];
         const commons = cards.filter((x) => x.r === 'common' && !isBasicLand(x));
         const got = Array.from({ length: 3 }, () => pickOf(commons.length ? commons : cards));
@@ -2717,7 +2747,7 @@ L.wish = WISH;
         toast(`Lyle has your ${c.n} now.`);
         feedPush({ who: FEED_PEOPLE[Math.floor(Math.random() * FEED_PEOPLE.length)], html: `Somebody at my shop just traded a <b>${esc(c.n)}</b> to the counter guy for ${esc(lyle.junk)}. I need to sit down.`, t: Date.now() });
         renderShop();
-      }, true);
+      }, true));
     });
   }
 
@@ -3104,6 +3134,8 @@ L.wish = WISH;
       const cards = setCache.get(swapOffer.code) || [];
       const have = cards.find((c) => c.id === swapOffer.have), want = cards.find((c) => c.id === swapOffer.want);
       if (!have || !want || (col.cards[have.id] || 0) < 2 || col.cards[want.id]) return;
+      r19.maybeMom(() => {
+      if ((col.cards[have.id] || 0) < 2 || col.cards[want.id]) return;
       col.cards[have.id]--;
       col.cards[want.id] = 1;
       markFirst(col, [want.id]);
@@ -3114,6 +3146,7 @@ L.wish = WISH;
       checkBadges(0, true);
       checkMilestones(setByCode(swapOffer.code));
       renderShop();
+      });
     });
   }
 
@@ -3174,6 +3207,7 @@ L.wish = WISH;
 
   // The attic pack on the Packs page: free, once a day.
   function renderAttic() {
+    r19.renderPacks();
     const box = $('#attic');
     if (!box) return;
     if (prefs.shelf !== 'packs') { box.hidden = true; return; }
@@ -3235,7 +3269,7 @@ L.wish = WISH;
     let waiting = 0;
     for (const s of SETS) {
       if (setCache.has(s.code)) continue;
-      const has = col.packs[s.code] || (col.decks || {})[s.code] || (col.boxes || {})[s.code] || col.slabs.some((x) => x.s === s.code);
+      const has = col.packs[s.code] || (col.decks || {})[s.code] || (col.boxes || {})[s.code] || col.slabs.some((x) => x.s === s.code) || (col.bought || {})[`set${s.code}`] || (s.code === '3ed' && Object.keys(col.fbb || {}).length);
       if (!has) continue;
       waiting++;
       loadSet(s.code).then(onDone, () => {});
@@ -3304,13 +3338,14 @@ L.wish = WISH;
   }
   function renderShop() {
     const body = $('#shop-body');
+    if (r19.shopTab() !== 'counter') { body.innerHTML = `${r19.shopTabsHTML()}${r19.shopPane()}`; return; }
     const waiting = loadOwnedSets(() => {});
     const bank = bankBalance(col);
     const rows = shopRows();
     const all = rows.reduce((a, r) => a + r.each * r.extra, 0);
     const copies = rows.reduce((a, r) => a + r.extra, 0);
     const SHOW = 150;
-    body.innerHTML = `<div class="bank ${bank < 0 ? 'neg' : 'pos'}">
+    body.innerHTML = `${r19.shopTabsHTML()}<div class="bank ${bank < 0 ? 'neg' : 'pos'}">
         <div class="bank-main"><span>Bank</span><b>${bank < 0 ? '−' : ''}${money(Math.abs(bank), false)}</b></div>
         <div class="bank-parts">
           <span>Spent on sealed product <b>${money(spentAtSealed(col), false)}</b></span>
@@ -3320,6 +3355,8 @@ L.wish = WISH;
           ${col.shadySpent ? `<span>Paid to strangers <b>${money(col.shadySpent, false)}</b></span>` : ''}
           ${col.customs ? `<span>Customs fees <b>${money(col.customs, false)}</b></span>` : ''}
           ${vaultCount(col) ? `<span>Sealed in the vault <b>${money(vaultValue(col), false)}</b></span>` : ''}
+          ${col.spentOther ? `<span>Shows, sales, auctions and furniture <b>${money(col.spentOther, false)}</b></span>` : ''}
+          ${col.earnedOther ? `<span>Auctions and Bulk Barry <b>${money(col.earnedOther, false)}</b></span>` : ''}
           ${col.gifts ? `<span>Free money <b>${money(col.gifts, false)}</b></span>` : ''}
         </div>
         <div class="bank-btns"><button type="button" class="ghost" id="to-money">Visit the money store</button><button type="button" class="link-btn" id="see-intro">See the intro again</button></div>
@@ -3435,6 +3472,8 @@ L.wish = WISH;
       show: (col.show || []).length, attic: col.attic ? 1 : 0, sniffs: col.sniffs || 0, swaps: col.swaps || 0, replays: col.replays || 0,
       half: Object.values(col.miles || {}).filter((m) => m >= 50).length,
       wallSets: SETS.filter((st) => (col.packs[st.code] || 0) + ((col.decks || {})[st.code] || 0) > 0).length, named: col.title ? 1 : 0,
+      bought: col.bought || {}, haggles: col.haggles || 0, auctions: col.auctions || 0, snipes: col.snipes || 0, ced: (col.boxes || {}).ced || 0,
+      fbb: fbbCount(col), sum: (col.packs.sum || 0) + ((col.boxes || {}).sum || 0), advent: (col.advent || { d: [] }).d.length, cat: (col.decor || {}).cat ? 1 : 0, press: (col.press || []).length,
     };
   }
   function checkBadges(best = 0, quiet = false) {
@@ -3520,7 +3559,7 @@ L.wish = WISH;
   // Expose a tiny hook for automated tests.
   window.__packRitual = { get collection() { return col; }, setCache, attic: () => { atticNext = true; }, renderRoom, roomView, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
-    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col) };
+    shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col), r19, r19fast(on = true) { r19fast = on; }, free(code, label = 'Free') { freeNext = { label }; openStage(code, 'pack'); }, closeStage: () => closeStage() };
 }
 function rmBoxTint(s) {
   const bg = s.bg || (s.code === 'rev' || s.code === '3ed' ? ['#c99a3e', '#8a6420'] : ['#8a4f2e', '#5a2f18']);
