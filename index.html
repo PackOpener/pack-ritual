@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://api.scryfall.com">
   <link rel="preconnect" href="https://cards.scryfall.io">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=70">
+  <link rel="stylesheet" href="styles.css?v=71">
 </head>
 <body>
   <header class="top">
@@ -20,25 +20,29 @@
       <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#sigil"/></svg>
       <span>Pack Ritual</span>
     </a>
+    <div class="mode-pick">
+      <button type="button" class="mode-btn" id="mode-btn" aria-haspopup="true" aria-expanded="false" aria-controls="mode-menu"><span class="mb-l">Mode</span><b id="mode-name">Simple</b><span class="mb-car" aria-hidden="true">▾</span></button>
+      <div class="mode-menu" id="mode-menu" hidden role="group" aria-label="Choose a mode"></div>
+    </div>
     <nav class="tabs" aria-label="Sections">
       <a href="#packs" data-view="packs">Packs</a>
       <a href="#binder" data-view="binder">Binder</a>
-      <a href="#slabs" data-view="slabs">Slabs</a>
-      <a href="#room" data-view="room">Room</a>
-      <a href="#town" data-view="town">Town</a>
-      <a href="#shop" data-view="shop">Shop</a>
-      <a href="#badges" data-view="badges">Badges</a>
+      <a href="#slabs" data-view="slabs" class="need-2">Slabs</a>
+      <a href="#room" data-view="room" class="need-4">Room</a>
+      <a href="#town" data-view="town" class="need-4">Town</a>
+      <a href="#shop" data-view="shop" class="need-2">Shop</a>
+      <a href="#badges" data-view="badges" class="need-4">Badges</a>
     </nav>
     <div class="tally" id="tally" aria-live="polite"></div>
-    <label class="cur-pick" title="Show prices in this currency"><span>Currency</span><select id="currency" aria-label="Currency"></select></label>
+    <label class="cur-pick need-2" title="Show prices in this currency"><span>Currency</span><select id="currency" aria-label="Currency"></select></label>
   </header>
-  <aside class="feed" id="feed" aria-label="Hearsay, a made-up hobby feed">
+  <aside class="feed need-3" id="feed" aria-label="Hearsay, a made-up hobby feed">
     <div class="fd-head"><span class="fd-mark" aria-hidden="true">“</span><p><b>Hearsay</b><small>Made-up hobby chatter</small></p><button type="button" class="fd-close" id="feed-close" aria-label="Hide the feed">×</button></div>
     <div class="fd-trend" id="fd-trend"></div>
     <ol class="fd-list" id="feed-list"></ol>
   </aside>
-  <button type="button" class="feed-tab" id="feed-tab" aria-controls="feed" aria-expanded="false"><span class="fd-mark" aria-hidden="true">“</span>Hearsay<span class="fd-count" id="feed-count"></span></button>
-  <button type="button" class="feed-pop" id="feed-pop" hidden aria-label="Open the Hearsay feed"></button>
+  <button type="button" class="feed-tab need-3" id="feed-tab" aria-controls="feed" aria-expanded="false"><span class="fd-mark" aria-hidden="true">“</span>Hearsay<span class="fd-count" id="feed-count"></span></button>
+  <button type="button" class="feed-pop need-3" id="feed-pop" hidden aria-label="Open the Hearsay feed"></button>
 
   <main>
     <section id="view-packs" class="view" aria-labelledby="packs-title">
@@ -51,9 +55,10 @@
           <button type="button" data-mode="boxes" aria-pressed="false">Booster boxes</button>
         </div>
       </div>
-      <div class="attic" id="attic" hidden></div>
-      <div id="n20-today"></div>
-      <div class="n19-packs" id="n19-packs" hidden></div>
+      <div class="mode-note" id="mode-note" hidden></div>
+      <div class="attic need-4" id="attic" hidden></div>
+      <div id="n20-today" class="need-4"></div>
+      <div class="n19-packs need-4" id="n19-packs" hidden></div>
       <div class="shelf-wrap">
         <button class="shelf-nav prev" type="button" aria-label="Previous pack">‹</button>
         <div class="shelf" id="shelf"></div>
@@ -65,7 +70,7 @@
       <div class="binder-head">
         <h1 id="binder-title">Your binder</h1>
         <div class="binder-tools">
-          <label class="switch"><input type="checkbox" id="binder-value"><span class="knob" aria-hidden="true"></span>Show value</label>
+          <label class="switch need-2"><input type="checkbox" id="binder-value"><span class="knob" aria-hidden="true"></span>Show value</label>
           <button type="button" class="ghost" id="btn-export">Export</button>
           <label class="ghost file">Import<input type="file" id="file-import" accept="application/json,.json"></label>
           <button type="button" class="ghost danger" id="btn-reset">Reset</button>
@@ -119,7 +124,7 @@
 
     <section id="view-shop" class="view" hidden aria-labelledby="shop-title">
       <div class="binder-head"><h1 id="shop-title">The card shop</h1></div>
-      <p class="lede">Sell your duplicates across the counter to pay for more packs.</p>
+      <p class="lede">Buy and sell cards across the counter. Play money only.</p>
       <div id="shop-body"></div>
     </section>
 
@@ -133,25 +138,25 @@
     <p>Card images and data come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Booster pack and starter deck art comes from <a href="https://www.reddit.com/r/oldschoolmtg/s/9xmeAWs9iB" rel="noopener">a post in the r/oldschoolmtg community on Reddit</a>, set in a drawn wrapper and box. Expansion packs and boxes are drawn here after photos of the real 1993 to 1995 wrappers and boxes. Booster boxes are drawn after the real 1993 display box, with card paintings from Scryfall. Card prices are Scryfall's TCGplayer market prices, fetched again each day; sealed product prices are dated snapshots. VHG, ExFed, the Hearsay feed and its accounts, Lyle, The Old Mana Boards, the money store and its play money, the daily price swings, the shady sellers and The Binder Report are made up for this site. Pack contents follow the print sheets recorded by <a href="https://www.lethe.xyz/mtg/collation/" rel="noopener">the Collation Project</a>. Magic: The Gathering and its card art belong to Wizards of the Coast. This is unofficial fan content, not approved or endorsed by Wizards. Collections are saved in this browser only.</p>
   </footer>
 
-  <div class="dm" id="dm" hidden></div>
+  <div class="dm need-4" id="dm" hidden></div>
 
   <!-- Opening stage -->
   <div class="stage" id="stage" hidden role="dialog" aria-modal="true" aria-label="Opening a pack">
     <button class="stage-close" type="button" id="stage-close" aria-label="Close">×</button>
     <div class="stage-tools">
-      <label class="switch stage-switch"><input type="checkbox" id="value-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Track value</span><span class="lbl-s">Value</span></label>
-      <label class="switch stage-switch"><input type="checkbox" id="stream-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Streamer mode</span><span class="lbl-s">Stream</span></label>
+      <label class="switch stage-switch need-2"><input type="checkbox" id="value-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Track value</span><span class="lbl-s">Value</span></label>
+      <label class="switch stage-switch need-3"><input type="checkbox" id="stream-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Streamer mode</span><span class="lbl-s">Stream</span></label>
     </div>
-    <div class="value-bar" id="value-bar" hidden aria-live="polite"></div>
+    <div class="value-bar need-2" id="value-bar" hidden aria-live="polite"></div>
     <div class="stage-inner" id="stage-inner"></div>
   </div>
 
   <!-- Card zoom -->
   <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Card details">
-    <div class="zoom-tools">
+    <div class="zoom-tools need-3">
       <label class="switch stage-switch"><input type="checkbox" id="zoom-stream-toggle"><span class="knob" aria-hidden="true"></span><span class="lbl-l">Streamer mode</span><span class="lbl-s">Stream</span></label>
     </div>
-    <aside class="zoom-stream" aria-label="Pretend live chat">
+    <aside class="zoom-stream need-3" aria-label="Pretend live chat">
       <div class="zs-head"><span class="st-live">Live</span><span class="zs-title">Chat</span>
         <span class="st-size" role="group" aria-label="Stream size"><button type="button" data-size="small" aria-label="Small"><span class="lg">Small</span><span class="sm">S</span></button><button type="button" data-size="medium" aria-label="Medium"><span class="lg">Medium</span><span class="sm">M</span></button><button type="button" data-size="large" aria-label="Large"><span class="lg">Large</span><span class="sm">L</span></button><button type="button" data-size="chaos" aria-label="Chaos"><span class="lg">Chaos</span><span class="sm">Chaos</span></button></span></div>
       <div class="zs-log" id="zoom-chat" aria-hidden="true"></div>
@@ -186,6 +191,6 @@
     </defs>
   </svg>
 
-  <script type="module" src="js/app.js?v=70"></script>
+  <script type="module" src="js/app.js?v=71"></script>
 </body>
 </html>

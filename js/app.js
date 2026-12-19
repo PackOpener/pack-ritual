@@ -13,13 +13,13 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet, PACK_SETS,
-} from './core.js?v=70';
-import { fbbCount } from './r19.js?v=70';
-import { installR19 } from './r19ui.js?v=70';
-import { installR20 } from './r20ui.js?v=70';
-import { createStream } from './stream.js?v=70';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=70';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=70';
+} from './core.js?v=71';
+import { fbbCount } from './r19.js?v=71';
+import { installR19 } from './r19ui.js?v=71';
+import { installR20 } from './r20ui.js?v=71';
+import { createStream } from './stream.js?v=71';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=71';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=71';
 L.wish = WISH;
 
 {
@@ -62,7 +62,12 @@ L.wish = WISH;
   const cardSetOf = new Map(); // card id to its set code
   let turnDir = 0;
   let lastSpread = null; // the pages shown last, so a turn can flip the old page over
-  const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true, feed: true };
+  const prefs = { packValue: false, binderValue: false, shelf: 'packs', market: true, feed: true, mode: 1, modeSeen: false };
+  // The four modes: 1 Simple (packs and the binder), 2 Collector (money, slabs, the shop),
+  // 3 Streamer (the stream and its chat, the feed) and 4 Full (the town and everything else).
+  const lvl = () => prefs.mode || 1;
+  const packVal = () => prefs.packValue && lvl() >= 2;
+  const binderVal = () => prefs.binderValue && lvl() >= 2;
   const setCache = new Map();
   // Alpha and Beta have black borders, so their card corners are drawn black too
   const blackIds = new Set();
@@ -362,7 +367,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=70` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=71` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -409,10 +414,10 @@ L.wish = WISH;
     if (decks) parts.push(`<b>${decks}</b> starter ${decks === 1 ? 'deck' : 'decks'}`);
     if (boxes) parts.push(`<b>${boxes}</b> booster ${boxes === 1 ? 'box' : 'boxes'}`);
     const bank = bankBalance(col);
-    const bankText = `Bank <b class="${bank < 0 ? 'neg' : 'pos'}">${bank < 0 ? '−' : ''}${money(Math.abs(bank), false)}</b>`;
+    const bankText = lvl() >= 2 ? ` · Bank <b class="${bank < 0 ? 'neg' : 'pos'}">${bank < 0 ? '−' : ''}${money(Math.abs(bank), false)}</b>` : '';
     $('#tally').innerHTML = parts.length
-      ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards · ${bankText}`
-      : `Nothing opened yet${col.sold || col.fees || col.gifts ? ` · ${bankText}` : ''}`;
+      ? `${parts.join(' · ')} opened · <b>${unique}</b> different cards${bankText}`
+      : `Nothing opened yet${col.sold || col.fees || col.gifts ? bankText : ''}`;
   }
 
   function progressFor(code) {
@@ -449,7 +454,7 @@ L.wish = WISH;
         <div class="meta"><strong>${esc(s.short)}</strong><span data-meta></span></div>
         <div class="mini-bar" aria-hidden="true"><i data-bar style="width:0"></i></div>
         <button type="button" class="primary" data-open="${s.code}" data-kind="${sh.kind}">${sh.open}</button>
-        ${sh.kind !== 'box' ? `<button type="button" class="link-btn vault-btn" data-vault="${s.code}" data-kind="${sh.kind}">Keep one sealed in the vault</button>` : ''}
+        ${sh.kind !== 'box' ? `<button type="button" class="link-btn vault-btn need-4" data-vault="${s.code}" data-kind="${sh.kind}">Keep one sealed in the vault</button>` : ''}
       </div>`).join('');
     updateShelfMeta();
   }
@@ -517,7 +522,7 @@ L.wish = WISH;
   const cardsOnly = (list) => list.filter((c) => !c.rulebook);
   function updateValueBar(r = run) {
     valueToggle.checked = prefs.packValue;
-    if (!r || !prefs.packValue) { valueBar.hidden = true; valueBar.innerHTML = ''; return; }
+    if (!r || !packVal()) { valueBar.hidden = true; valueBar.innerHTML = ''; return; }
     valueBar.hidden = false;
     const set = r.set;
     const pr = product(r);
@@ -650,8 +655,9 @@ L.wish = WISH;
     if (fromVault) r.vault = true;
     if (attic) r.attic = true;
     if (free) r.free = free;
+    if (lvl() < 2) r.simple = true; // Simple mode: no money, so opening costs nothing
     // play money: when the bank can't cover it, the money store opens first
-    if (!fromBox && !fromVault && !attic && !free && bankBalance(col) < costOf(r)) {
+    if (!fromBox && !fromVault && !attic && !free && !r.simple && bankBalance(col) < costOf(r)) {
       showMoneyStore(costOf(r), () => openStage(code, kind));
       return;
     }
@@ -674,9 +680,10 @@ L.wish = WISH;
     const news = MARKET.on ? marketNews() : null;
     if (news && !calm && Math.random() < 0.3) setTimeout(() => stream.news(news.head), 2500);
     prepare(r);
+    if (boxed && r.simple) { sealedStage(r); return; }
     if (boxed) {
       // a booster box comes in the mail first
-      r.fee = customsFee('box', set.boxSealed.usd, Math.random, forceCustoms ?? (calm ? false : null));
+      r.fee = customsFee('box', set.boxSealed.usd, Math.random, forceCustoms ?? (calm || lvl() < 2 ? false : null));
       forceCustoms = null;
       if (r.fee) { payCustoms(col, r.fee); saveCollection(store, col); updateTally(); }
       inner.innerHTML = mailHTML({ title: `Your ${set.short} booster box is here`, from: r.fee ? 'A card shop overseas' : 'Your card shop', fee: r.fee });
@@ -690,7 +697,7 @@ L.wish = WISH;
     const set = r.set, fromBox = r.box;
     const starter = r.kind === 'starter', boxed = r.kind === 'box';
     const guides = '<div class="tear-guide"></div><div class="tear-zone"></div>';
-    const weigh = boxed ? '' : `<button type="button" class="ghost" id="btn-weigh">Weigh it first</button><button type="button" class="ghost" id="btn-sniff">Sniff it</button>
+    const weigh = boxed || lvl() < 4 ? '' : `<button type="button" class="ghost" id="btn-weigh">Weigh it first</button><button type="button" class="ghost" id="btn-sniff">Sniff it</button>
         <div class="sniff" id="sniff" hidden></div>
         <div class="scale" id="scale" hidden><div class="sc-read"><b>0.00</b><span>g</span></div><p class="sc-verdict"></p><div class="mini-chat" id="scale-chat" aria-hidden="true"></div></div>`;
     inner.innerHTML = (starter || boxed)
@@ -737,14 +744,14 @@ L.wish = WISH;
       const cards = await loadSet(r.set.code, (n, t) => { r.loaded = n; r.total = t; updateLoading(r); });
       if (r !== run) return;
       if (r.kind === 'box') {
-        r.packs = buildBox(cards, r.set.code).map((pk) => misprintPack(pk, r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm ? false : null))));
+        r.packs = buildBox(cards, r.set.code).map((pk) => misprintPack(pk, r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm || lvl() < 2 ? false : null))));
         forceMisprint = null;
         r.done = r.packs.map(() => false);
         r.ready = true;
         if (r.opened) startBox(r);
         return;
       }
-      if (r.resealed === undefined) r.resealed = !r.box && forceReseal !== 'never' && (forceReseal === true || rollResealed(r.kind));
+      if (r.resealed === undefined) r.resealed = !r.box && forceReseal !== 'never' && (forceReseal === true || (lvl() >= 2 && rollResealed(r.kind)));
       if (r.box) {
         // already cut when the box was opened
       } else if (r.resealed) {
@@ -755,11 +762,11 @@ L.wish = WISH;
         r.pack = buildJunk(junk, cards.filter(isBasicLand), n);
         r.seq = r.kind === 'starter' ? [...r.pack.slice(0, 30), RULEBOOK, ...r.pack.slice(30)] : r.pack;
       } else if (r.kind === 'starter') {
-        r.pack = misprintPack(buildStarter(cards, r.set.code), r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm ? false : null)));
+        r.pack = misprintPack(buildStarter(cards, r.set.code), r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm || lvl() < 2 ? false : null)));
         r.seq = starterOrder(r.pack);
         forceMisprint = null;
       } else {
-        r.pack = misprintPack(buildPack(cards, r.set.code), r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm ? false : null)));
+        r.pack = misprintPack(buildPack(cards, r.set.code), r.set.code, rollMisprint(Math.random, forceMisprint ?? (calm || lvl() < 2 ? false : null)));
         r.seq = r.pack;
         forceMisprint = null;
       }
@@ -944,12 +951,13 @@ L.wish = WISH;
       markFirst(col, ids);
       if (r.attic) { col.attic = dayNumber(); col.gifts = (col.gifts || 0) + costOf(r); }
       if (r.free) { col.gifts = (col.gifts || 0) + costOf(r); if (r.free.done) r.free.done(); }
-      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, r.attic || r.free ? 0 : costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}), ...(ids.length && ids.length <= 80 ? { ids } : {}) }));
+      if (r.simple && !r.box) col.gifts = (col.gifts || 0) + costOf(r);
+      addHistory(col, historyEntry(r.set.code, r.box ? 'boxpack' : r.kind, r.pack, r.attic || r.free || r.simple ? 0 : costOf(r), Date.now(), { ...(r.resealed ? { r: true } : {}), ...(mp ? { e: mp.err } : {}), ...(ids.length && ids.length <= 80 ? { ids } : {}) }));
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
       checkBadges(r.resealed ? 0 : Math.max(0, ...r.pack.map((c) => (typeof c.p === 'number' ? c.p : 0))));
       checkMilestones(r.set);
-      if (!r.resealed) { r19.onPull(r.pack, r.set); r20.onPull(r.pack, r.set, r.weight && r.weight.grams); }
+      if (!r.resealed && lvl() >= 4) { r19.onPull(r.pack, r.set); r20.onPull(r.pack, r.set, r.weight && r.weight.grams); }
     }
     r.idx = 0;
     r.phase = 'reveal';
@@ -959,6 +967,7 @@ L.wish = WISH;
         ${r.resealed ? `<div class="reseal-flag" role="alert"><b>Resealed!</b><span>Someone opened this ${noun}, kept the cards and sealed it again with junk inside.</span></div>` : ''}
         <div class="stack enter" id="stack"></div>
         <div class="card-info" id="card-info" aria-live="polite"></div>
+        <p class="reveal-hint" id="reveal-hint">Tap the card, or swipe it away, for the next one</p>
         <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all ${r.pack.length}</button></div>
       </div>`;
     const stack = $('#stack');
@@ -1023,6 +1032,8 @@ L.wish = WISH;
     el.classList.add(dir === 'r' ? 'gone-r' : 'gone-l');
     el.dataset.depth = 'gone';
     r.idx++;
+    const rh = $('#reveal-hint');
+    if (rh) rh.classList.add('fade');
     layoutStack(r);
     setTimeout(() => { el.hidden = true; }, 500);
   }
@@ -1058,7 +1069,7 @@ L.wish = WISH;
   }
 
   function resultHTML(r) {
-    if (!prefs.packValue) return '';
+    if (!packVal()) return '';
     if (r.box) {
       const v = sumValue(r.pack);
       return `<div class="result box-run">
@@ -1099,7 +1110,7 @@ L.wish = WISH;
       r.summed = true;
       stream.done({ cards: cardsOnly(r.pack), unseen: r.seq.slice((r.said ?? -1) + 1), cost: costOf(r) });
       if (!r.mpSaid) { const mp = r.pack.find((c) => c.err); if (mp) { r.mpSaid = true; announceMisprint(mp); } }
-      maybeShady();
+      if (lvl() >= 4) maybeShady();
     }
     const starter = r.kind === 'starter';
     const newCount = new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.id)).size;
@@ -1110,12 +1121,12 @@ L.wish = WISH;
     inner.innerHTML = `<div class="summary">
       <h2>${b ? `Pack ${r.boxIdx + 1} of ${r.set.boxPacks} from your ${esc(r.set.short)} box` : `Your ${r.resealed ? 'resealed ' : ''}${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
       ${r.resealed ? `<div class="refund-box" id="refund-box">${refundHTML(r)}</div>` : `<p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
-      <p class="sub hint-vhg">Tap a card to see it larger, or to send it to VHG for grading.</p>`}
-      ${resultHTML(r)}${r.resealed ? '' : r20.summaryHTML()}
+      <p class="sub hint-vhg">${lvl() >= 2 ? 'Tap a card to see it larger, or to send it to VHG for grading.' : 'Tap a card to see it larger.'}</p>`}
+      ${resultHTML(r)}${r.resealed || lvl() < 4 ? '' : r20.summaryHTML()}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
         <div class="pull rb-tile" style="animation-delay:${Math.min(k, 24) * 35}ms">${rulebookHTML(r.set)}</div>` : `
         <button type="button" class="pull${c.junk ? ' junk' : ''}${c.err ? ' misprint' : ''}" data-id="${esc(c.id)}"${c.err ? ' data-mp="1"' : ''}${c.junk ? ' disabled' : ''} style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}${c.err ? ', misprint' : ''}">
-          ${c.err ? '<span class="badge mpb">Misprint</span>' : r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}${mpClass(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${prefs.packValue ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
+          ${c.err ? '<span class="badge mpb">Misprint</span>' : r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}${mpClass(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${packVal() ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
       ${b ? `<div class="row">
         ${left ? '<button type="button" class="primary" id="box-next">Open the next pack</button>' : '<button type="button" class="primary" id="box-back">See how the box did</button>'}
@@ -1124,7 +1135,7 @@ L.wish = WISH;
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</button>
         <button type="button" class="ghost" id="choose">Choose something else</button>
         <button type="button" class="ghost" id="to-binder">See the binder</button>
-        <button type="button" class="ghost" id="to-forum">See what the forum says</button>
+        <button type="button" class="ghost need-3" id="to-forum">See what the forum says</button>
       </div></div>`}`;
     $('.pull-grid', inner).addEventListener('click', (e) => {
       const b = e.target.closest('.pull');
@@ -1151,6 +1162,7 @@ L.wish = WISH;
       return;
     }
     $('#again').addEventListener('click', () => openStage(r.set.code, r.kind));
+    $('#again').focus({ preventScroll: true });
     $('#to-forum').addEventListener('click', () => showForum(r.forum || (r.forum = historyEntry(r.set.code, r.kind, r.pack, costOf(r), Date.now()))));
     $('#choose').addEventListener('click', () => { closeStage(); location.hash = '#packs'; });
     $('#to-binder').addEventListener('click', () => {
@@ -1170,6 +1182,7 @@ L.wish = WISH;
       r.counted = true;
       r.fresh = new Set();
       openBox(col, r.set.code);
+      if (r.simple) col.gifts = (col.gifts || 0) + r.set.boxSealed.usd;
       if (!saveCollection(store, col)) toast('This browser would not save the collection.');
       updateTally();
       checkBadges();
@@ -1183,7 +1196,7 @@ L.wish = WISH;
     if (rest.length) {
       const all = rest.flat();
       const mp = all.find((c) => c.err);
-      addHistory(col, historyEntry(b.set.code, rest.length === 1 ? 'boxpack' : 'rest', all, (b.set.boxSealed.usd / b.set.boxPacks) * rest.length, Date.now(), { ...(rest.length > 1 ? { n: rest.length } : {}), ...(mp ? { e: mp.err } : {}) }));
+      addHistory(col, historyEntry(b.set.code, rest.length === 1 ? 'boxpack' : 'rest', all, b.simple ? 0 : (b.set.boxSealed.usd / b.set.boxPacks) * rest.length, Date.now(), { ...(rest.length > 1 ? { n: rest.length } : {}), ...(mp ? { e: mp.err } : {}) }));
     }
     let best = 0;
     b.packs.forEach((pack, i) => {
@@ -1208,7 +1221,7 @@ L.wish = WISH;
 
   const rareOf = (pack) => pack[pack.length - 1];
   function boxResultHTML(b) {
-    if (!prefs.packValue) return '';
+    if (!packVal()) return '';
     const pulled = boxPulled(b);
     const pr = product(b);
     const all = b.done.every(Boolean);
@@ -1255,7 +1268,7 @@ L.wish = WISH;
       <div class="box-grid${all ? ' done' : ''}" style="--ar:${ph.ar.toFixed(4)}">${(all ? sortedRares(b) : b.packs.map((pk, i) => ({ pk, i }))).map(({ pk, i }) => b.done[i] ? `
         <button type="button" class="bslot opened" data-i="${i}" aria-label="Pack ${i + 1}: ${esc(rareOf(pk).n)}">
           <div class="card r-${rareOf(pk).r}${bk(rareOf(pk))}"><img src="${esc(imageUrl(rareOf(pk), 'normal'))}" alt="" draggable="false" loading="lazy" decoding="async"></div>
-          ${prefs.packValue ? `<span class="price">${priceText(rareOf(pk)) || '—'}</span>` : ''}
+          ${packVal() ? `<span class="price">${priceText(rareOf(pk)) || '—'}</span>` : ''}
         </button>` : `
         <button type="button" class="bslot" data-i="${i}" aria-label="Pack ${i + 1}, sealed"><span class="mpack" style="background-image:url('${esc(ph.src)}')"></span></button>`).join('')}</div>
     </div>`;
@@ -1306,17 +1319,17 @@ L.wish = WISH;
           <dt>Artist</dt><dd>${esc(card.a)}</dd>
           <dt>In binder</dt><dd>${n} ${n === 1 ? 'copy' : 'copies'}</dd>
           ${n ? `<dt>First pulled</dt><dd>${(col.first || {})[card.id] ? esc(shortDate(col.first[card.id] * 1000)) : 'Before records began'}</dd>` : ''}
-          <dt>Price</dt><dd>${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
+          <dt class="need-2">Price</dt><dd class="need-2">${priceText(card) ? `${priceText(card)}${card.pe ? ' (Cardmarket euro price, converted and scaled to US prices)' : ''}` : 'No price on Scryfall'}</dd>
           ${oddsFor(card, set.code) ? `<dt>Pull odds</dt><dd>${esc(oddsFor(card, set.code).replace(/^a/, 'A'))}</dd>` : ''}
-          ${r19.zoomInfo(card)}
+          ${lvl() >= 4 ? r19.zoomInfo(card) : ''}
         </dl>
         <div class="row zoom-stars"><button type="button" class="ghost wish-btn" id="zoom-wish" aria-pressed="${wished(card.id)}">${wished(card.id) ? '★ On your wishlist' : '☆ Add to wishlist'}</button>
-        ${n || shown(card.id) ? `<button type="button" class="ghost show-btn" id="zoom-show" aria-pressed="${shown(card.id)}">${shown(card.id) ? '▣ In the showcase' : '□ Put in the showcase'}</button>` : ''}</div>
-        ${r19.zoomButtons(card)}
-        ${n ? `<div class="keep-in"><p class="vhg-h">Keep it in</p><div class="seg" role="group" aria-label="Keep it in">
+        ${n || shown(card.id) ? `<button type="button" class="ghost show-btn need-4" id="zoom-show" aria-pressed="${shown(card.id)}">${shown(card.id) ? '▣ In the showcase' : '□ Put in the showcase'}</button>` : ''}</div>
+        ${lvl() >= 4 ? r19.zoomButtons(card) : ''}
+        ${n ? `<div class="keep-in need-2"><p class="vhg-h">Keep it in</p><div class="seg" role="group" aria-label="Keep it in">
           ${[['', 'Nothing'], ['s', PROTECT.s], ['t', PROTECT.t]].map(([k, label]) => `<button type="button" data-prot="${k}" aria-pressed="${(col.prot || {})[card.id] === k || (!k && !(col.prot || {})[card.id])}">${label}</button>`).join('')}</div></div>
         <label class="note-box"><span class="vhg-h">Your note</span><textarea id="zoom-note" maxlength="${NOTE_MAX}" rows="2" placeholder="Where you pulled it, who you traded it from, anything">${esc((col.notes || {})[card.id] || '')}</textarea></label>` : ''}
-        ${n ? `<div class="vhg-offer">
+        ${n && lvl() >= 2 ? `<div class="vhg-offer need-2">
           <p class="vhg-h">Send to VHG</p>
           <div class="tiers">${tierButtons(card, 'zoom-vhg')}</div>
           <p class="src">Very Honest Grading takes one copy out of your binder, grades it from 1 to 10 and sends it back in a slab. Every tier grades the same way; the dearer ones are faster. The fee comes out of your bank.</p>
@@ -1331,7 +1344,7 @@ L.wish = WISH;
       zoomDirty = true;
       e.currentTarget.setAttribute('aria-pressed', String(on));
       e.currentTarget.textContent = on ? '★ On your wishlist' : '☆ Add to wishlist';
-      toast(on ? `${card.n} is on your wishlist. Chat will know if it turns up.` : `${card.n} is off your wishlist.`);
+      toast(on ? `${card.n} is on your wishlist. ${lvl() >= 3 ? 'Chat will know' : 'You will see'} if it turns up.` : `${card.n} is off your wishlist.`);
     });
     for (const b of $$('[data-prot]', $('#zoom-card'))) b.addEventListener('click', () => {
       setProtect(col, card.id, b.dataset.prot);
@@ -1617,13 +1630,15 @@ L.wish = WISH;
     if (CURRENCIES.some(([c]) => c === p.currency)) prefs.currency = p.currency;
     if (SHOP.choices.includes(Number(p.shopPct))) setShopPercent(p.shopPct);
     if (p.market === false) prefs.market = false;
+    if ([1, 2, 3, 4].includes(p.mode)) prefs.mode = p.mode;
+    prefs.modeSeen = p.modeSeen === true;
   } catch { /* defaults */ }
   if (!prefs.currency) prefs.currency = currencyForLocale((navigator.languages && navigator.languages[0]) || navigator.language);
   setCurrency(prefs.currency, rates);
   MARKET.on = prefs.market !== false;
   function savePrefs() {
     try {
-      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent, market: MARKET.on, sort: binder.sort, feed: prefs.feed }));
+      store.setItem(PREFS_KEY, JSON.stringify({ set: binder.set, layout: binder.layout, packValue: prefs.packValue, binderValue: prefs.binderValue, shelf: prefs.shelf, currency: prefs.currency, shopPct: SHOP.percent, market: MARKET.on, sort: binder.sort, feed: prefs.feed, mode: prefs.mode, modeSeen: prefs.modeSeen }));
     } catch { /* ignore */ }
   }
   const wide = window.matchMedia('(min-width: 860px)');
@@ -1652,13 +1667,13 @@ L.wish = WISH;
     renderBinder();
   });
   function binderValueHTML(set, cards) {
-    if (!prefs.binderValue) return '';
+    if (!binderVal()) return '';
     const here = collectionValue(col, cards);
     let all = 0, unpriced = 0, waiting = 0;
     const spent = spentAtSealed(col);
     for (const s of SETS) {
       const list = setCache.get(s.code);
-      if (!list) { if (col.packs[s.code] || (col.decks || {})[s.code] || (col.boxes || {})[s.code]) { waiting++; loadSet(s.code).then(() => { if (prefs.binderValue && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
+      if (!list) { if (col.packs[s.code] || (col.decks || {})[s.code] || (col.boxes || {})[s.code]) { waiting++; loadSet(s.code).then(() => { if (binderVal() && !$('#view-binder').hidden) renderBinder(); }).catch(() => {}); } continue; }
       const v = collectionValue(col, list);
       all += v.total; unpriced += v.unpriced;
     }
@@ -1711,7 +1726,7 @@ L.wish = WISH;
     }
     const pr = (col.prot || {})[c.id];
     return `<button type="button" class="pocket owned${bk(c)}${pr ? ` prot-${pr}` : ''}" data-id="${esc(c.id)}" aria-label="${esc(c.n)}, ${n} ${n === 1 ? 'copy' : 'copies'}${pr ? `, in a ${PROTECT[pr].toLowerCase()}` : ''}">${pocketMarks(c)}
-      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${prefs.binderValue && priceText(c, n) ? `<span class="price">${priceText(c, n)}</span>` : ''}</button>`;
+      <img src="${esc(imageUrl(c, 'normal'))}" alt="" loading="lazy" decoding="async">${n > 1 ? `<span class="qty">×${n}</span>` : ''}${binderVal() && priceText(c, n) ? `<span class="price">${priceText(c, n)}</span>` : ''}</button>`;
   }
 
   function renderBinder() {
@@ -1746,11 +1761,11 @@ L.wish = WISH;
     const list = filtered(cards);
     const pill = binder.artist ? `<p class="artist-pill">Cards by <b>${esc(binder.artist)}</b><button type="button" class="link-btn" id="artist-clear">Show every artist</button></p>` : '';
     if (!list.length) {
-      body.innerHTML = `${r19.catHTML()}${pill}<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
+      body.innerHTML = `${lvl() >= 4 ? r19.catHTML() : ''}${pill}<div class="empty"><p>No cards match these filters.</p>${p.owned ? '' : `<button type="button" class="primary" data-open="${set.code}">Open a ${esc(set.short)} pack</button>`}</div>`;
       return;
     }
     if (binder.layout === 'grid') {
-      body.innerHTML = `${r19.catHTML()}${pill}<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
+      body.innerHTML = `${lvl() >= 4 ? r19.catHTML() : ''}${pill}<div class="grid-all">${list.map(pocketHTML).join('')}</div>`;
       return;
     }
     const perPage = 9;
@@ -1789,7 +1804,7 @@ L.wish = WISH;
       inner = `<div class="cover" id="cover"><div class="spread ${pagesPerSpread === 1 ? 'single' : ''}${leaf ? '' : dir > 0 ? ' turn-f' : dir < 0 ? ' turn-b' : ''}">${pages.join('')}</div></div>`;
     }
     if (binder.page < 0 || binder.page >= spreads) lastSpread = null;
-    body.innerHTML = `${r19.catHTML()}${pill}${inner}
+    body.innerHTML = `${lvl() >= 4 ? r19.catHTML() : ''}${pill}${inner}
       <div class="pager"><button type="button" id="pg-prev" aria-label="Previous page" ${binder.page === -1 ? 'disabled' : ''}>‹</button>
       <span>${label}</span>
       <button type="button" id="pg-next" aria-label="Next page" ${binder.page >= spreads ? 'disabled' : ''}>›</button></div>
@@ -2038,7 +2053,7 @@ L.wish = WISH;
       updateShelfMeta();
       toast('The binder is empty again.');
       lyle = null;
-      showIntro();
+      if (lvl() >= 2) showIntro();
     }, true);
   });
   $('#confirm-no').addEventListener('click', () => { confirmBox.hidden = true; onConfirm = null; });
@@ -2131,7 +2146,7 @@ L.wish = WISH;
   function feedShowing() { return feedOpen; }
   function feedBusy() { return !$('#stage').hidden || !$('#zoom').hidden || document.body.classList.contains('locked'); }
   function feedPopUp(o) {
-    if (!feedPop || feedShowing() || feedBusy()) return;
+    if (!feedPop || feedShowing() || feedBusy() || lvl() < 3) return;
     feedPop.innerHTML = `<span class="fd-av" style="background:${o.who.c}" aria-hidden="true">${esc(o.who.n[0])}</span><span><b>${esc(o.who.n)}</b> ${o.html}</span>`;
     feedPop.hidden = false;
     requestAnimationFrame(() => feedPop.classList.add('show'));
@@ -2157,7 +2172,7 @@ L.wish = WISH;
     feedTimer = setTimeout(() => { if (!document.hidden) feedPush(r20.feedPost() || r19.feedPost() || feedRandomPost()); feedLoop(); }, 16000 + Math.random() * 16000);
   }
   function syncFeed() {
-    document.body.classList.toggle('feed-open', feedOpen);
+    document.body.classList.toggle('feed-open', feedOpen && lvl() >= 3);
     document.body.classList.toggle('feed-wide', feedWide.matches);
     feedTab.setAttribute('aria-expanded', String(feedOpen));
     $('#feed-count').textContent = feedUnread ? String(feedUnread) : '';
@@ -3240,11 +3255,13 @@ L.wish = WISH;
 
   // ---------- routing and keys ----------
   const VIEWS = ['packs', 'binder', 'slabs', 'room', 'town', 'shop', 'badges'];
+  const VIEW_LVL = { slabs: 2, shop: 2, room: 4, town: 4, badges: 4 };
+  const viewOk = (v) => lvl() >= (VIEW_LVL[v] || 1);
   let view = 'packs';
   function route() {
     const h = location.hash.slice(1);
     const was = view;
-    view = VIEWS.includes(h) ? h : 'packs';
+    view = VIEWS.includes(h) && viewOk(h) ? h : 'packs';
     if (was !== view && !zoom.hidden) { zoomReturn = null; closeZoom(); }
     if (was !== view && document.documentElement.scrollTop > 0) document.documentElement.scrollTop = 0;
     for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
@@ -3487,6 +3504,7 @@ L.wish = WISH;
     };
   }
   function checkBadges(best = 0, quiet = false) {
+    if (lvl() < 4) return; // badges belong to the full mode; switching to it catches them up
     const fresh = awardBadges(col, badgeStats(best));
     if (!fresh.length) return;
     saveCollection(store, col);
@@ -3549,8 +3567,75 @@ L.wish = WISH;
   }
   curPick.addEventListener('change', () => applyCurrency(curPick.value));
 
+  // ---------- modes ----------
+  const MODES = [
+    [1, 'Simple', 'Just packs and your binder. No money, no chat, nothing else.'],
+    [2, 'Collector', 'Adds play money and prices, VHG slabs, and buying and selling at the card shop.'],
+    [3, 'Streamer', 'Adds the pretend live stream with its chat, and the Hearsay feed.'],
+    [4, 'Full', 'Everything: the town of Ripton, your room, badges and all the surprises.'],
+  ];
+  const modeBtn = $('#mode-btn');
+  const modeMenu = $('#mode-menu');
+  function renderModeMenu() {
+    modeMenu.innerHTML = MODES.map(([n, name, blurb]) => `<button type="button" data-lvl="${n}" aria-pressed="${n === lvl()}"><span class="mm-n" aria-hidden="true">${n}</span><b>${name}</b><small>${blurb}</small></button>`).join('')
+      + '<p class="mm-foot">Every mode shares the same binder. Switch any time.</p>';
+  }
+  function setModeMenu(open) {
+    modeMenu.hidden = !open;
+    modeBtn.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    renderModeMenu();
+    const cur = modeMenu.querySelector('[aria-pressed="true"]');
+    if (cur) cur.focus({ preventScroll: true });
+  }
+  modeBtn.addEventListener('click', () => setModeMenu(modeMenu.hidden));
+  modeMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lvl]');
+    if (!b) return;
+    setModeMenu(false);
+    applyMode(Number(b.dataset.lvl), true);
+    modeBtn.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', (e) => { if (!modeMenu.hidden && !e.target.closest('.mode-pick')) setModeMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modeMenu.hidden) { setModeMenu(false); modeBtn.focus(); } });
+  function renderModeNote() {
+    const box = $('#mode-note');
+    if (prefs.modeSeen) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = `<p><b>New: four modes, one binder.</b> You are in ${MODES[lvl() - 1][1]} mode${lvl() === 1 ? ', just packs and your binder' : ''}. The Mode button at the top adds money and slabs, the stream, or the whole town. Your cards are the same in every mode.</p>
+      <div class="row"><button type="button" class="primary" id="mode-note-ok">Got it</button><button type="button" class="ghost" id="mode-note-pick">See the modes</button></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#mode-note-ok')) { prefs.modeSeen = true; savePrefs(); renderModeNote(); return; }
+    if (e.target.closest('#mode-note-pick')) { e.stopPropagation(); setModeMenu(true); }
+  });
+  function applyMode(m, user = false) {
+    const was = lvl();
+    prefs.mode = [1, 2, 3, 4].includes(m) ? m : 1;
+    const now = lvl();
+    for (const k of [1, 2, 3, 4]) document.body.classList.toggle(`m${k}`, k === now);
+    $('#mode-name').textContent = MODES[now - 1][1];
+    modeBtn.setAttribute('aria-label', `Mode: ${MODES[now - 1][1]}. Change mode`);
+    if (user) { prefs.modeSeen = true; savePrefs(); }
+    if (now < 3 && stream.on) stream.setOn(false);
+    if (user && now === 3 && was !== 3 && !stream.on) stream.setOn(true);
+    if (now < 3) { feedUnread = 0; feedPop.classList.remove('show'); feedPop.hidden = true; }
+    syncFeed();
+    if (now >= 4 && was < 4) checkBadges(0, true);
+    updateTally();
+    renderModeNote();
+    if (!modeMenu.hidden) renderModeMenu();
+    if (user && was !== now) {
+      toast(`${MODES[now - 1][1]} mode. Same binder as always.`);
+      if (now >= 2 && !col.intro) setTimeout(() => { if (!col.intro && moneyBox.hidden) showIntro(); }, 300);
+    }
+    if (!viewOk(view) || !viewOk(location.hash.slice(1))) { if (location.hash && location.hash !== '#packs') location.hash = '#packs'; else route(); }
+    else route();
+  }
+  applyMode(prefs.mode);
+
   // ---------- start ----------
-  if (!col.intro) setTimeout(() => { if (!col.intro && moneyBox.hidden) showIntro(); }, 300);
+  if (!col.intro && lvl() >= 2) setTimeout(() => { if (!col.intro && moneyBox.hidden) showIntro(); }, 300);
   renderTicker();
   renderShelf();
   checkPhotos();
@@ -3567,7 +3652,7 @@ L.wish = WISH;
   })();
 
   // Expose a tiny hook for automated tests.
-  window.__packRitual = { get collection() { return col; }, setCache, attic: () => { atticNext = true; }, renderRoom, roomView, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
+  window.__packRitual = { setMode: (m, user = false) => applyMode(m, user), get mode() { return lvl(); }, get collection() { return col; }, setCache, attic: () => { atticNext = true; }, renderRoom, roomView, advance: () => run && advance(run), state: () => run, euroK, checkBadges, reseal(on = true) { forceReseal = on; }, lost(on = true) { forceLost = on; }, applyCurrency,
     misprint(kind = 'miscut') { forceMisprint = kind; }, calm(on = true) { calm = on; }, customs(on = true) { forceCustoms = on; },
     shady(outcome = 'fake', customs = false) { forceShady = { outcome, customs }; maybeShady(); }, stream, setMarket, renderRoom, feedPush, setFeed, get feedUnread() { return feedUnread; }, showIntro, showMoneyStore, showForum, lyleOffer: () => lyle, bank: () => bankBalance(col), r19, r20, r19fast(on = true) { r19fast = on; }, free(code, label = 'Free') { freeNext = { label }; openStage(code, 'pack'); }, closeStage: () => closeStage() };
 }
