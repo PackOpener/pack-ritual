@@ -2,9 +2,9 @@
 // paper, the radio, the Odds & ends, Journal and Tools rooms, and the extras after a pack.
 // Everything is play money and made up for fun.
 
-import { PACK_SETS, setByCode, imageUrl, isBasicLand, markFirst, bankBalance, spendOther, earnOther, money } from './core.js?v=73';
-import { FURNITURE, THEMES } from './r19.js?v=73';
-import { L } from './chatlines.js?v=73';
+import { PACK_SETS, setByCode, imageUrl, isBasicLand, markFirst, bankBalance, spendOther, earnOther, money } from './core.js?v=74';
+import { FURNITURE, THEMES } from './r19.js?v=74';
+import { L } from './chatlines.js?v=74';
 import {
   dayIndex, weekNumber, isNight, daily, weekly, fill, seeded, PEOPLE, STREETS, PLACES, placeById, isOpen, conOn, rollTable,
   ACC_KINDS, ACCESSORIES, accById, pickAcc, PAWN_CASE, SAL_LINES, UNITS, FRAN_LINES, unitContents, MENU, OVERHEARD, BEV_LINES,
@@ -14,7 +14,7 @@ import {
   notices, upcoming, holidayToday, RADIO, BRAG_LINES, TEXTS, GROUP_CHAT, VOICEMAILS, SPAM, REPLIES, PEARL_LETTERS, PENPAL,
   TOWN_POSTS, TOWN_TRENDS, POLLS, HOT_TAKES, RUMOURS, CHAT_TOWN, CHAT_INSERT, CHAT_RITUAL, COMPARISONS, WILL, AUDIT, MUSEUM_LABEL,
   FURNITURE_20, THEMES_20, PARROT,
-} from './r20.js?v=73';
+} from './r20.js?v=74';
 
 export const TOWN_NAME = 'Ripton';
 
