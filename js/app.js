@@ -13,13 +13,13 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet, PACK_SETS,
-} from './core.js?v=71';
-import { fbbCount } from './r19.js?v=71';
-import { installR19 } from './r19ui.js?v=71';
-import { installR20 } from './r20ui.js?v=71';
-import { createStream } from './stream.js?v=71';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=71';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=71';
+} from './core.js?v=72';
+import { fbbCount } from './r19.js?v=72';
+import { installR19 } from './r19ui.js?v=72';
+import { installR20 } from './r20ui.js?v=72';
+import { createStream } from './stream.js?v=72';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=72';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=72';
 L.wish = WISH;
 
 {
@@ -367,7 +367,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=71` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=72` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -704,7 +704,7 @@ L.wish = WISH;
       ? `${boxHTML(set, guides, boxed)}
         <p class="hint" id="hint">${boxed ? '<b>Swipe across the top</b> to tear the cellophane' : '<b>Pull the gold strip</b> to take off the cellophane'}</p>
         <div class="row tear-row"><button type="button" class="ghost" id="btn-tear">${boxed ? 'Tap to open' : 'Pull the strip'}</button>${boxed ? '' : '<button type="button" class="ghost" id="btn-unwrap" hidden>Unwrap the deck</button>'}${weigh}</div>`
-      : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${set.boxPacks} from your ${esc(set.short)} box</p>` : ''}${packHTML(set, guides)}
+      : `${fromBox ? `<p class="box-pack-label">Pack ${r.boxIdx + 1} of ${set.boxPacks} from your ${esc(set.short)} box</p>` : `<p class="box-pack-label set-label">${esc(set.name)}</p>`}${packHTML(set, guides)}
         <p class="hint" id="hint"><b>Swipe across the top</b> to tear it open</p>
         <div class="row tear-row"><button type="button" class="ghost" id="btn-tear">Tap to open</button>${weigh}</div>`;
     bindTear(r);
@@ -968,6 +968,7 @@ L.wish = WISH;
         <div class="stack enter" id="stack"></div>
         <div class="card-info" id="card-info" aria-live="polite"></div>
         <p class="reveal-hint" id="reveal-hint">Tap the card, or swipe it away, for the next one</p>
+        ${r.seq.length <= 16 ? `<div class="pips" id="pips" aria-hidden="true">${r.seq.map((c) => `<i class="pip ${esc(c.slot || c.r)}"></i>`).join('')}</div>` : ''}
         <div class="counter"><span id="count"></span><button type="button" class="link-btn" id="btn-skip">Show all ${r.pack.length}</button></div>
       </div>`;
     const stack = $('#stack');
@@ -1015,6 +1016,8 @@ L.wish = WISH;
     });
     const c = r.seq[r.idx];
     const n = cardsOnly(r.seq.slice(0, r.idx + 1)).length;
+    const pips = $('#pips');
+    if (pips) [...pips.children].forEach((pip, i) => { pip.classList.toggle('seen', i < r.idx); pip.classList.toggle('now', i === r.idx); });
     $('#count').textContent = c.rulebook ? `Halfway through the deck` : `${n} of ${r.pack.length}`;
     $('#card-info').innerHTML = c.rulebook
       ? `<div class="name">The rulebook</div><div class="chips"><span class="chip">${r.set.rulebook.pages ? `${r.set.rulebook.pages} pages` : 'tucked in the middle'}</span></div>`
@@ -1120,7 +1123,7 @@ L.wish = WISH;
     const left = b ? b.done.filter((d) => !d).length : 0;
     inner.innerHTML = `<div class="summary">
       <h2>${b ? `Pack ${r.boxIdx + 1} of ${r.set.boxPacks} from your ${esc(r.set.short)} box` : `Your ${r.resealed ? 'resealed ' : ''}${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}`}</h2>
-      ${r.resealed ? `<div class="refund-box" id="refund-box">${refundHTML(r)}</div>` : `<p class="sub">${newCount ? `${newCount} new for your binder` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
+      ${r.resealed ? `<div class="refund-box" id="refund-box">${refundHTML(r)}</div>` : `<p class="sub">${newCount ? `${newCount} new for your binder${newCount <= 4 ? `: ${[...new Set(r.pack.filter((c) => r.fresh.has(c.id)).map((c) => c.n))].map(esc).join(', ')}` : ''}` : 'No new cards this time'}${p ? ` · ${p.owned} of ${p.total} ${esc(r.set.short)} cards collected` : ''}</p>
       <p class="sub hint-vhg">${lvl() >= 2 ? 'Tap a card to see it larger, or to send it to VHG for grading.' : 'Tap a card to see it larger.'}</p>`}
       ${resultHTML(r)}${r.resealed || lvl() < 4 ? '' : r20.summaryHTML()}
       <div class="pull-grid">${r.seq.map((c, k) => c.rulebook ? `
@@ -1128,10 +1131,10 @@ L.wish = WISH;
         <button type="button" class="pull${c.junk ? ' junk' : ''}${c.err ? ' misprint' : ''}" data-id="${esc(c.id)}"${c.err ? ' data-mp="1"' : ''}${c.junk ? ' disabled' : ''} style="animation-delay:${Math.min(k, 24) * 35}ms" aria-label="${esc(c.n)}${c.err ? ', misprint' : ''}">
           ${c.err ? '<span class="badge mpb">Misprint</span>' : r.fresh.has(c.id) ? '<span class="badge">New</span>' : ''}${starter ? `<div class="card r-${c.r}${bk(c)}${mpClass(c)}"><img src="${esc(imageUrl(c, 'normal'))}" alt="${esc(c.n)}" draggable="false" loading="lazy" decoding="async"></div>` : cardHTML(c, 'large')}${packVal() ? `<span class="price">${priceText(c) || '—'}</span>` : ''}
         </button>`).join('')}</div>
-      ${b ? `<div class="row">
+      ${b ? `<div class="row sum-actions">
         ${left ? '<button type="button" class="primary" id="box-next">Open the next pack</button>' : '<button type="button" class="primary" id="box-back">See how the box did</button>'}
         ${left ? `<button type="button" class="ghost" id="box-back">Back to the box (${left} left)</button>` : ''}
-      </div></div>` : `<div class="row">
+      </div></div>` : `<div class="row sum-actions">
         <button type="button" class="primary" id="again">Open another ${esc(r.set.short)} ${starter ? 'starter deck' : 'pack'}</button>
         <button type="button" class="ghost" id="choose">Choose something else</button>
         <button type="button" class="ghost" id="to-binder">See the binder</button>

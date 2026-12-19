@@ -1976,3 +1976,12 @@ body.m3 .need-4 { display: none !important; }
   .mode-btn .mb-l { display: none; }
   .mode-menu { left: auto; right: 0; }
 }
+
+.pips { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; max-width: 320px; margin: -4px auto 0; }
+.pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(243,234,214,.35); background: transparent; transition: background .25s, border-color .25s, transform .25s; }
+.pip.uncommon { border-color: rgba(190,205,220,.6); }
+.pip.rare { border-color: rgba(216,180,106,.8); }
+.pip.seen { background: rgba(243,234,214,.45); border-color: transparent; }
+.pip.now { background: var(--ink); border-color: var(--ink); transform: scale(1.25); }
+.summary .sum-actions { position: sticky; bottom: -12px; z-index: 3; width: 100%; padding: 14px 0 12px; margin-top: 0; background: linear-gradient(to top, rgba(6,18,14,.97) 62%, rgba(6,18,14,0)); }
+.set-label { color: var(--muted); }

@@ -6,14 +6,14 @@
 import {
   SETS, PACK_SETS, setByCode, imageUrl, isBasicLand, buildPack, addBoxPack, openBox, markFirst, makeRng,
   bankBalance, spendOther, earnOther, slabValue, money, FBB_LANGS, vaultValue,
-} from './core.js?v=71';
+} from './core.js?v=72';
 import {
   weekNumber, dayIndex, CONDITIONS, condition, offCenter, showTables, haggle, GARAGE, shoebox, ESTATE, estateBinders, estateContents,
   BULK, bulkDig, FLEA, fleaListings, AUCTION, BIDDERS, auctionBids, auctionLots, FBB, fbbValue, addFbb, fbbCount,
   adventDoors, isDecember, STOCKING, BULK_BUYER, GRAIL_MAX, popReport, higherThan, recordWorth,
   FURNITURE, THEMES, CAT, HOLIDAY, GUESTS, GUEST_LINES, RIVAL, rivalShelf, rivalBrag, MOM, PARTY, isLyleBirthday,
   APPRAISER, NEVER, PAPER, NEWS_TV, MAGAZINE, WHALES, trending, STATEMENT, TAX, AWARDS, clipTitle, addClip, addPress, fillName, h32, pickR,
-} from './r19.js?v=71';
+} from './r19.js?v=72';
 
 export function installR19(ctx) {
   const { $, $$, esc, toast, askConfirm } = ctx;
