@@ -2,7 +2,7 @@
 // opening rituals, holidays and the words for all of it. No DOM here.
 // Everything is play money and made up for fun: no real shops, people, papers or stations.
 
-import { dayIndex, weekNumber, h32, pickR } from './r19.js?v=72';
+import { dayIndex, weekNumber, h32, pickR } from './r19.js?v=73';
 
 export { dayIndex, weekNumber };
 const hr = (t = new Date()) => t.getHours();

@@ -1985,3 +1985,18 @@ body.m3 .need-4 { display: none !important; }
 .pip.now { background: var(--ink); border-color: var(--ink); transform: scale(1.25); }
 .summary .sum-actions { position: sticky; bottom: -12px; z-index: 3; width: 100%; padding: 14px 0 12px; margin-top: 0; background: linear-gradient(to top, rgba(6,18,14,.97) 62%, rgba(6,18,14,0)); }
 .set-label { color: var(--muted); }
+/* the header gets more crowded as the modes add tabs, so the tally moves to its own row */
+@media (min-width: 601px) and (max-width: 1480px) {
+  body.m4 header.top { flex-wrap: wrap; row-gap: 4px; padding-bottom: 8px; }
+  body.m4 .tally { order: 3; width: 100%; margin: 0; font-size: 14px; white-space: normal; }
+  body.m4 .cur-pick { margin-left: auto; }
+}
+@media (min-width: 601px) and (max-width: 1240px) {
+  body.m2 header.top, body.m3 header.top { flex-wrap: wrap; row-gap: 4px; padding-bottom: 8px; }
+  body.m2 .tally, body.m3 .tally { order: 3; width: 100%; margin: 0; font-size: 14px; white-space: normal; }
+  body.m2 .cur-pick, body.m3 .cur-pick { margin-left: auto; }
+}
+@media (min-width: 601px) and (max-width: 1060px) { body.m4 .mode-btn .mb-l { display: none; } }
+@media (max-width: 600px) {
+  body.m1 .tabs a { flex: 1; justify-content: center; }
+}
