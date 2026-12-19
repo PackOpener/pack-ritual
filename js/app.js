@@ -13,13 +13,13 @@ import {
   PLAY_MONEY, giveMoney, vaultValue, vaultCount, vaultAdd, vaultTake, temptation, temptationText,
   PROTECT, NOTE_MAX, toggleWish, setNote, setProtect, pullRate, oddsText, RARITY_ORDER,
   markFirst, toggleShow, SHOW_MAX, TITLE_MAX, COVERS, newMilestones, dayNumber, atticReady, atticSet, PACK_SETS,
-} from './core.js?v=74';
-import { fbbCount } from './r19.js?v=74';
-import { installR19 } from './r19ui.js?v=74';
-import { installR20 } from './r20ui.js?v=74';
-import { createStream } from './stream.js?v=74';
-import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=74';
-import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=74';
+} from './core.js?v=75';
+import { fbbCount } from './r19.js?v=75';
+import { installR19 } from './r19ui.js?v=75';
+import { installR20 } from './r20ui.js?v=75';
+import { createStream } from './stream.js?v=75';
+import { L, TICKER, GUIDE, FEED, FEED_NEWS, FEED_PEOPLE, FEED_PRICES, WISH, FORUM, FORUM_USERS, FORUM_BOARD, LYLE } from './chatlines.js?v=75';
+import { SNIFF, ATTIC, MILESTONE, MAIL, VISITORS, VISIT, COTD, HEARSAY_REPLIES, BOARDS, SWAP, HAUL, SHOW_CHAT, DEFAULT_TITLE } from './extras.js?v=75';
 L.wish = WISH;
 
 {
@@ -367,7 +367,7 @@ L.wish = WISH;
   // If a wrapper photo can't load, the pack falls back to a plain labelled wrapper.
   const badPhotos = new Set();
   function photoFor(set) {
-    return { src: set.drawn ? `img/packs/${set.code}.svg?v=74` : set.photo, ar: set.ar };
+    return { src: set.drawn ? `img/packs/${set.code}.svg?v=75` : set.photo, ar: set.ar };
   }
   function checkPhotos() {
     for (const url of new Set(SETS.map((s) => photoFor(s).src))) {
@@ -1754,7 +1754,7 @@ L.wish = WISH;
     stats.innerHTML = `<span class="big">${p.owned} / ${p.total}</span>
       <span>${((p.owned / p.total) * 100).toFixed(1)}% of ${esc(set.name)}${p.owned === p.total ? ' · <b class="done">Complete</b>' : ` · <b>${p.total - p.owned}</b> missing`}</span>
       <div class="rbars">${rbar('Rares', br.rare)}${rbar('Uncommons', br.uncommon)}${rbar('Commons', br.common)}</div>
-      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> packs${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''}${(col.boxes || {})[set.code] ? ` and <b>${col.boxes[set.code]}</b> booster ${col.boxes[set.code] === 1 ? 'box' : 'boxes'}` : ''} opened</span>
+      <span><b>${p.copies}</b> cards in all · <b>${col.packs[set.code] || 0}</b> ${(col.packs[set.code] || 0) === 1 ? 'pack' : 'packs'}${(col.decks || {})[set.code] ? ` and <b>${col.decks[set.code]}</b> starter ${col.decks[set.code] === 1 ? 'deck' : 'decks'}` : ''}${(col.boxes || {})[set.code] ? ` and <b>${col.boxes[set.code]}</b> booster ${col.boxes[set.code] === 1 ? 'box' : 'boxes'}` : ''} opened</span>
       ${binderValueHTML(set, cards)}`;
 
     if (binder.layout !== 'pages') lastSpread = null;
